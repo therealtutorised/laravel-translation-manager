@@ -50,6 +50,35 @@ return array(
      */
     'user_name_attribute' => 'name',
 
+    /**
+     * Content groups: named sets of texts, usually by the part of the site
+     * that shows them. They tell people where a text appears, and translators
+     * are granted access by them.
+     *
+     * A key belongs to the first group that lists it under its file in
+     * `keys`, else to the first group whose `files` match its file, else to
+     * `default_content_group`. Both lists take `*` wildcards.
+     *
+     *  'content_groups' => [
+     *      'teacher' => [
+     *          'label' => 'Teacher',
+     *          'files' => ['teacher', 'teacher_*'],
+     *          'keys' => ['messages' => ['save', 'menu.*']],
+     *      ],
+     *  ],
+     *
+     * @type array
+     */
+    'content_groups' => [],
+
+    /**
+     * The group of every key that no content group claims. Null leaves those
+     * keys to admins only.
+     *
+     * @type string|null
+     */
+    'default_content_group' => null,
+
     /*
     |--------------------------------------------------------------------------
     | Routes group config
@@ -105,11 +134,14 @@ return array(
         // ...
     ),
 
-	/**
-	 * Define who and when can manage module.
-	 * 
-	 * @return bool
-	 */
-	'permissions' => env('APP_ENV') == 'local',
+    /*
+     * Who gets in is decided by two gates the application defines:
+     *
+     *  Gate::define('translation-manager.admin', fn ($user) => ...);
+     *  Gate::define('translation-manager.translator', fn ($user) => ...);
+     *
+     * Admins can do everything. Translators also need a grant, and edit only
+     * the languages and content groups it lists. Without the gates nobody gets in.
+     */
 
 );

@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Checks\TextChecker;
 use HighSolutions\TranslationManager\Files\LangFileException;
 use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Files\Signatures;
@@ -19,6 +20,7 @@ class Saver
         protected LangFiles $files,
         protected Signatures $signatures,
         protected WriteLock $lock,
+        protected TextChecker $checker,
     ) {
     }
 
@@ -61,6 +63,11 @@ class Saver
             $rows = Translation::where('locale', $locale)->where('group', $group)
                 ->whereIn('key', array_map('strval', array_keys($texts)))->get()->keyBy('key');
 
+            $sourceLocale = $this->files->sourceLocale();
+            $isSource = $sourceLocale === null || $sourceLocale === $locale;
+            $sourceTexts = $isSource ? $fileTexts : $this->files->read($sourceLocale, $group);
+            $strict = !app(Access::class)->isAdmin();
+
             $write = [];
             $changed = [];
             $log = [];
@@ -84,9 +91,14 @@ class Saver
                     throw new LangFileException('Not a valid key.');
                 }
 
+                // The file's own text is taken as it is; anything new is checked.
+                if ($text !== $inFile) {
+                    $this->checker->check($text, $sourceTexts[$key] ?? null, $isSource, $strict);
+                }
+
                 // Taking over the file's text settles a conflict: the row follows the file again.
                 if ($pending && $text === $inFile && $inFile !== $row->value) {
-                    $log[] = [$row, Change::ACTION_EDIT, $row->value, $text];
+                    $log[] = [$row, Change::ACTION_KEEP, $row->value, $text];
                     $changed[] = $row->fill($stamp + ['status' => Translation::STATUS_SAVED, 'base_value' => null]);
                     $statuses[$key] = Translation::STATUS_SAVED;
                     continue;
@@ -148,6 +160,86 @@ class Saver
             });
 
             return $statuses;
+        });
+    }
+
+    /**
+     * Settle a conflict: the file holds a third text, usually a developer's.
+     *
+     * Keeping the file's text makes the row follow the file again, or removes
+     * it when the file has no such key. Keeping the tool's text, or a new one,
+     * writes it over the file; the file's text becomes the text before the
+     * change, since version control holds it. Returns the status afterwards,
+     * or null when the row was removed.
+     *
+     * @throws LangFileException  Nothing was changed.
+     */
+    public function resolve(string $locale, string $group, string $key, bool $keepFile, ?string $text = null, ?Actor $actor = null): ?string
+    {
+        $actor ??= Actor::current();
+
+        return $this->lock->run(function () use ($locale, $group, $key, $keepFile, $text, $actor) {
+            if (!$this->files->localeExists($locale) || !$this->files->groupExists($group)) {
+                throw new LangFileException('Unknown language or file.');
+            }
+
+            $this->signatures->refresh();
+
+            $row = Translation::where('locale', $locale)->where('group', $group)->where('key', $key)->first();
+            if ($row === null || $row->status !== Translation::STATUS_CONFLICT) {
+                throw new LangFileException('This text has no conflict.');
+            }
+
+            $inFile = $this->files->read($locale, $group)[$key] ?? null;
+            $old = $row->value;
+            $text = $keepFile ? $inFile : (string) ($text ?? $row->value);
+
+            if ($text === '') {
+                throw new LangFileException('A text can not be empty.');
+            }
+
+            if ($text !== null && $text !== $inFile) {
+                $sourceLocale = $this->files->sourceLocale();
+                $isSource = $sourceLocale === null || $sourceLocale === $locale;
+                $source = $isSource ? $inFile : ($this->files->read($sourceLocale, $group)[$key] ?? null);
+                $this->checker->check($text, $source, $isSource, !app(Access::class)->isAdmin());
+            }
+
+            Translation::resolveConnection(config('translation-manager.connection'))->transaction(function () use ($row, $locale, $group, $key, $keepFile, $text, $inFile, $old, $actor) {
+                if ($text === null) {
+                    $row->delete();
+                } else {
+                    $row->fill([
+                        'value' => $text,
+                        'ai' => false,
+                        'status' => $text === $inFile ? Translation::STATUS_SAVED : Translation::STATUS_PUBLISHED,
+                        'base_value' => $text === $inFile ? null : $inFile,
+                        'changed_by' => $actor->id,
+                        'changed_by_name' => $actor->name,
+                        'changed_at' => now(),
+                    ])->save();
+                }
+
+                Change::create([
+                    'app' => config('translation-manager.app'),
+                    'locale' => $locale,
+                    'group' => $group,
+                    'key' => $key,
+                    // Keeping the file's text writes nothing, so it must not count as the tool's write.
+                    'action' => $keepFile ? Change::ACTION_KEEP : Change::ACTION_RESOLVE,
+                    'old_value' => $old,
+                    'new_value' => $text,
+                    'user_id' => $actor->id,
+                    'user_name' => $actor->name,
+                ]);
+
+                // Last, so a failed write rolls the row back.
+                if ($text !== null && $text !== $inFile) {
+                    $this->files->write($locale, $group, [$key => $text]);
+                }
+            });
+
+            return $text === null ? null : $row->status;
         });
     }
 

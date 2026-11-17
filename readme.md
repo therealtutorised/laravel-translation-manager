@@ -169,6 +169,41 @@ Before every request the tool compares each lang file's modification time, size 
 
 Every change is recorded in the `tm_changes` table: who, when, the old and the new text.
 
+### Conflicts
+
+Anyone who may edit the text settles a conflict (`POST translations/resolve/{file}` with `name=locale|key` and `keep=file` or `keep=tool`):
+
+    - Keep the file's text: the row follows the file again, or is removed when the file has no such key
+    - Keep the tool's text, or send a new one as `value`: it is written over the file, and the file's text becomes the text before the change
+
+### Access
+
+Two gates decide who gets in. Define them in your application, for example in `AppServiceProvider::boot()`:
+
+```php
+    Gate::define('translation-manager.admin', fn ($user) => $user->is_admin);
+    Gate::define('translation-manager.translator', fn ($user) => $user->is_translator);
+```
+
+Without them nobody gets in. Admins can do everything. A translator also needs a grant (`tm_grants`): the languages they edit, the content groups they edit, and a reference language to read beside the source. They see only those, and can't import, delete or manage grants. Admins manage grants with `GET`, `POST translations/grants` and `DELETE translations/grants/{user}`.
+
+Content groups sort texts by where they appear. A key belongs to the first group that lists it under its file in `keys`, else to the first group whose `files` pattern matches its file, else to `default_content_group`:
+
+```php
+    'content_groups' => [
+        'teacher' => ['label' => 'Teacher', 'files' => ['teacher_*'], 'keys' => ['messages' => ['save', 'menu.*']]],
+    ],
+    'default_content_group' => 'common',
+```
+
+### Checks on every save
+
+Texts often reach pages unescaped, so every save is checked, and a text that fails is refused, never stripped:
+
+    - Tags: br, b, strong, i, em, u, span, a, h3, p
+    - Attributes: class and style only with a value the source text of that key already has; on links href (https:, mailto: or a relative path), target="_blank" and rel. No event attributes
+    - Translators also keep the source text's tags and links (line breaks may differ), its placeholders (:name), the number of its {...} template words, and its plural ranges ({0}, [2,*])
+
 Usage
 ------
 
@@ -189,7 +224,8 @@ Configuration
 | delete_enabled      | Enable deletion of keys in the grid. It removes the tool's rows only; the lang files keep the key | false                    |
 | exclude_groups      | Exclude specific file groups (like validation, pagination, routes etc.)     | []                                             |
 | exclude_langs       | Exclude specific langs and directories (like vendor and en, etc.)           | ['vendor']                                     |
-| permissions         | Define who and when can edit translations.                                  | env('APP_ENV') == 'local'                      |
+| content_groups      | Named sets of texts, by file pattern or by key list per file. See "Access" | []                                             |
+| default_content_group | The group of every key no content group claims. Null: admins only        | null                                           |
 
 The web server's user needs write access to the lang files and their folders.
 

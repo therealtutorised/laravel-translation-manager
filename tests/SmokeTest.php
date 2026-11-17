@@ -2,7 +2,6 @@
 
 namespace HighSolutions\TranslationManager\Tests;
 
-use Illuminate\Foundation\Auth\User;
 
 class SmokeTest extends TestCase
 {
@@ -13,9 +12,9 @@ class SmokeTest extends TestCase
      * Why: every other feature sits behind this page, so a broken boot or
      * route registration must fail here first.
      */
-    public function test_index_page_answers_for_a_signed_in_user()
+    public function test_index_page_answers_for_an_admin()
     {
-        $response = $this->actingAs(new User)->get('/translations');
+        $response = $this->actingAs($this->user('admin'))->get('/translations');
 
         $response->assertOk();
         $response->assertSee('Available files');

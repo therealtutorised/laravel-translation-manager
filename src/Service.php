@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Manager;
 use HighSolutions\TranslationManager\Models\Translation;
 
@@ -21,12 +22,23 @@ class Service
         return str_replace($route, '', $groups);
 	}
 
-    public function loadLocales()
-    {        
-        return $this->manager->loadLocales();
+    /**
+     * A file name from the request, only when such a lang file exists.
+     */
+    public function existingGroup($route)
+    {
+        $group = $this->getGroup($route);
+        abort_unless(app(LangFiles::class)->groupExists($group), 404);
+
+        return $group;
     }
 
-    public function getGroups() 
+    public function loadLocales()
+    {
+        return app(Access::class)->locales($this->manager->loadLocales(), app(LangFiles::class)->sourceLocale());
+    }
+
+    public function getGroups()
     {
         $groups = Translation::select('group');
         $excludedGroups = $this->manager->getConfig('exclude_groups');
@@ -34,7 +46,8 @@ class Service
             $groups->whereNotIn('group', $excludedGroups);
         }
 
-        $groups = $groups->pluck('group', 'group')->all();
+        $access = app(Access::class);
+        $groups = array_filter($groups->pluck('group', 'group')->all(), fn ($group) => $access->canSeeFile($group));
         return $this->treeGroups($groups);
     }
 
@@ -66,18 +79,25 @@ class Service
     public function getHighlighted() 
     {
         // Files with texts that wait for a commit, a decision or a first text.
+        $access = app(Access::class);
+
         return Translation::where('status', '!=', Translation::STATUS_SAVED)
             ->distinct()
             ->pluck('group')
+            ->filter(fn ($group) => $access->canSeeFile($group))
+            ->values()
             ->all();
     }
 
     public function getTranslations($group)
     {
-    	$allTranslations = Translation::where('group', $group)->orderBy('key', 'asc')->get();
+        $access = app(Access::class);
+    	$allTranslations = Translation::where('group', $group)->whereIn('locale', $this->loadLocales())->orderBy('key', 'asc')->get();
         $translations = [];
         foreach($allTranslations as $translation) {
-            $translations[$translation->key][$translation->locale] = $translation;
+            if ($access->canUseKey($group, $translation->key)) {
+                $translations[$translation->key][$translation->locale] = $translation;
+            }
         }
 
         return $this->treeKeys($translations);
@@ -116,11 +136,16 @@ class Service
 
     public function add($group, $keys)
     {
-		$keys = explode("\n", $keys);
+		$keys = array_filter(array_map('trim', explode("\n", $keys)));
+
+        // Translators add keys only to their own content groups.
+        $access = app(Access::class);
+        foreach($keys as $key) {
+            abort_unless($access->canUseKey($group, $key), 403);
+        }
 
         foreach($keys as $key) {
-            $key = trim($key);
-            if($group && $key) {
+            if($group) {
                 $this->manager->missingKey('*', $group, $key);
             }
         }
@@ -133,9 +158,33 @@ class Service
      */
     public function edit($group, $name, $value)
     {
-		list($locale, $key) = explode('|', $name, 2);
+		[$locale, $key] = $this->splitName($group, $name);
 
         return app(Saver::class)->save($locale, $group, $key, (string) $value);
+    }
+
+    /**
+     * Settle a conflict by keeping the file's text or the tool's. Returns the
+     * status afterwards, or null when the row is gone.
+     *
+     * @throws \HighSolutions\TranslationManager\Files\LangFileException
+     */
+    public function resolve($group, $name, $keep, $value)
+    {
+        [$locale, $key] = $this->splitName($group, $name);
+
+        return app(Saver::class)->resolve($locale, $group, $key, $keep === 'file', $value === null ? null : (string) $value);
+    }
+
+    /**
+     * "locale|key" from the grid, for a key the user may edit.
+     */
+    protected function splitName($group, $name)
+    {
+        $parts = explode('|', (string) $name, 2);
+        abort_unless(count($parts) === 2 && app(Access::class)->canEdit($parts[0], (string) $group, $parts[1]), 403);
+
+        return $parts;
     }
 
     public function getDeleteParams($groups)
@@ -156,13 +205,9 @@ class Service
     	return $this->manager->importTranslations();
     }
 
-    public function canManage() 
+    public function canManage()
     {
-        $func = $this->manager->getConfig('permissions');
-        if(is_callable($func))
-            return $func();
-
-        return true;
+        return app(Access::class)->isAdmin();
     }
 
 }

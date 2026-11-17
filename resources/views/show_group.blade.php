@@ -1,4 +1,3 @@
-@if($canManage)
 <form class="form-add" action="{{ route('translation-manager.add', $group) }}" method="POST"  role="form">
     {{ csrf_field() }}
     <textarea class="form-control pull-left" style="width: calc(100% - 50px)" rows="2" name="keys" placeholder="{{ trans('translation-manager::panel.group.add-lines') }}"></textarea>
@@ -6,7 +5,6 @@
     <div class="clearfix"></div>
 </form>
 <hr>
-@endif
 <div class="table-responsive">
     <table class="table table-sm table-striped table-bordered">
         <thead>

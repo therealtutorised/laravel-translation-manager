@@ -33,9 +33,13 @@ class Change extends Model
     const ACTION_CONFLICT = 'conflict';
     /** Version control now holds the tool's text. */
     const ACTION_COMMITTED = 'committed';
+    /** A person settled a conflict by writing a text over the file's. */
+    const ACTION_RESOLVE = 'resolve';
+    /** A person took over the lang file's text; the tool wrote nothing. */
+    const ACTION_KEEP = 'keep';
 
     /** Actions that put a text of the tool into a lang file. */
-    const WRITES = [self::ACTION_EDIT];
+    const WRITES = [self::ACTION_EDIT, self::ACTION_RESOLVE];
 
     const UPDATED_AT = null;
 

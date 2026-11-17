@@ -4,6 +4,8 @@ namespace HighSolutions\TranslationManager\Tests;
 
 use HighSolutions\TranslationManager\ManagerServiceProvider;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Auth\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
@@ -33,6 +35,20 @@ abstract class TestCase extends BaseTestCase
         $app['config']->set('app.locale', 'fi');
         $app['config']->set('translation-manager.enabled', true);
         $app['config']->set('translation-manager.storage_path', $this->scratch . '/storage');
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The application decides who is an admin or a translator.
+        Gate::define('translation-manager.admin', fn ($user) => $user->role === 'admin');
+        Gate::define('translation-manager.translator', fn ($user) => $user->role === 'translator');
+    }
+
+    protected function user(string $role, int $id = 1): User
+    {
+        return (new User)->forceFill(['id' => $id, 'name' => ucfirst($role), 'role' => $role]);
     }
 
     protected function tearDown(): void

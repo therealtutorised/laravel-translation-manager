@@ -7,7 +7,6 @@ use HighSolutions\TranslationManager\Importer;
 use HighSolutions\TranslationManager\Models\Change;
 use HighSolutions\TranslationManager\Models\Translation;
 use HighSolutions\TranslationManager\Saver;
-use Illuminate\Foundation\Auth\User;
 
 class SaveTest extends TestCase
 {
@@ -32,7 +31,7 @@ class SaveTest extends TestCase
      */
     public function test_a_save_writes_only_that_key_into_the_file()
     {
-        $response = $this->actingAs(new User)->post('/translations/edit/app', ['name' => 'fi|hello', 'value' => 'Moi']);
+        $response = $this->actingAs($this->user('admin'))->post('/translations/edit/app', ['name' => 'fi|hello', 'value' => 'Moi']);
 
         $response->assertJson(['success' => true, 'status' => Translation::STATUS_PUBLISHED]);
         $this->assertSame(str_replace("'Hei'", "'Moi'", self::GIT), $this->lang('fi', 'app'));
@@ -69,6 +68,28 @@ class SaveTest extends TestCase
         // Taking over the file's text settles it.
         $this->assertSame(Translation::STATUS_SAVED, app(Saver::class)->save('fi', 'app', 'hello', 'Terve'));
         $this->assertSame($deployed, $this->lang('fi', 'app'));
+    }
+
+    /**
+     * What: keeping the tool's text on a conflict writes it over the file's
+     * third text, and that third text becomes the text before the change.
+     * Where: Saver::resolve().
+     * Why: the next deploy resets the file to that third text, which version
+     * control holds; the automatic restore must then write the tool's text back
+     * instead of taking it for a new conflict.
+     */
+    public function test_keeping_the_tool_text_writes_over_a_conflict()
+    {
+        app(Saver::class)->save('fi', 'app', 'hello', 'Moi');
+        $deployed = str_replace("'Moi'", "'Terve'", $this->lang('fi', 'app'));
+        file_put_contents($this->scratch . '/lang/fi/app.php', $deployed);
+        app(Saver::class)->save('fi', 'app', 'hello', 'Moikka');
+
+        $status = app(Saver::class)->resolve('fi', 'app', 'hello', false);
+
+        $this->assertSame(Translation::STATUS_PUBLISHED, $status);
+        $this->assertSame(str_replace("'Hei'", "'Moikka'", self::GIT), $this->lang('fi', 'app'));
+        $this->assertSame('Terve', Translation::where('key', 'hello')->first()->base_value);
     }
 
     /**

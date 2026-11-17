@@ -9,6 +9,7 @@ use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Files\LangWriter;
 use HighSolutions\TranslationManager\Files\Signatures;
 use HighSolutions\TranslationManager\Files\WriteLock;
+use HighSolutions\TranslationManager\Http\Authorize;
 use HighSolutions\TranslationManager\Http\RestoreTranslations;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Routing\Router;
@@ -99,6 +100,15 @@ class ManagerServiceProvider extends ServiceProvider {
 
         $this->app->singleton(Importer::class);
         $this->app->singleton(Saver::class);
+
+        $this->app->singleton(ContentGroups::class, function($app) {
+            $config = $app['config']['translation-manager'];
+
+            return new ContentGroups($config['content_groups'] ?? [], $config['default_content_group'] ?? null);
+        });
+
+        // Not shared: every use reads the grant again, so a removed grant takes effect at once.
+        $this->app->bind(Access::class);
     }
 
     /**
@@ -160,14 +170,20 @@ class ManagerServiceProvider extends ServiceProvider {
         }
 
         $config = $this->routeConfig();
+        $config['middleware'] = array_merge((array) ($config['middleware'] ?? []), [Authorize::class]);
+        $admin = Authorize::class . ':admin';
 
-        $router->group($config, function($router) {
+        $router->group($config, function($router) use ($admin) {
             $router->get('/', 'Controller@getIndex')->name('translation-manager.index');
             $router->get('/view/{group?}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@getView')->name('translation-manager.view');
             $router->post('/add/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postAdd')->name('translation-manager.add');
             $router->post('/edit/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postEdit')->name('translation-manager.edit');
-            $router->post('/delete/{key}/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postDelete')->name('translation-manager.delete');
-            $router->post('/import', 'Controller@postImport')->name('translation-manager.import');
+            $router->post('/resolve/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postResolve')->name('translation-manager.resolve');
+            $router->post('/delete/{key}/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postDelete')->middleware($admin)->name('translation-manager.delete');
+            $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
+            $router->get('/grants', 'GrantController@index')->middleware($admin)->name('translation-manager.grants');
+            $router->post('/grants', 'GrantController@store')->middleware($admin)->name('translation-manager.grants.store');
+            $router->delete('/grants/{user}', 'GrantController@destroy')->middleware($admin)->whereNumber('user')->name('translation-manager.grants.destroy');
         });
     }
 

@@ -31,7 +31,7 @@ class Controller extends BaseController
 
     public function getView($group = null)
     {
-        $group = $this->service->getGroup('translations/view/');        
+        $group = $this->service->existingGroup('translations/view/');        
 
         return view('translation-manager::show', [
             'translations' => $this->service->getTranslations($group),
@@ -46,7 +46,7 @@ class Controller extends BaseController
 
     public function postAdd(Request $request)
     {
-        $group = $this->service->getGroup('translations/add/');
+        $group = $this->service->existingGroup('translations/add/');
 
         try {
             $this->service->add($group, (string) $request->input('keys'));
@@ -59,7 +59,7 @@ class Controller extends BaseController
 
     public function postEdit(Request $request)
     {
-        $group = $this->service->getGroup('translations/edit/');
+        $group = $this->service->existingGroup('translations/edit/');
 
         if(in_array($group, $this->service->getConfig('exclude_groups')))
             return [
@@ -82,9 +82,29 @@ class Controller extends BaseController
         ];
     }
 
+    public function postResolve(Request $request)
+    {
+        $group = $this->service->existingGroup('translations/resolve/');
+
+        try {
+            $status = $this->service->resolve($group, (string) $request->input('name'), $request->input('keep'), $request->input('value'));
+        } catch (LangFileException $e) {
+            return [
+                'success' => false,
+                'msg' => $e->getMessage(),
+            ];
+        }
+
+        return [
+            'success' => true,
+            'status' => $status,
+        ];
+    }
+
     public function postDelete()
     {
         list($key, $group) = $this->service->getDeleteParams(func_get_args());
+        abort_unless(app(Files\LangFiles::class)->groupExists($group), 404);
 
         if(in_array($group, $this->service->getConfig('exclude_groups')) || 
             !$this->service->getConfig('delete_enabled')) 

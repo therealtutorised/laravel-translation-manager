@@ -110,6 +110,11 @@ class LangFiles
         return false;
     }
 
+    public function sourceLocale(): ?string
+    {
+        return $this->sourceLocale;
+    }
+
     public function localeExists(string $locale): bool
     {
         return !in_array($locale, $this->excludeLocales)
