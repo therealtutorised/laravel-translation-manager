@@ -17,7 +17,7 @@ class SmokeTest extends TestCase
         $response = $this->actingAs($this->user('admin'))->get('/translations');
 
         $response->assertOk();
-        $response->assertSee('Available files');
+        $response->assertSee('Käännökset');
     }
 
 }

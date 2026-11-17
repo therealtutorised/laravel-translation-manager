@@ -179,7 +179,11 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->post('/add/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postAdd')->name('translation-manager.add');
             $router->post('/edit/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postEdit')->name('translation-manager.edit');
             $router->post('/resolve/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postResolve')->name('translation-manager.resolve');
-            $router->post('/delete/{key}/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postDelete')->middleware($admin)->name('translation-manager.delete');
+            $router->get('/text/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'PageController@text')->name('translation-manager.text');
+            $router->get('/search', 'PageController@search')->name('translation-manager.search');
+            $router->get('/changes', 'PageController@changes')->name('translation-manager.changes');
+            $router->get('/waiting', 'PageController@waiting')->middleware($admin)->name('translation-manager.waiting');
+            $router->get('/assets/{path}', 'AssetController@show')->where('path', '[a-z0-9./_-]+')->name('translation-manager.asset');
             $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
             $router->get('/grants', 'GrantController@index')->middleware($admin)->name('translation-manager.grants');
             $router->post('/grants', 'GrantController@store')->middleware($admin)->name('translation-manager.grants.store');

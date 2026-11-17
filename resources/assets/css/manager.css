@@ -1,0 +1,42 @@
+/* The translation pages, on top of Bootstrap 3. */
+body { padding-bottom: 40px; }
+.navbar { margin-bottom: 15px; }
+.navbar .tm-search { width: 280px; }
+.tm-menu-form { padding: 3px 20px; }
+.tm-menu-form .btn-link { padding: 0; color: #333; }
+
+.tm-menu .panel-heading { font-weight: bold; }
+.tm-menu .list-group-item { padding: 6px 12px; }
+.tm-menu .list-group-item.highlight { font-weight: bold; }
+.tm-menu .list-group-item small { display: block; color: #777; }
+.tm-menu .list-group-item.active small { color: #ddd; }
+
+.tm-filters { margin-bottom: 10px; }
+.tm-filters .form-group, .tm-filters .checkbox { margin-right: 10px; margin-bottom: 5px; }
+.tm-tools { display: flex; gap: 10px; margin-bottom: 10px; }
+.tm-tools .tm-key-filter { max-width: 320px; }
+
+/* The header row stays in view; the table must not sit in a scrolling box for this to work. */
+.tm-grid thead th { position: sticky; top: 0; z-index: 2; background: #fff; box-shadow: inset 0 -2px 0 #ddd; cursor: pointer; }
+.tm-grid td.tm-key { width: 20%; word-break: break-word; }
+.tm-grid td.tm-cell { vertical-align: top; word-break: break-word; }
+.tm-grid .tm-text { display: inline-block; min-width: 2em; }
+.tm-grid .tm-text.status-published { font-weight: bold; }
+.tm-grid .tm-text.status-conflict { color: #a94442; }
+.tm-grid td.status-conflict { background: #f9eded; }
+.tm-grid a.editable-click { border-bottom: 1px dashed #08c; }
+.tm-grid a.editable-empty { font-style: italic; color: #d14; white-space: nowrap; }
+.tm-meta { color: #777; font-size: 11px; margin-top: 4px; }
+.tm-meta:empty { display: none; }
+.tm-conflict { border-bottom: 1px dashed #a94442; margin-bottom: 6px; padding-bottom: 6px; }
+.tm-conflict-file { margin-bottom: 6px; }
+.tm-conflict-actions { margin-bottom: 6px; }
+.tm-single th.tm-locale { width: 80px; }
+.editableform textarea { width: 420px; max-width: 80vw; }
+[dir="rtl"] .tm-meta { text-align: right; }
+
+.tm-changes td { word-break: break-word; }
+.tm-inline-form { display: inline-block; }
+.tm-grants td { vertical-align: top; }
+.tm-grid thead th.tablesorter-headerAsc::after { content: " \25B2"; font-size: 10px; }
+.tm-grid thead th.tablesorter-headerDesc::after { content: " \25BC"; font-size: 10px; }

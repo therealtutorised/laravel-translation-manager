@@ -79,6 +79,30 @@ return array(
      */
     'default_content_group' => null,
 
+    /**
+     * Readable names for lang files in the page's menu, by file name. Files
+     * without one show their file name.
+     *
+     *  'file_labels' => ['teacher_results' => 'Teacher: results'],
+     *
+     * @type array
+     */
+    'file_labels' => [],
+
+    /**
+     * A link back to the application in the page's top bar. Null hides it.
+     *
+     * @type string|null
+     */
+    'back_url' => null,
+
+    /**
+     * The application's logout URL (a POST with the CSRF token). Null hides the button.
+     *
+     * @type string|null
+     */
+    'logout_url' => null,
+
     /*
     |--------------------------------------------------------------------------
     | Routes group config
@@ -95,14 +119,6 @@ return array(
 	        'auth',
 		],
     ],
-
-	/**
-	 * Enable deletion of keys in the grid. It removes the tool's rows only;
-	 * the lang files keep the key, and the next import brings it back.
-	 *
-	 * @type boolean
-	 */
-	'delete_enabled' => false,
 
 	/**
 	 * Exclude specific groups from Laravel Translation Manager. 

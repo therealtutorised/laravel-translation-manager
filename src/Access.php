@@ -85,12 +85,6 @@ class Access
             || (in_array($locale, $this->grant()?->locales ?? [], true) && $this->canUseKey($file, $key));
     }
 
-    public function canSeeFile(string $file): bool
-    {
-        return $this->isAdmin()
-            || array_intersect($this->contentGroups->inFile($file), $this->grant()?->content_groups ?? []) !== [];
-    }
-
     /**
      * The languages shown: all for admins; for translators the source, their
      * reference language and their own.

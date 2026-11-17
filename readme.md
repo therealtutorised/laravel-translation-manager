@@ -185,7 +185,7 @@ Two gates decide who gets in. Define them in your application, for example in `A
     Gate::define('translation-manager.translator', fn ($user) => $user->is_translator);
 ```
 
-Without them nobody gets in. Admins can do everything. A translator also needs a grant (`tm_grants`): the languages they edit, the content groups they edit, and a reference language to read beside the source. They see only those, and can't import, delete or manage grants. Admins manage grants with `GET`, `POST translations/grants` and `DELETE translations/grants/{user}`.
+Without them nobody gets in. Admins can do everything. A translator also needs a grant (`tm_grants`): the languages they edit, the content groups they edit, and a reference language to read beside the source. They see only those, and can't import or manage grants. Admins manage grants on the page `translations/grants`; with `Accept: application/json` the same routes (`GET`, `POST translations/grants`, `DELETE translations/grants/{user}`) answer in JSON.
 
 Content groups sort texts by where they appear. A key belongs to the first group that lists it under its file in `keys`, else to the first group whose `files` pattern matches its file, else to `default_content_group`:
 
@@ -207,7 +207,15 @@ Texts often reach pages unescaped, so every save is checked, and a text that fai
 Usage
 ------
 
-You can access package in `http://yourdomain.com/translations` in default configuration. You can change as you pleased.
+The page is at `http://yourdomain.com/translations` (the `route.prefix` setting). It brings its own scripts and styles (jQuery 3.7, Bootstrap 3.4, X-editable 1.5, tablesorter 2.31; see `resources/assets/README.md`), served by the package, so nothing loads from a CDN and an update needs no `vendor:publish`. Its own texts are in English, Finnish (`fi`) and Swedish (`sv`, also under `se`), by the application's locale.
+
+    - Menu: files by content group, with readable names from `file_labels`. A file whose keys sit in several groups shows up under each, with only that group's keys; admins find keys no group claims under "Other files"
+    - Grid: one row per key with its full name (`file.key`), one column per language; the source language first, then the translator's reference language. Click a text to edit it; under it is who changed it last and when
+    - Filters: status, missing texts, edited by, content group; search across all files by key, by text or by the full key as a page shows it
+    - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
+    - One text: every language, the conflict if any, and its history
+    - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, and the translators' grants
+    - Right-to-left languages (`ar`, `fa`, `he`, `ur`) are edited right to left
 
 Configuration
 -------------
@@ -220,8 +228,10 @@ Configuration
 | source_locale       | The language texts are written in first. New keys in other languages are placed as in this language's file | env('TRANSLATION_MANAGER_SOURCE_LOCALE'), the application's locale |
 | storage_path        | Folder for the tool's own files. It must survive deploys                    | storage_path('app/translation-manager')        |
 | user_name_attribute | Attribute of the signed-in user that the change log stores as the name      | 'name'                                         |
+| file_labels         | Readable names for lang files in the menu, by file name                     | []                                             |
+| back_url            | A link back to the application in the top bar. Null hides it                | null                                           |
+| logout_url          | The application's logout URL, sent as a POST with the CSRF token. Null hides the button | null                               |
 | route               | Route declaration (prefix, namespace, middlewares etc.)                     | ['prefix' => 'translations', 'namespace' => 'HighSolutions\TranslationManager', 'middleware' => ['web', 'auth']] |
-| delete_enabled      | Enable deletion of keys in the grid. It removes the tool's rows only; the lang files keep the key | false                    |
 | exclude_groups      | Exclude specific file groups (like validation, pagination, routes etc.)     | []                                             |
 | exclude_langs       | Exclude specific langs and directories (like vendor and en, etc.)           | ['vendor']                                     |
 | content_groups      | Named sets of texts, by file pattern or by key list per file. See "Access" | []                                             |
@@ -273,8 +283,15 @@ Changelog
 * Import follows fixed rules instead of the `--replace` option, and runs in batches
 * Texts that are not committed yet are written back after a deploy, before the next request
 * Change log of every edit
-* New settings: `enabled`, `connection`, `app`, `source_locale`, `storage_path`, `user_name_attribute`; `delete_enabled` is now off by default
+* New settings: `enabled`, `connection`, `app`, `source_locale`, `storage_path`, `user_name_attribute`
 * Removed: Publish and Export (the buttons, the `/publish` route, the `translations:export` command) and the `sort_keys` setting
+* Access by two gates (admin, translator) and per-translator grants of languages and content groups; the `permissions` setting is gone
+* Every save is checked for allowed markup, and a translator's text for the source text's tags, placeholders and plural ranges
+* Conflicts are settled on the page: keep the file's text or the tool's
+* New page: content-group menu, search across files, filters, single-text view with history, change log, waiting-for-a-commit list, grants page, texts in English, Finnish and Swedish
+* Scripts and styles ship with the package (jQuery 3.7.1, Bootstrap 3.4.1, X-editable 1.5.1, tablesorter 2.31.3) instead of CDNs
+* New settings: `content_groups`, `default_content_group`, `file_labels`, `back_url`, `logout_url`
+* Removed: deleting keys (the `/delete` route and the `delete_enabled` setting); the lang files keep every key
 
 1.5.0
 * Support Laravel 13.x

@@ -1,193 +1,103 @@
+@php
+	use HighSolutions\TranslationManager\Actor;
+	use HighSolutions\TranslationManager\AssetController as Asset;
+	$backUrl = config('translation-manager.back_url');
+	$logoutUrl = config('translation-manager.logout_url');
+@endphp
 <!DOCTYPE html>
-<html>
+<html lang="{{ app()->getLocale() }}">
 <head>
 	<meta charset="utf-8">
-	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
-	<title>Translation Manager</title>
-	<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/css/bootstrap.min.css" integrity="sha384-1q8mTJOASx8j1Au+a5WDVnPi2lkFfwwEAa8hDDdjZlpLegxhjVME1fgjWPGmkzs7" crossorigin="anonymous">
-	<link href="//cdnjs.cloudflare.com/ajax/libs/x-editable/1.5.0/bootstrap3-editable/css/bootstrap-editable.css" rel="stylesheet"/>
-	<style>
-		a.status-published, a.status-conflict {
-			font-weight: bold;
-		}
-
-		a.status-conflict {
-			color: #a94442;
-		}
-
-		.editable-click {
-			border-bottom-color: red;
-			cursor: pointer;
-		}
-
-        .alert { margin: 0; }
-        a.editable:hover { color: #f37160; }
-
-        .editableform .control-group {
-        	display: block;
-        }
-
-        .editable-input {
-        	display: block;
-        }
-
-        .editable-buttons {
-        	margin: 10px 0;
-        	float: right;
-        }
-
-        .editable-buttons .editable-submit {
-        	float: right;
-        	margin-left: 10px;
-        }
-
-        .glyphicon.glyphicon-spinner {
-		    -webkit-animation: glyphicon-spin-r 1s infinite linear;
-		    animation: glyphicon-spin-r 1s infinite linear;
-		}
-
-		@-webkit-keyframes glyphicon-spin-r {
-		    0% {
-		        -webkit-transform: rotate(0deg);
-		        transform: rotate(0deg);
-		    }
-
-		    100% {
-		        -webkit-transform: rotate(359deg);
-		        transform: rotate(359deg);
-		    }
-		}
-
-		.table td,
-		.table th {
-			vertical-align: middle;
-		}
-
-		.table .btn-danger {
-			padding: 3px 5px;
-		}
-	</style>
-	@yield('css')
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>@yield('title', trans('translation-manager::panel.title'))</title>
+	<link rel="stylesheet" href="{{ Asset::url('css/bootstrap-3.4.1.min.css') }}">
+	<link rel="stylesheet" href="{{ Asset::url('css/bootstrap-editable-1.5.1.css') }}">
+	<link rel="stylesheet" href="{{ Asset::url('css/manager.css') }}">
 </head>
 <body>
 
-	@yield('content')
+	<nav class="navbar navbar-default navbar-static-top">
+		<div class="container-fluid">
+			<div class="navbar-header">
+				<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#tm-nav" aria-expanded="false">
+					<span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
+				</button>
+				<a class="navbar-brand" href="{{ route('translation-manager.index') }}">{{ trans('translation-manager::panel.title') }}</a>
+			</div>
+			<div class="collapse navbar-collapse" id="tm-nav">
+				<form class="navbar-form navbar-left" method="GET" action="{{ route('translation-manager.search') }}" role="search">
+					<input type="search" name="q" class="form-control tm-search" value="{{ $filters['q'] ?? '' }}" placeholder="{{ trans('translation-manager::panel.nav.search') }}" aria-label="{{ trans('translation-manager::panel.nav.search') }}">
+				</form>
+				<ul class="nav navbar-nav">
+					<li><a href="{{ route('translation-manager.changes') }}">{{ trans('translation-manager::panel.nav.changes') }}</a></li>
+					@if($isAdmin)
+						<li class="dropdown">
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-manager::panel.nav.admin') }} <span class="caret"></span></a>
+							<ul class="dropdown-menu">
+								<li><a href="{{ route('translation-manager.waiting') }}">{{ trans('translation-manager::panel.nav.waiting') }}</a></li>
+								<li><a href="{{ route('translation-manager.grants') }}">{{ trans('translation-manager::panel.nav.grants') }}</a></li>
+								<li role="separator" class="divider"></li>
+								<li>
+									<form method="POST" action="{{ route('translation-manager.import') }}" class="tm-menu-form">
+										@csrf
+										<button type="submit" class="btn btn-link">{{ trans('translation-manager::panel.nav.import') }}</button>
+									</form>
+								</li>
+							</ul>
+						</li>
+					@endif
+				</ul>
+				<ul class="nav navbar-nav navbar-right">
+					<li><p class="navbar-text">{{ Actor::current()->name }}</p></li>
+					@if($backUrl)
+						<li><a href="{{ $backUrl }}">{{ trans('translation-manager::panel.nav.back') }}</a></li>
+					@endif
+					@if($logoutUrl)
+						<li>
+							<form method="POST" action="{{ $logoutUrl }}" class="navbar-form">
+								@csrf
+								<button type="submit" class="btn btn-default">{{ trans('translation-manager::panel.nav.logout') }}</button>
+							</form>
+						</li>
+					@endif
+				</ul>
+			</div>
+		</div>
+	</nav>
 
-	<script src="//code.jquery.com/jquery-1.11.0.min.js"></script>
-	<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap.min.js" 
-		integrity="sha384-0mSbJDEHialfmuBBQP6A4Qrprq5OVfW37PRR3j5ELqxss1yVqOtnepnHVP9aJ7xS" crossorigin="anonymous"></script>
-	<script src="//cdnjs.cloudflare.com/ajax/libs/x-editable/1.5.0/bootstrap3-editable/js/bootstrap-editable.min.js"></script>
+	<div class="container-fluid">
+		@if(session('translation-manager.status'))
+			<div class="alert alert-success">{{ session('translation-manager.status') }}</div>
+		@endif
+		@if($errors->any())
+			<div class="alert alert-danger">
+				@foreach($errors->all() as $error)
+					<div>{{ $error }}</div>
+				@endforeach
+			</div>
+		@endif
+
+		@yield('content')
+	</div>
+
+	@php
+		$script = [
+			'csrf' => csrf_token(),
+			'texts' => [
+				'empty' => trans('translation-manager::panel.grid.empty'),
+				'edit' => trans('translation-manager::panel.grid.edit'),
+				'failed' => trans('translation-manager::panel.grid.failed'),
+				'forbidden' => trans('translation-manager::panel.grid.forbidden'),
+			],
+		];
+	@endphp
 	<script>
-		window.Laravel = @php
-			echo json_encode([
-				'csrfToken' => csrf_token(),
-				'urls' => [
-					'index' => route('translation-manager.index'),
-					'view' => route('translation-manager.view'),
-				],
-		]);
-		@endphp;
+		window.TranslationManager = @json($script);
 	</script>
-	<script>
-		jQuery(document).ready(function($) {
-
-			$.ajaxSetup({
-			    headers: {
-			        'X-CSRF-Token': window.Laravel.csrfToken
-			    }
-			});
-
-			$('.editable').editable({
-				success: function(response) {
-					if(!response.success)
-						return $('<div>').text(response.msg).html();
-
-					$(this).removeClass('status-saved status-published status-conflict').addClass('status-' + response.status);
-				}
-			}).on('hidden', function(e, reason) {
-				var locale = $(this).data('locale');
-				if(reason === 'save' || reason === 'nochange') {
-					var $next = $(this).closest('tr').next().find('.editable.locale-' + locale);
-					setTimeout(function() {
-						$next.editable('show');
-					}, 300);
-				}
-			});
-
-			$('.group-select').on('change', function() {
-				var group = $(this).val();
-				if (group) {
-					window.location.href = window.Laravel.urls.view + '/' + $(this).val();
-				} else {
-					window.location.href = window.Laravel.urls.index;
-				}
-			});
-
-			$('a.delete-key').click(function(event) {
-				event.preventDefault();
-
-				var $this = $(this);
-				var result = window.confirm($this.data('confirm'));
-				if(result == false)
-					return;
-
-				var $row = $this.closest('tr');
-				$.post($this.data('url'), {
-					id: $row.attr('id')
-				}, function() {
-					var parent = $row.data('parent');
-					$row.remove();
-					if($('.table tr[data-parent="' + parent + '"]').length == 0)
-						$('.table tr.empty[data-base="' + parent + '"]').remove();
-				});
-			});
-
-			$('.form-import a').on('click', function(e) {
-				e.preventDefault();
-
-				var $form = $(this).closest('form');
-				handleRequest(
-					$form, 
-					$form.find('button'), 
-					{},
-					function() {
-						if($('.c-translation-module__file').length == 0) {
-							window.location.reload();
-						}
-					}
-				);
-			});
-
-			$('.form-add button').on('click', function(e) {
-				e.preventDefault();
-
-				var $btn = $(this);
-				var $form = $btn.closest('form');
-				handleRequest(
-					$form, 
-					$btn, 
-					{
-						keys: $form.find(':input[name="keys"]').val()
-					},
-					function() {
-						window.location.reload();
-					}
-				);
-			});
-
-			function handleRequest($form, $btn, data, callback) {
-				$btn.data('content', $btn.html())
-					.html('<i class="glyphicon glyphicon-refresh glyphicon-spinner"></i>');
-				$.post($form.attr('action'), data, function() {
-					$btn.addClass('btn-success').html('<i class="glyphicon glyphicon-ok"></i>');
-					setTimeout(function() {
-						$btn.removeClass('btn-success').html($btn.data('content'));
-					}, 1500);
-					if(callback != undefined)
-						callback();
-				});
-			}
-		});
-	</script>
+	<script src="{{ Asset::url('js/jquery-3.7.1.min.js') }}"></script>
+	<script src="{{ Asset::url('js/bootstrap-3.4.1.min.js') }}"></script>
+	<script src="{{ Asset::url('js/bootstrap-editable-1.5.1.min.js') }}"></script>
+	<script src="{{ Asset::url('js/jquery.tablesorter-2.31.3.min.js') }}"></script>
+	<script src="{{ Asset::url('js/manager.js') }}"></script>
 </body>
 </html>

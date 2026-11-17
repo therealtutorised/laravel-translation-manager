@@ -72,7 +72,10 @@ class ContentGroups
         return $labels;
     }
 
-    protected function ofFile(string $file): ?string
+    /**
+     * The group of a file's keys that no key list claims.
+     */
+    public function ofFile(string $file): ?string
     {
         foreach ($this->groups as $name => $group) {
             foreach ($group['files'] ?? [] as $pattern) {

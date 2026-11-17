@@ -1,0 +1,45 @@
+{{-- The grid's filters: $action, $withQuery, $groupOptions (name => label), $editors, $filters. --}}
+<form class="form-inline tm-filters" method="GET" action="{{ $action }}">
+	@if($withQuery)
+		<div class="form-group">
+			<label class="sr-only" for="tm-q">{{ trans('translation-manager::panel.filters.search') }}</label>
+			<input type="search" class="form-control" id="tm-q" name="q" value="{{ $filters['q'] }}" placeholder="{{ trans('translation-manager::panel.filters.search') }}">
+		</div>
+	@endif
+	@if($groupOptions)
+		<div class="form-group">
+			<label for="tm-in">{{ trans('translation-manager::panel.filters.in') }}</label>
+			<select class="form-control" id="tm-in" name="in">
+				<option value="">{{ trans('translation-manager::panel.filters.all') }}</option>
+				@foreach($groupOptions as $name => $label)
+					<option value="{{ $name }}" @selected($filters['in'] === (string) $name)>{{ $label }}</option>
+				@endforeach
+			</select>
+		</div>
+	@endif
+	<div class="form-group">
+		<label for="tm-status">{{ trans('translation-manager::panel.filters.status') }}</label>
+		<select class="form-control" id="tm-status" name="status">
+			<option value="">{{ trans('translation-manager::panel.filters.any') }}</option>
+			@foreach(['published', 'conflict', 'saved'] as $status)
+				<option value="{{ $status }}" @selected($filters['status'] === $status)>{{ trans('translation-manager::panel.status.' . $status) }}</option>
+			@endforeach
+		</select>
+	</div>
+	@if($editors)
+		<div class="form-group">
+			<label for="tm-by">{{ trans('translation-manager::panel.filters.by') }}</label>
+			<select class="form-control" id="tm-by" name="by">
+				<option value="">{{ trans('translation-manager::panel.filters.anyone') }}</option>
+				@foreach($editors as $id => $name)
+					<option value="{{ $id }}" @selected($filters['by'] === $id)>{{ $name }}</option>
+				@endforeach
+			</select>
+		</div>
+	@endif
+	<div class="checkbox">
+		<label><input type="checkbox" name="missing" value="1" @checked($filters['missing'])> {{ trans('translation-manager::panel.filters.missing') }}</label>
+	</div>
+	<button type="submit" class="btn btn-primary">{{ trans('translation-manager::panel.filters.apply') }}</button>
+	<a class="btn btn-link" href="{{ $action }}">{{ trans('translation-manager::panel.filters.clear') }}</a>
+</form>

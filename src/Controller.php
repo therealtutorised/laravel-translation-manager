@@ -3,6 +3,7 @@
 namespace HighSolutions\TranslationManager;
 
 use HighSolutions\TranslationManager\Files\LangFileException;
+use HighSolutions\TranslationManager\Models\Translation;
 use HighSolutions\TranslationManager\Service;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
@@ -18,35 +19,43 @@ class Controller extends BaseController
         $this->service = new Service;
     }
 
-    public function getIndex()
+    public function getIndex(Finder $finder)
     {
-         return view('translation-manager::index', [
-            'locales' => $this->service->loadLocales(),
-            'groups' => $this->service->getGroups(),
-            'highlighted' => $this->service->getHighlighted(),
-            'canManage' => $this->service->canManage(),
-            'group' => null,
-        ]);
+        $conflicts = $finder->count($this->service->locales(), ['q' => '', 'status' => Translation::STATUS_CONFLICT, 'missing' => false, 'by' => null, 'in' => null]);
+
+        return view('translation-manager::index', $this->service->page([
+            'conflicts' => $conflicts,
+            'waiting' => $this->service->canManage() ? Translation::where('status', Translation::STATUS_PUBLISHED)->whereNotNull('value')->count() : null,
+        ]));
     }
 
-    public function getView($group = null)
+    public function getView(Request $request, Finder $finder)
     {
-        $group = $this->service->existingGroup('translations/view/');        
+        $group = $this->service->existingGroup('view/');
+        $filters = $finder->filters($request);
+        $locales = $this->service->locales();
+        $rows = $finder->find($locales, $filters, $group)['rows'];
 
-        return view('translation-manager::show', [
-            'translations' => $this->service->getTranslations($group),
-            'locales' => $this->service->loadLocales(),
-            'groups' => $this->service->getGroups(),
-            'highlighted' => $this->service->getHighlighted(),
-            'canManage' => $this->service->canManage(),
+        $contentGroups = app(ContentGroups::class);
+        $inFile = array_intersect_key($contentGroups->labels(), array_flip($contentGroups->inFile($group)));
+        if ($this->service->canManage() && $contentGroups->ofFile($group) === null) {
+            $inFile[Finder::NO_GROUP] = trans('translation-manager::panel.menu.other');
+        }
+
+        return view('translation-manager::show', $this->service->page([
             'group' => $group,
-            'deleteEnabled' => $this->service->getConfig('delete_enabled'),
-        ]);
+            'locales' => $locales,
+            'rows' => $rows,
+            'conflicts' => $finder->conflictTexts($rows),
+            'filters' => $filters,
+            'editors' => $finder->editors($group),
+            'inFile' => count($inFile) > 1 ? $inFile : [],
+        ]));
     }
 
     public function postAdd(Request $request)
     {
-        $group = $this->service->existingGroup('translations/add/');
+        $group = $this->service->existingGroup('add/');
 
         try {
             $this->service->add($group, (string) $request->input('keys'));
@@ -59,7 +68,7 @@ class Controller extends BaseController
 
     public function postEdit(Request $request)
     {
-        $group = $this->service->existingGroup('translations/edit/');
+        $group = $this->service->existingGroup('edit/');
 
         if(in_array($group, $this->service->getConfig('exclude_groups')))
             return [
@@ -79,12 +88,13 @@ class Controller extends BaseController
         return [
             'success' => true,
             'status' => $status,
+            'changed' => $this->service->changedLine(Actor::current()->name, now()),
         ];
     }
 
     public function postResolve(Request $request)
     {
-        $group = $this->service->existingGroup('translations/resolve/');
+        $group = $this->service->existingGroup('resolve/');
 
         try {
             $status = $this->service->resolve($group, (string) $request->input('name'), $request->input('keep'), $request->input('value'));
@@ -101,32 +111,17 @@ class Controller extends BaseController
         ];
     }
 
-    public function postDelete()
-    {
-        list($key, $group) = $this->service->getDeleteParams(func_get_args());
-        abort_unless(app(Files\LangFiles::class)->groupExists($group), 404);
-
-        if(in_array($group, $this->service->getConfig('exclude_groups')) || 
-            !$this->service->getConfig('delete_enabled')) 
-            return [
-                'success' => false,
-                'msg' => 'Removing key from this file is forbidden.',
-            ];
-
-        $this->service->remove($group, $key);
-
-        return [
-            'success' => true,
-        ];
-    }
-
     public function postImport(Request $request)
     {
-        $this->service->import();
+        $count = $this->service->import();
 
-        return [
-            'success' => true,
-        ];
+        if ($request->expectsJson()) {
+            return [
+                'success' => true,
+            ];
+        }
+
+        return redirect()->back()->with('translation-manager.status', trans('translation-manager::panel.import.done', ['count' => $count]));
     }
 
 }

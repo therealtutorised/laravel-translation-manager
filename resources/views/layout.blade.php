@@ -1,74 +1,32 @@
 @extends('translation-manager::super_layout')
 
-@section('css')
-<style>
-
-	.c-translation-module {
-		padding-top: 15px;
-	}
-
-	.c-translation-module__menu {
-		margin-left: 0;
-		padding-left: 10px;
-	}
-
-	.c-translation-module__file {
-		list-style: none;
-	}
-
-	.c-translation-module__file a {
-		color: black;
-		padding: 10px;
-		display: block;
-	}
-
-	.c-translation-module__file a:hover {
-		color: black;
-		text-decoration: none;
-		background: #eee;
-	}
-
-	.c-translation-module__file.highlight a {
-		color: navy;
-		font-weight: bold;
-	}
-
-	.c-translation-module__file.active a {
-		color: green;
-	}
-
-	.c-translation-module__file a[nohref] {
-		color: #c6c6c6;
-	}
-
-	.c-translation-module__file a[nohref]:hover {
-		background: transparent;
-	}
-</style>
-@endsection
-
 @section('content')
-
-<div class="c-translation-module">
-	<nav class="col-xs-12 col-sm-3">
-		<div class="panel panel-primary">
-			<div class="panel-heading">
-				<h5>{{ trans('translation-manager::panel.welcome.availableFiles') }}</h5>
-			</div>
-			<div class="panel-body">
-				@include('translation-manager::files_list', ['groups' => $groups, 'indent' => 0])
-			</div>
-   			@if($canManage)
-				<div class="panel-footer">
-					@include('translation-manager::menu_actions')
+<div class="row">
+	<nav class="col-sm-4 col-md-3 tm-menu" aria-label="{{ trans('translation-manager::panel.menu.title') }}">
+		@forelse($menu as $name => $entry)
+			<div class="panel panel-default">
+				<div class="panel-heading">{{ $entry['label'] }}</div>
+				<div class="list-group">
+					@foreach($entry['files'] as $item)
+						@php
+							$active = $item['file'] === $group && ($filters['in'] ?? null) === $item['in'];
+						@endphp
+						<a class="list-group-item{{ $active ? ' active' : '' }}{{ $item['highlight'] ? ' highlight' : '' }}"
+							href="{{ route('translation-manager.view', array_filter(['group' => $item['file'], 'in' => $item['in']])) }}">
+							{{ $item['label'] }}
+							@if($item['label'] !== $item['file'])
+								<small>{{ $item['file'] }}</small>
+							@endif
+						</a>
+					@endforeach
 				</div>
-			@endif
-		</div>                 
+			</div>
+		@empty
+			<p class="text-muted">{{ trans('translation-manager::panel.menu.empty') }}</p>
+		@endforelse
 	</nav>
-	<section class="col-xs-12 col-sm-9">
-		@include('translation-manager::index_manage')
-	</section>
-	<div class="clearfix"></div>
+	<main class="col-sm-8 col-md-9">
+		@yield('main')
+	</main>
 </div>
-
 @endsection

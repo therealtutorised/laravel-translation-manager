@@ -18,8 +18,11 @@ class Service
 
 	public function getGroup($route)
 	{
-        $groups = \Request::path();
-        return str_replace($route, '', $groups);
+        // Decoded, so file names with letters like "ä" are found.
+        $prefix = trim((string) config('translation-manager.route.prefix'), '/');
+        $path = \Request::decodedPath();
+
+        return substr($path, strlen(ltrim($prefix . '/' . $route, '/')));
 	}
 
     /**
@@ -38,95 +41,86 @@ class Service
         return app(Access::class)->locales($this->manager->loadLocales(), app(LangFiles::class)->sourceLocale());
     }
 
-    public function getGroups()
+    /**
+     * The languages shown, in order: the source, the reference language, the rest.
+     *
+     * @return string[]
+     */
+    public function locales()
     {
-        $groups = Translation::select('group');
-        $excludedGroups = $this->manager->getConfig('exclude_groups');
-        if($excludedGroups) {
-            $groups->whereNotIn('group', $excludedGroups);
-        }
+        $source = app(LangFiles::class)->sourceLocale();
+        $reference = app(Access::class)->grant()?->reference_locale;
+        $locales = $this->loadLocales();
 
-        $access = app(Access::class);
-        $groups = array_filter($groups->pluck('group', 'group')->all(), fn ($group) => $access->canSeeFile($group));
-        return $this->treeGroups($groups);
+        usort($locales, fn ($a, $b) => [$a !== $source, $a !== $reference, $a] <=> [$b !== $source, $b !== $reference, $b]);
+
+        return $locales;
     }
 
-    protected function treeGroups($groups, $delimiter = '/') 
-    {
-        $list = [];
-
-        foreach($groups as $group) {
-            $this->stringToArray($list, $group, $delimiter);
-        }
-
-        return $list;
-    }
-
-    protected function stringToArray(&$arr, $path, $separator = '.') 
-    {
-        $keys = explode($separator, $path);
-
-        foreach ($keys as $key) {
-            if(isset($arr[$key]) && !is_array($arr[$key])) // remove key if it's a string and the same key has array
-                unset($arr[$key]);
-                
-            $arr = &$arr[$key];
-        }
-
-        $arr = $path;
-    }
-
-    public function getHighlighted() 
-    {
-        // Files with texts that wait for a commit, a decision or a first text.
-        $access = app(Access::class);
-
-        return Translation::where('status', '!=', Translation::STATUS_SAVED)
-            ->distinct()
-            ->pluck('group')
-            ->filter(fn ($group) => $access->canSeeFile($group))
-            ->values()
-            ->all();
-    }
-
-    public function getTranslations($group)
+    /**
+     * Files by content group, only those the user may see. A file whose keys
+     * sit in several groups shows up under each of them.
+     *
+     * @return array<string, array{label: string, files: array<int, array{file: string, label: string, in: ?string, highlight: bool}>}>  "" holds keys no group claims
+     */
+    public function menu()
     {
         $access = app(Access::class);
-    	$allTranslations = Translation::where('group', $group)->whereIn('locale', $this->loadLocales())->orderBy('key', 'asc')->get();
-        $translations = [];
-        foreach($allTranslations as $translation) {
-            if ($access->canUseKey($group, $translation->key)) {
-                $translations[$translation->key][$translation->locale] = $translation;
+        $contentGroups = app(ContentGroups::class);
+        $labels = $contentGroups->labels();
+        $granted = $access->isAdmin() ? array_keys($labels) : ($access->grant()?->content_groups ?? []);
+
+        $files = Translation::query()->select('group')->distinct()->orderBy('group');
+        if ($excluded = $this->manager->getConfig('exclude_groups')) {
+            $files->whereNotIn('group', $excluded);
+        }
+
+        // Files with texts that wait for a commit or a decision, per content group.
+        $highlighted = [];
+        foreach (Translation::where('status', '!=', Translation::STATUS_SAVED)->select('group', 'key')->distinct()->toBase()->get() as $row) {
+            $highlighted[$row->group . '|' . $contentGroups->of($row->group, $row->key)] = true;
+        }
+
+        $menu = [];
+        foreach ($labels as $name => $label) {
+            $menu[$name] = ['label' => $label, 'files' => []];
+        }
+        $menu[''] = ['label' => trans('translation-manager::panel.menu.other'), 'files' => []];
+
+        foreach ($files->pluck('group') as $file) {
+            $groups = $contentGroups->inFile($file);
+
+            // Keys no group claims are for admins only.
+            if ($access->isAdmin() && ($contentGroups->ofFile($file) === null)) {
+                $groups[] = '';
+            }
+
+            // A file split over several groups opens with only that group's keys.
+            $mixed = count($groups) > 1;
+
+            foreach ($groups as $group) {
+                if ($group !== '' && !in_array($group, $granted, true)) {
+                    continue;
+                }
+
+                $menu[$group]['files'][] = [
+                    'file' => $file,
+                    'label' => $this->fileLabel($file),
+                    'in' => $mixed ? ($group === '' ? Finder::NO_GROUP : $group) : null,
+                    'highlight' => isset($highlighted[$file . '|' . $group]),
+                ];
             }
         }
 
-        return $this->treeKeys($translations);
+        return array_filter($menu, fn ($group) => $group['files'] !== []);
     }
 
-    protected function treeKeys($keys, $delimiter = '.') {
-        $list = [];
-        $array = [];
-        foreach($keys as $key => $value)
-            $array[$key] = $key;
-
-        foreach($array as $key) {
-            $this->stringToArray($array, $key, $delimiter);
-        }
-
-        foreach($array as $key => $value) {
-            if(strpos($key, '.') > -1)
-                continue;
-            $list[$key] = $value;
-        }
-        unset($array);
-
-        array_walk_recursive($list, function(&$value, $key, $original) {
-            $value = $original[$value];
-        }, $keys);
-
-        ksort($list);
-
-        return $list;
+    /**
+     * A file's readable name from the `file_labels` setting, or the file name.
+     */
+    public function fileLabel($file)
+    {
+        return $this->manager->getConfig('file_labels')[$file] ?? $file;
     }
 
     public function getConfig($key)
@@ -187,22 +181,48 @@ class Service
         return $parts;
     }
 
-    public function getDeleteParams($groups)
-    {
-    	return [
-    		array_shift($groups),
-    		implode('/', $groups)
-    	];
-    }
-
-    public function remove($group, $key)
-    {
-        Translation::where('group', $group)->where('key', $key)->delete();
-    }
-
     public function import()
     {
     	return $this->manager->importTranslations();
+    }
+
+    /**
+     * What every page needs: the menu and whether the user is an admin.
+     */
+    public function page(array $data = [])
+    {
+        return $data + [
+            'menu' => $data['menu'] ?? $this->menu(),
+            'isAdmin' => $this->canManage(),
+            'group' => null,
+            'filters' => ['q' => '', 'status' => null, 'missing' => false, 'by' => null, 'in' => null],
+        ];
+    }
+
+    /**
+     * "Name · date" under a text: who changed it last.
+     */
+    public function changedLine($name, $at)
+    {
+        return implode(' · ', array_filter([(string) $name, $at ? $at->format('Y-m-d H:i') : ''], 'strlen'));
+    }
+
+    /**
+     * True for languages written right to left.
+     */
+    public static function isRtl($locale)
+    {
+        return in_array($locale, ['ar', 'fa', 'he', 'ur'], true);
+    }
+
+    /**
+     * Every file in the menu, once.
+     *
+     * @return string[]
+     */
+    public static function menuFiles(array $menu)
+    {
+        return collect($menu)->pluck('files')->flatten(1)->pluck('file')->unique()->sort()->values()->all();
     }
 
     public function canManage()

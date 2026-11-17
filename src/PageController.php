@@ -1,0 +1,143 @@
+<?php
+
+namespace HighSolutions\TranslationManager;
+
+use HighSolutions\TranslationManager\Models\Change;
+use HighSolutions\TranslationManager\Models\Translation;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller as BaseController;
+
+/**
+ * The pages beside the grid: search, one text, the texts waiting for a
+ * commit and the change log.
+ */
+class PageController extends BaseController
+{
+
+    /** Change log lines per page. */
+    const PAGE = 100;
+
+    public function __construct(protected Service $service)
+    {
+    }
+
+    /**
+     * A search across all files, by key, text or full key, with the grid's filters.
+     */
+    public function search(Request $request, Finder $finder)
+    {
+        $filters = $finder->filters($request);
+        $locales = $this->service->locales();
+        $found = $finder->filtering($filters) ? $finder->find($locales, $filters, null, Finder::LIMIT) : ['rows' => [], 'more' => false];
+
+        return view('translation-manager::search', $this->service->page([
+            'locales' => $locales,
+            'rows' => $found['rows'],
+            'more' => $found['more'],
+            'conflicts' => $finder->conflictTexts($found['rows']),
+            'filters' => $filters,
+            'editors' => $finder->editors(),
+            'searched' => $finder->filtering($filters),
+        ]));
+    }
+
+    /**
+     * One key in every language shown, with its history.
+     */
+    public function text(Request $request, Finder $finder, Access $access)
+    {
+        $group = $this->service->existingGroup('text/');
+        $key = (string) $request->query('key');
+        abort_unless($key !== '' && $access->canUseKey($group, $key), 403);
+
+        $locales = $this->service->locales();
+        $cells = Translation::where('group', $group)->where('key', $key)->whereIn('locale', $locales)->get()->keyBy('locale')->all();
+        abort_if($cells === [], 404);
+
+        $rows = [$group => [$key => $cells]];
+
+        return view('translation-manager::text', $this->service->page([
+            'group' => $group,
+            'key' => $key,
+            'locales' => $locales,
+            'rows' => $rows,
+            'conflicts' => $finder->conflictTexts($rows),
+            'history' => Change::where('group', $group)->where('key', $key)->whereIn('locale', $locales)->orderByDesc('id')->limit(200)->get(),
+        ]));
+    }
+
+    /**
+     * Texts written on this server and not in version control yet, by lang file. Admins only.
+     */
+    public function waiting()
+    {
+        $files = [];
+        $rows = Translation::where('status', Translation::STATUS_PUBLISHED)->whereNotNull('value')
+            ->orderBy('locale')->orderBy('group')->orderBy('key')->get();
+
+        foreach ($rows as $row) {
+            $files[$row->locale . '/' . $row->group . '.php'][] = $row;
+        }
+
+        return view('translation-manager::waiting', $this->service->page([
+            'files' => $files,
+            'conflicts' => Translation::where('status', Translation::STATUS_CONFLICT)->count(),
+        ]));
+    }
+
+    /**
+     * The change log, newest first. Translators see only their own content groups.
+     */
+    public function changes(Request $request, Access $access)
+    {
+        $data = $request->validate([
+            'by' => ['nullable', 'integer', 'min:1'],
+            'file' => ['nullable', 'string', 'max:100'],
+            'before' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $menu = $this->service->menu();
+        $files = Service::menuFiles($menu);
+        $query = Change::whereIn('locale', $this->service->locales());
+
+        if (!$access->isAdmin()) {
+            $query->whereIn('group', $files);
+        }
+
+        if (!empty($data['before'])) {
+            $query->where('id', '<', $data['before']);
+        }
+
+        if (!empty($data['by'])) {
+            $query->where('user_id', $data['by']);
+        }
+
+        if (!empty($data['file'])) {
+            $query->where('group', $data['file']);
+        }
+
+        // Read newest first until a page is full: a translator's mixed files hold other groups' keys too.
+        $changes = $query->lazyByIdDesc(500)
+            ->filter(fn ($change) => $access->canUseKey($change->group, $change->key))
+            ->take(self::PAGE + 1)
+            ->values()
+            ->collect();
+        $more = $changes->count() > self::PAGE;
+        $changes = $changes->take(self::PAGE);
+
+        $editors = Change::query()->select('user_id', 'user_name')->whereNotNull('user_id')->distinct()->toBase()->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->user_id => (string) ($row->user_name ?? '#' . $row->user_id)])->sort()->all();
+
+        return view('translation-manager::changes', $this->service->page([
+            'menu' => $menu,
+            'files' => $files,
+            'changes' => $changes,
+            'older' => $more ? route('translation-manager.changes', array_filter(['by' => $data['by'] ?? null, 'file' => $data['file'] ?? null, 'before' => $changes->last()->id])) : null,
+            'newest' => empty($data['before']) ? null : route('translation-manager.changes', array_filter(['by' => $data['by'] ?? null, 'file' => $data['file'] ?? null])),
+            'editors' => $editors,
+            'by' => $data['by'] ?? null,
+            'file' => $data['file'] ?? null,
+        ]));
+    }
+
+}
