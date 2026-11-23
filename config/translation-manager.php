@@ -160,4 +160,34 @@ return array(
      * the languages and content groups it lists. Without the gates nobody gets in.
      */
 
+    /*
+     * The AI button fills missing texts with machine translations. Without a
+     * key there is no button. `context` is a few lines about the application
+     * and its readers for the prompt. `language_names` gives each locale code
+     * a name for the prompt, so a code like "se" is never read as another
+     * language. `context_locale` is shown to the model beside the source
+     * text when it has a text for the key. `batch` is the most texts one
+     * request sends; the page repeats requests until none are left.
+     */
+    'ai' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('TRANSLATION_MANAGER_AI_MODEL', 'claude-opus-5-5'),
+        'timeout' => 150,
+        'batch' => 40,
+        'context' => '',
+        'context_locale' => 'en',
+        'language_names' => [
+            'ar' => 'Arabic',
+            'de' => 'German',
+            'en' => 'English',
+            'es' => 'Spanish',
+            'fi' => 'Finnish',
+            'fr' => 'French',
+            'sk' => 'Slovak',
+            'so' => 'Somali',
+            'sv' => 'Swedish',
+            'ur' => 'Urdu',
+        ],
+    ],
+
 );

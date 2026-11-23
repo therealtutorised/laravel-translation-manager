@@ -105,6 +105,125 @@ jQuery(function ($) {
 			});
 	});
 
+	// The AI buttons: a column, a row or one cell.
+	function aiStatus($content) {
+		$('.tm-ai-status').prop('hidden', false).empty().append($content);
+	}
+
+	function aiDisable(disabled) {
+		$('.tm-ai-fill, .tm-ai-confirm').prop('disabled', disabled);
+	}
+
+	// One batch per request; texts that failed go back as "skip" so they aren't sent again.
+	$(document).on('click', '.tm-ai-fill', function () {
+		var $button = $(this);
+		var column = $button.attr('data-scope') === 'column';
+		var $rows = column ? $button.closest('table').find('tbody tr:visible') : $button.closest('tr');
+		var url = $rows.first().attr('data-ai');
+		var locales = $button.attr('data-locales').split(',');
+		var keys = $rows.map(function () { return $(this).attr('data-k'); }).get();
+		var skip = [];
+		var problems = [];
+		var filled = 0;
+		var left = Infinity;
+		var rounds = 0;
+
+		if (!url || !keys.length) {
+			return;
+		}
+
+		function finish(message) {
+			aiDisable(false);
+			var $box = $('<div>');
+			if (message) {
+				$box.append($('<p>').text(message));
+			}
+			$box.append($('<p>').text(TM.texts.aiDone.replace(':count', filled)));
+			if (problems.length) {
+				var $list = $('<ul>');
+				problems.forEach(function (problem) { $list.append($('<li>').text(problem)); });
+				$box.append($('<p>').text(TM.texts.aiProblems), $list);
+			}
+			if (filled) {
+				$box.append($('<button type="button" class="btn btn-default btn-sm">').text(TM.texts.aiReload).on('click', function () {
+					window.location.reload();
+				}));
+			}
+			aiStatus($box);
+		}
+
+		function step() {
+			$.post(url, { locales: locales, keys: keys, skip: skip })
+				.done(function (response) {
+					if (!response || !response.success) {
+						finish(response && response.msg ? response.msg : TM.texts.failed);
+						return;
+					}
+
+					filled += response.filled;
+					response.failed.forEach(function (name) { skip.push(name); problems.push(name); });
+					response.refused.forEach(function (item) { skip.push(item.name); problems.push(item.name + ': ' + item.msg); });
+
+					// Each round takes texts that are then written or skipped, so "left" shrinks; the cap is a safety net.
+					rounds++;
+					if (response.left > 0 && response.left < left && rounds < 500) {
+						left = response.left;
+						aiStatus($('<span>').text(TM.texts.aiWorking.replace(':count', filled)));
+						step();
+						return;
+					}
+
+					finish(null);
+				})
+				.fail(function (xhr) {
+					finish(failure(xhr));
+				});
+		}
+
+		aiDisable(true);
+		aiStatus($('<span>').text(TM.texts.aiWorking.replace(':count', 0)));
+		step();
+	});
+
+	$(document).on('click', '.tm-ai-confirm', function () {
+		var $button = $(this);
+		var scope = $button.attr('data-scope');
+		var $cells;
+		var $row;
+
+		if (scope === 'column') {
+			// A column holds one file, so any row's URL will do.
+			var index = $button.closest('th').index();
+			var $rows = $button.closest('table').find('tbody tr:visible');
+			$row = $rows.first();
+			$cells = $rows.map(function () { return $(this).children().eq(index)[0]; });
+		} else {
+			$row = $button.closest('tr');
+			$cells = scope === 'row' ? $row.children() : $button.closest('td');
+		}
+
+		var names = $cells.filter('[data-ai-name]').map(function () { return $(this).attr('data-ai-name'); }).get();
+		if (!names.length) {
+			return;
+		}
+
+		aiDisable(true);
+		$.post($row.attr('data-confirm'), { names: names })
+			.done(function (response) {
+				if (response && response.success) {
+					window.location.reload();
+					return;
+				}
+
+				aiDisable(false);
+				window.alert(TM.texts.failed);
+			})
+			.fail(function (xhr) {
+				aiDisable(false);
+				window.alert(failure(xhr));
+			});
+	});
+
 	$('.tm-grid').not('.tm-single').tablesorter({
 		textExtraction: function (node) {
 			var $text = $(node).find('.tm-text, .tm-key a').first();

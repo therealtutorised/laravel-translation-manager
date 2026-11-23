@@ -21,7 +21,7 @@ class Controller extends BaseController
 
     public function getIndex(Finder $finder)
     {
-        $conflicts = $finder->count($this->service->locales(), ['q' => '', 'status' => Translation::STATUS_CONFLICT, 'missing' => false, 'by' => null, 'in' => null]);
+        $conflicts = $finder->count($this->service->locales(), ['q' => '', 'status' => Translation::STATUS_CONFLICT, 'missing' => false, 'ai' => false, 'by' => null, 'in' => null]);
 
         return view('translation-manager::index', $this->service->page([
             'conflicts' => $conflicts,

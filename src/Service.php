@@ -195,7 +195,7 @@ class Service
             'menu' => $data['menu'] ?? $this->menu(),
             'isAdmin' => $this->canManage(),
             'group' => null,
-            'filters' => ['q' => '', 'status' => null, 'missing' => false, 'by' => null, 'in' => null],
+            'filters' => ['q' => '', 'status' => null, 'missing' => false, 'ai' => false, 'by' => null, 'in' => null],
         ];
     }
 
@@ -223,6 +223,14 @@ class Service
     public static function menuFiles(array $menu)
     {
         return collect($menu)->pluck('files')->flatten(1)->pluck('file')->unique()->sort()->values()->all();
+    }
+
+    /**
+     * True when the AI button is on: the application has set a key.
+     */
+    public static function aiEnabled()
+    {
+        return filled(config('translation-manager.ai.key'));
     }
 
     public function canManage()

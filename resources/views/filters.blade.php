@@ -40,6 +40,9 @@
 	<div class="checkbox">
 		<label><input type="checkbox" name="missing" value="1" @checked($filters['missing'])> {{ trans('translation-manager::panel.filters.missing') }}</label>
 	</div>
+	<div class="checkbox">
+		<label><input type="checkbox" name="ai" value="1" @checked($filters['ai'] ?? false)> {{ trans('translation-manager::panel.filters.ai') }}</label>
+	</div>
 	<button type="submit" class="btn btn-primary">{{ trans('translation-manager::panel.filters.apply') }}</button>
 	<a class="btn btn-link" href="{{ $action }}">{{ trans('translation-manager::panel.filters.clear') }}</a>
 </form>

@@ -40,3 +40,9 @@ body { padding-bottom: 40px; }
 .tm-grants td { vertical-align: top; }
 .tm-grid thead th.tablesorter-headerAsc::after { content: " \25B2"; font-size: 10px; }
 .tm-grid thead th.tablesorter-headerDesc::after { content: " \25BC"; font-size: 10px; }
+
+/* AI: the fill and confirm buttons, and texts nobody has confirmed yet. */
+.tm-ai-buttons { display: inline-block; white-space: nowrap; margin-left: 4px; }
+.tm-grid td.tm-ai { background: #eef6fb; }
+.tm-ai-mark { margin-top: 4px; }
+.tm-ai-status ul { margin-bottom: 10px; }

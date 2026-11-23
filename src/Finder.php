@@ -30,7 +30,7 @@ class Finder
     /**
      * The filters of a grid from the query string.
      *
-     * @return array{q: string, status: ?string, missing: bool, by: ?int, in: ?string}
+     * @return array{q: string, status: ?string, missing: bool, ai: bool, by: ?int, in: ?string}
      */
     public function filters(Request $request): array
     {
@@ -38,6 +38,7 @@ class Finder
             'q' => ['nullable', 'string', 'max:200'],
             'status' => ['nullable', Rule::in([Translation::STATUS_SAVED, Translation::STATUS_PUBLISHED, Translation::STATUS_CONFLICT])],
             'missing' => ['nullable', 'boolean'],
+            'ai' => ['nullable', 'boolean'],
             'by' => ['nullable', 'integer', 'min:1'],
             'in' => ['nullable', Rule::in([...array_map('strval', array_keys($this->contentGroups->labels())), self::NO_GROUP])],
         ]);
@@ -46,6 +47,7 @@ class Finder
             'q' => trim((string) ($data['q'] ?? '')),
             'status' => $data['status'] ?? null,
             'missing' => (bool) ($data['missing'] ?? false),
+            'ai' => (bool) ($data['ai'] ?? false),
             'by' => isset($data['by']) ? (int) $data['by'] : null,
             'in' => $data['in'] ?? null,
         ];
@@ -56,7 +58,7 @@ class Finder
      */
     public function filtering(array $filters): bool
     {
-        return $filters['q'] !== '' || $filters['status'] || $filters['missing'] || $filters['by'] || $filters['in'];
+        return $filters['q'] !== '' || $filters['status'] || $filters['missing'] || !empty($filters['ai']) || $filters['by'] || $filters['in'];
     }
 
     /**
@@ -104,6 +106,11 @@ class Finder
 
         if ($filters['by']) {
             $query->where('changed_by', $filters['by']);
+        }
+
+        // Machine translations nobody has confirmed yet, in the languages the user edits.
+        if (!empty($filters['ai'])) {
+            $query->where('ai', true)->whereIn('locale', $this->access->isAdmin() ? $locales : ($this->access->grant()?->locales ?? []));
         }
 
         if ($filters['q'] !== '') {

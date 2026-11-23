@@ -23,7 +23,7 @@
 <table class="table table-bordered tm-grid tm-single">
 	<tbody>
 		@foreach($locales as $locale)
-			<tr data-edit="{{ route('translation-manager.edit', ['group' => $file]) }}" data-resolve="{{ route('translation-manager.resolve', ['group' => $file]) }}">
+			<tr data-edit="{{ route('translation-manager.edit', ['group' => $file]) }}" data-resolve="{{ route('translation-manager.resolve', ['group' => $file]) }}" data-confirm="{{ route('translation-manager.confirm', ['group' => $file]) }}">
 				<th class="tm-locale">{{ $locale }}</th>
 				@include('translation-manager::cell')
 			</tr>

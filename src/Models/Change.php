@@ -38,8 +38,13 @@ class Change extends Model
     /** A person took over the lang file's text; the tool wrote nothing. */
     const ACTION_KEEP = 'keep';
 
+    /** A machine translation filled a missing text. */
+    const ACTION_AI = 'ai';
+    /** A person kept a machine translation as it is. */
+    const ACTION_CONFIRM = 'confirm';
+
     /** Actions that put a text of the tool into a lang file. */
-    const WRITES = [self::ACTION_EDIT, self::ACTION_RESOLVE];
+    const WRITES = [self::ACTION_EDIT, self::ACTION_RESOLVE, self::ACTION_AI];
 
     const UPDATED_AT = null;
 

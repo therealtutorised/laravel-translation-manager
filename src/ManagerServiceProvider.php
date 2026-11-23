@@ -2,6 +2,8 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Ai\ClaudeProvider;
+use HighSolutions\TranslationManager\Ai\TranslationProvider;
 use HighSolutions\TranslationManager\Console\CleanCommand;
 use HighSolutions\TranslationManager\Console\ImportCommand;
 use HighSolutions\TranslationManager\Console\ResetCommand;
@@ -109,6 +111,13 @@ class ManagerServiceProvider extends ServiceProvider {
 
         // Not shared: every use reads the grant again, so a removed grant takes effect at once.
         $this->app->bind(Access::class);
+
+        // Machine translation for the AI button; an application or a test may bind its own.
+        $this->app->bind(TranslationProvider::class, function($app) {
+            $config = $app['config']['translation-manager.ai'];
+
+            return new ClaudeProvider((string) $config['key'], (string) $config['model'], (string) ($config['context'] ?? ''), (int) ($config['timeout'] ?? 150));
+        });
     }
 
     /**
@@ -179,6 +188,9 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->post('/add/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postAdd')->name('translation-manager.add');
             $router->post('/edit/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postEdit')->name('translation-manager.edit');
             $router->post('/resolve/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'Controller@postResolve')->name('translation-manager.resolve');
+            $router->post('/confirm/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'AiController@confirm')->name('translation-manager.confirm');
+            // Each request waits for the model and costs money; without a key the controller refuses.
+            $router->post('/ai/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'AiController@fill')->middleware('throttle:30,1')->name('translation-manager.ai');
             $router->get('/text/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'PageController@text')->name('translation-manager.text');
             $router->get('/search', 'PageController@search')->name('translation-manager.search');
             $router->get('/changes', 'PageController@changes')->name('translation-manager.changes');

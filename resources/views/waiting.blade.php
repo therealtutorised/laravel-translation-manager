@@ -27,7 +27,12 @@
 					<tr>
 						<td class="tm-key"><a href="{{ route('translation-manager.text', ['group' => $row->group, 'key' => $row->key]) }}">{{ $row->group }}.<strong>{{ $row->key }}</strong></a></td>
 						<td @if(HighSolutions\TranslationManager\Service::isRtl($row->locale)) dir="rtl" @endif>{!! nl2br(e($row->base_value)) !!}</td>
-						<td @if(HighSolutions\TranslationManager\Service::isRtl($row->locale)) dir="rtl" @endif>{!! nl2br(e($row->value)) !!}</td>
+						<td @if(HighSolutions\TranslationManager\Service::isRtl($row->locale)) dir="rtl" @endif>
+							@if($row->ai)
+								<span class="label label-info" title="{{ trans('translation-manager::panel.ai.markTitle') }}">{{ trans('translation-manager::panel.ai.mark') }}</span>
+							@endif
+							{!! nl2br(e($row->value)) !!}
+						</td>
 						<td class="text-nowrap">{{ app(HighSolutions\TranslationManager\Service::class)->changedLine($row->changed_by_name, $row->changed_at) }}</td>
 					</tr>
 				@endforeach

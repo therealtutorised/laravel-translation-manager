@@ -88,6 +88,10 @@
 				'edit' => trans('translation-manager::panel.grid.edit'),
 				'failed' => trans('translation-manager::panel.grid.failed'),
 				'forbidden' => trans('translation-manager::panel.grid.forbidden'),
+				'aiWorking' => trans('translation-manager::panel.ai.working'),
+				'aiDone' => trans('translation-manager::panel.ai.done'),
+				'aiProblems' => trans('translation-manager::panel.ai.problems'),
+				'aiReload' => trans('translation-manager::panel.ai.reload'),
 			],
 		];
 	@endphp

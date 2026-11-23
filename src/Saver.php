@@ -42,16 +42,20 @@ class Saver
      * file). When the file holds a third text, the row keeps the new text as
      * a conflict and the file is left alone.
      *
+     * Machine translations ($ai) fill only texts that are still missing, are
+     * held to the translator checks and keep the AI mark until a person
+     * confirms or edits them. A key that got a text meanwhile is left out.
+     *
      * @param  array<string, string>  $texts  Dotted key => text.
      * @return array<string, string>  Dotted key => status afterwards.
      *
      * @throws LangFileException  Nothing was saved.
      */
-    public function saveMany(string $locale, string $group, array $texts, ?Actor $actor = null): array
+    public function saveMany(string $locale, string $group, array $texts, ?Actor $actor = null, bool $ai = false): array
     {
         $actor ??= Actor::current();
 
-        return $this->lock->run(function () use ($locale, $group, $texts, $actor) {
+        return $this->lock->run(function () use ($locale, $group, $texts, $actor, $ai) {
             if (!$this->files->localeExists($locale) || !$this->files->groupExists($group)) {
                 throw new LangFileException('Unknown language or file.');
             }
@@ -66,7 +70,7 @@ class Saver
             $sourceLocale = $this->files->sourceLocale();
             $isSource = $sourceLocale === null || $sourceLocale === $locale;
             $sourceTexts = $isSource ? $fileTexts : $this->files->read($sourceLocale, $group);
-            $strict = !app(Access::class)->isAdmin();
+            $strict = $ai || !app(Access::class)->isAdmin();
 
             $write = [];
             $changed = [];
@@ -85,7 +89,12 @@ class Saver
                 $row = $rows[$key] ?? new Translation(['locale' => $locale, 'group' => $group, 'key' => $key]);
                 $pending = $row->exists && $row->value !== null && $row->status !== Translation::STATUS_SAVED;
 
-                $stamp = ['value' => $text, 'ai' => false, 'changed_by' => $actor->id, 'changed_by_name' => $actor->name, 'changed_at' => now()];
+                // Someone wrote this text while the model was busy; theirs stays.
+                if ($ai && ((string) $inFile !== '' || ($row->exists && $row->value !== null))) {
+                    continue;
+                }
+
+                $stamp = ['value' => $text, 'ai' => $ai, 'changed_by' => $actor->id, 'changed_by_name' => $actor->name, 'changed_at' => now()];
 
                 if ($inFile === null && in_array('', explode('.', $key), true)) {
                     throw new LangFileException('Not a valid key.');
@@ -133,7 +142,7 @@ class Saver
                     'status' => $back ? Translation::STATUS_SAVED : Translation::STATUS_PUBLISHED,
                     'base_value' => $back ? null : $base,
                 ]);
-                $log[] = [$row, Change::ACTION_EDIT, $old, $text];
+                $log[] = [$row, $ai ? Change::ACTION_AI : Change::ACTION_EDIT, $old, $text];
                 $statuses[$key] = $row->status;
             }
 
@@ -241,6 +250,44 @@ class Saver
 
             return $text === null ? null : $row->status;
         });
+    }
+
+    /**
+     * Clear the AI mark: a person has read these machine translations and
+     * keeps them. Texts without the mark are left alone. Returns how many
+     * were confirmed.
+     *
+     * @param  array<int, array{0: string, 1: string}>  $texts  [locale, dotted key] pairs.
+     */
+    public function confirm(string $group, array $texts, ?Actor $actor = null): int
+    {
+        $actor ??= Actor::current();
+        $confirmed = 0;
+
+        Translation::resolveConnection(config('translation-manager.connection'))->transaction(function () use ($group, $texts, $actor, &$confirmed) {
+            foreach ($texts as [$locale, $key]) {
+                $row = Translation::where('locale', $locale)->where('group', $group)->where('key', $key)->where('ai', true)->lockForUpdate()->first();
+                if ($row === null) {
+                    continue;
+                }
+
+                $row->update(['ai' => false]);
+                Change::create([
+                    'app' => config('translation-manager.app'),
+                    'locale' => $locale,
+                    'group' => $group,
+                    'key' => $key,
+                    'action' => Change::ACTION_CONFIRM,
+                    'old_value' => $row->value,
+                    'new_value' => $row->value,
+                    'user_id' => $actor->id,
+                    'user_name' => $actor->name,
+                ]);
+                $confirmed++;
+            }
+        });
+
+        return $confirmed;
     }
 
     /**

@@ -204,6 +204,16 @@ Texts often reach pages unescaped, so every save is checked, and a text that fai
     - Attributes: class and style only with a value the source text of that key already has; on links href (https:, mailto: or a relative path), target="_blank" and rel. No event attributes
     - Translators also keep the source text's tags and links (line breaks may differ), its placeholders (:name), the number of its {...} template words, and its plural ranges ({0}, [2,*])
 
+### AI button
+
+With `ai.key` set (`ANTHROPIC_API_KEY`), the grid gets an AI button on each language column and each row. It fills only missing texts, those with a source text and no text in the lang file or the tool, within the person's languages and content groups. Existing texts are never sent or changed.
+
+    - The texts go to the Anthropic Messages API (`ai.model`, default `claude-opus-5-5`), at most `ai.batch` per request; the page repeats the request until none are left
+    - Every result goes through the translator checks above, also for admins. A text that fails is not written and is listed on the page
+    - Results are written into the lang files at once, like an edit, with an AI mark. The change log records them as `ai` under the person who ran it
+    - Confirm keeps an AI text as it is and clears the mark (`POST translations/confirm/{file}` with `names[]=locale|key`); editing it clears the mark too. The filter "AI texts not confirmed" lists the rest, and the waiting-for-a-commit list marks them
+    - Bind your own `HighSolutions\TranslationManager\Ai\TranslationProvider` to use another service
+
 Usage
 ------
 
@@ -211,7 +221,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting)
 
     - Menu: files by content group, with readable names from `file_labels`. A file whose keys sit in several groups shows up under each, with only that group's keys; admins find keys no group claims under "Other files"
     - Grid: one row per key with its full name (`file.key`), one column per language; the source language first, then the translator's reference language. Click a text to edit it; under it is who changed it last and when
-    - Filters: status, missing texts, edited by, content group; search across all files by key, by text or by the full key as a page shows it
+    - Filters: status, missing texts, AI texts not confirmed, edited by, content group; search across all files by key, by text or by the full key as a page shows it
     - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
     - One text: every language, the conflict if any, and its history
     - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, and the translators' grants
@@ -236,6 +246,7 @@ Configuration
 | exclude_langs       | Exclude specific langs and directories (like vendor and en, etc.)           | ['vendor']                                     |
 | content_groups      | Named sets of texts, by file pattern or by key list per file. See "Access" | []                                             |
 | default_content_group | The group of every key no content group claims. Null: admins only        | null                                           |
+| ai                  | The AI button: `key`, `model`, `timeout`, `batch`, `context` (lines about the application for the prompt), `context_locale` (a language shown beside the source), `language_names` (locale code => name). See "AI button" | key env('ANTHROPIC_API_KEY'), model env('TRANSLATION_MANAGER_AI_MODEL', 'claude-opus-5-5') |
 
 The web server's user needs write access to the lang files and their folders.
 
@@ -268,6 +279,11 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+2.1.0 (not released yet)
+* AI button: fills missing texts with machine translations, checked and written at once with an AI mark; Confirm clears the mark
+* New setting `ai`; new routes `/ai/{file}` (only with a key) and `/confirm/{file}`; new change log actions `ai` and `confirm`
+* Requires `illuminate/http` and `guzzlehttp/guzzle`
 
 2.0.0 (not released yet)
 * Fork of highsolutions/laravel-translation-manager 1.5.0, composer name `tutorised/laravel-translation-manager`
