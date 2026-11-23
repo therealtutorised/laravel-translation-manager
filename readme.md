@@ -212,6 +212,7 @@ With `ai.key` set (`ANTHROPIC_API_KEY`), the grid gets an AI button on each lang
     - Every result goes through the translator checks above, also for admins. A text that fails is not written and is listed on the page
     - Results are written into the lang files at once, like an edit, with an AI mark. The change log records them as `ai` under the person who ran it
     - Confirm keeps an AI text as it is and clears the mark (`POST translations/confirm/{file}` with `names[]=locale|key`); editing it clears the mark too. The filter "AI texts not confirmed" lists the rest, and the waiting-for-a-commit list marks them
+    - Spending caps: `ai.budget.day` and `ai.budget.month` in US dollars (default 5 and 20, null for none). Each answer's cost is worked out from its token counts and `ai.prices`, and added up in `storage_path` for the whole application. When a cap is used up, the button refuses until the next day or month; the last request may go over by one batch
     - Bind your own `HighSolutions\TranslationManager\Ai\TranslationProvider` to use another service
 
 Usage
@@ -246,7 +247,7 @@ Configuration
 | exclude_langs       | Exclude specific langs and directories (like vendor and en, etc.)           | ['vendor']                                     |
 | content_groups      | Named sets of texts, by file pattern or by key list per file. See "Access" | []                                             |
 | default_content_group | The group of every key no content group claims. Null: admins only        | null                                           |
-| ai                  | The AI button: `key`, `model`, `timeout`, `batch`, `context` (lines about the application for the prompt), `context_locale` (a language shown beside the source), `language_names` (locale code => name). See "AI button" | key env('ANTHROPIC_API_KEY'), model env('TRANSLATION_MANAGER_AI_MODEL', 'claude-opus-5-5') |
+| ai                  | The AI button: `key`, `model`, `timeout`, `batch`, `context` (lines about the application for the prompt), `context_locale` (a language shown beside the source), `language_names` (locale code => name), `budget` (dollars per `day` and `month`), `prices` (the model's dollars per million tokens). See "AI button" | key env('ANTHROPIC_API_KEY'), model env('TRANSLATION_MANAGER_AI_MODEL', 'claude-opus-5-5') |
 
 The web server's user needs write access to the lang files and their folders.
 
@@ -280,8 +281,9 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
-2.1.0 (not released yet)
+2.1.0
 * AI button: fills missing texts with machine translations, checked and written at once with an AI mark; Confirm clears the mark
+* Spending caps per day and per month for the AI button
 * New setting `ai`; new routes `/ai/{file}` (only with a key) and `/confirm/{file}`; new change log actions `ai` and `confirm`
 * Requires `illuminate/http` and `guzzlehttp/guzzle`
 

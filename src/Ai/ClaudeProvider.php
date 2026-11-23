@@ -45,6 +45,7 @@ PROMPT;
         protected string $model,
         protected string $context = '',
         protected int $timeout = 150,
+        protected ?Budget $budget = null,
     ) {
     }
 
@@ -63,6 +64,8 @@ PROMPT;
                 'context' => $item['context'] ?? null,
             ], fn ($value) => $value !== null && $value !== '');
         }
+
+        $this->budget?->check();
 
         $targets = implode("\n", array_map(fn ($code, $name) => "- {$code} = {$name}", array_keys($languageNames), $languageNames));
         $system = self::PROMPT . (trim($this->context) === '' ? '' : "\n\nAbout the application:\n" . trim($this->context));
@@ -97,6 +100,11 @@ PROMPT;
         } catch (ConnectionException $e) {
             Log::warning('Translation manager: AI connection failed', ['error' => $e->getMessage()]);
             throw new AiException(trans('translation-manager::panel.ai.errors.connection'));
+        }
+
+        // Every answer is billed, a declined or cut-off one too.
+        if ($response->successful() && is_array($response->json('usage'))) {
+            $this->budget?->spend($response->json('usage'));
         }
 
         if ($response->status() === 429) {

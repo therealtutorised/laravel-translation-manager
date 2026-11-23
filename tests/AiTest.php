@@ -3,6 +3,7 @@
 namespace HighSolutions\TranslationManager\Tests;
 
 use HighSolutions\TranslationManager\Ai\AiException;
+use HighSolutions\TranslationManager\Ai\Budget;
 use HighSolutions\TranslationManager\Ai\ClaudeProvider;
 use HighSolutions\TranslationManager\Ai\TranslationProvider;
 use HighSolutions\TranslationManager\Importer;
@@ -204,6 +205,34 @@ class AiTest extends TestCase
 
         $this->expectException(AiException::class);
         $provider->translate($items, 'Finnish', ['de' => 'German']);
+    }
+
+    /**
+     * The spending cap (Ai\Budget, used by ClaudeProvider): each answer's cost
+     * is worked out from its token counts and added up, and once the day's
+     * cap is used up the next request is refused without calling the API.
+     */
+    public function test_the_budget_refuses_once_the_day_is_spent()
+    {
+        Http::fake(['api.anthropic.com/*' => Http::response([
+            'stop_reason' => 'end_turn',
+            'usage' => ['input_tokens' => 100_000, 'output_tokens' => 50_000, 'cache_read_input_tokens' => 1_000_000],
+            'content' => [['type' => 'text', 'text' => json_encode(['translations' => []])]],
+        ])]);
+        $budget = new Budget(config('translation-manager.storage_path'), 1.5, null, ['input' => 4, 'output' => 20, 'cache_read' => 0.2]);
+        $provider = new ClaudeProvider('key', 'some-model', '', 150, $budget);
+        $items = ['k0' => ['source' => 'Heippa', 'context' => null, 'targets' => ['de']]];
+
+        $provider->translate($items, 'Finnish', ['de' => 'German']);
+        $this->assertEqualsWithDelta(1.6, $budget->spent()['day'], 0.0001);
+
+        try {
+            $provider->translate($items, 'Finnish', ['de' => 'German']);
+            $this->fail('The second request should be refused.');
+        } catch (AiException $e) {
+            $this->assertStringContainsString('1.5', $e->getMessage());
+        }
+        Http::assertSentCount(1);
     }
 
 }

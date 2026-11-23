@@ -168,6 +168,11 @@ return array(
      * language. `context_locale` is shown to the model beside the source
      * text when it has a text for the key. `batch` is the most texts one
      * request sends; the page repeats requests until none are left.
+     *
+     * `budget` caps the spending in US dollars per day and per calendar month
+     * (null for no cap); when one is used up, the button refuses until the
+     * next day or month. `prices` are the model's dollars per million tokens,
+     * used to work out what each answer cost.
      */
     'ai' => [
         'key' => env('ANTHROPIC_API_KEY'),
@@ -176,6 +181,16 @@ return array(
         'batch' => 40,
         'context' => '',
         'context_locale' => 'en',
+        'budget' => [
+            'day' => env('TRANSLATION_MANAGER_AI_BUDGET_DAY', 5),
+            'month' => env('TRANSLATION_MANAGER_AI_BUDGET_MONTH', 20),
+        ],
+        'prices' => [
+            'input' => 4,
+            'output' => 20,
+            'cache_write' => 5,
+            'cache_read' => 0.2,
+        ],
         'language_names' => [
             'ar' => 'Arabic',
             'de' => 'German',

@@ -145,6 +145,8 @@ return [
 			'tooLong' => 'För många texter på en gång. Prova med färre.',
 			'unreadable' => 'Översättningstjänstens svar gick inte att läsa. Försök igen.',
 			'running' => 'Din AI-körning pågår fortfarande. Vänta tills den är klar.',
+			'budgetDay' => 'Dagens AI-budget (:limit USD) är förbrukad. Försök igen i morgon.',
+			'budgetMonth' => 'Månadens AI-budget (:limit USD) är förbrukad. Försök igen nästa månad.',
 		],
 	],
 	'import' => [

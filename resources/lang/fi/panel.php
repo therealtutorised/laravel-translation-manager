@@ -145,6 +145,8 @@ return [
 			'tooLong' => 'Liian monta tekstiä kerralla. Kokeile pienempää joukkoa.',
 			'unreadable' => 'Käännöspalvelun vastausta ei voitu lukea. Yritä uudelleen.',
 			'running' => 'AI-ajosi on vielä käynnissä. Odota, että se valmistuu.',
+			'budgetDay' => 'Päivän AI-budjetti (:limit USD) on käytetty. Yritä huomenna uudelleen.',
+			'budgetMonth' => 'Kuukauden AI-budjetti (:limit USD) on käytetty. Yritä ensi kuussa uudelleen.',
 		],
 	],
 	'import' => [

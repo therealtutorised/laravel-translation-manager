@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Ai\Budget;
 use HighSolutions\TranslationManager\Ai\ClaudeProvider;
 use HighSolutions\TranslationManager\Ai\TranslationProvider;
 use HighSolutions\TranslationManager\Console\CleanCommand;
@@ -116,7 +117,15 @@ class ManagerServiceProvider extends ServiceProvider {
         $this->app->bind(TranslationProvider::class, function($app) {
             $config = $app['config']['translation-manager.ai'];
 
-            return new ClaudeProvider((string) $config['key'], (string) $config['model'], (string) ($config['context'] ?? ''), (int) ($config['timeout'] ?? 150));
+            $cap = fn ($value) => $value === null || $value === '' ? null : (float) $value;
+            $budget = new Budget(
+                $app['config']['translation-manager.storage_path'],
+                $cap($config['budget']['day'] ?? null),
+                $cap($config['budget']['month'] ?? null),
+                (array) ($config['prices'] ?? []),
+            );
+
+            return new ClaudeProvider((string) $config['key'], (string) $config['model'], (string) ($config['context'] ?? ''), (int) ($config['timeout'] ?? 150), $budget);
         });
     }
 

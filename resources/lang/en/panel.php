@@ -145,6 +145,8 @@ return [
 			'tooLong' => 'Too many texts at once. Try a smaller set.',
 			'unreadable' => 'The translation service\'s answer could not be read. Try again.',
 			'running' => 'An AI run of yours is still going. Wait for it to finish.',
+			'budgetDay' => 'Today\'s AI budget (:limit USD) is used up. Try again tomorrow.',
+			'budgetMonth' => 'This month\'s AI budget (:limit USD) is used up. Try again next month.',
 		],
 	],
 	'import' => [
