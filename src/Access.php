@@ -2,22 +2,25 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Models\Account;
 use HighSolutions\TranslationManager\Models\Grant;
 use Illuminate\Contracts\Auth\Access\Gate;
 
 /**
- * What the signed-in user may see and edit.
+ * What the person on the page may see and edit.
  *
- * Admins and translators are told apart by the application's gates
- * `translation-manager.admin` and `translation-manager.translator`.
- * A translator also needs a grant. Everything is checked on each request,
- * so a removed grant takes effect at once.
+ * A translator signs in to the tool's own guard with a translator account and
+ * edits what the account's grant lists. Admins are the application's users
+ * that pass its `translation-manager.admin` gate. A signed-in translator comes
+ * first: while browsing the site, the same session may also hold an
+ * application user. Everything is checked on each request, so a removed grant
+ * takes effect at once.
  */
 class Access
 {
 
-    /** @var array<int, array{admin: bool, grant: Grant|null}>  By user id, for this instance only. */
-    protected array $users = [];
+    /** @var array<string, array{admin: bool, translator: Account|null, grant: Grant|null}>  By person, for this instance only. */
+    protected array $people = [];
 
     public function __construct(protected Gate $gate, protected ContentGroups $contentGroups)
     {
@@ -28,41 +31,59 @@ class Access
         return $this->current()['admin'];
     }
 
+    public function translator(): ?Account
+    {
+        return $this->current()['translator'];
+    }
+
     public function grant(): ?Grant
     {
         return $this->current()['grant'];
     }
 
     /**
-     * The gates and the grant, asked once: a page checks every key it shows.
+     * The gate and the grant, asked once: a page checks every key it shows.
      *
-     * @return array{admin: bool, grant: Grant|null}
+     * @return array{admin: bool, translator: Account|null, grant: Grant|null}
      */
     protected function current(): array
     {
-        $user = auth()->user();
-        if ($user === null) {
-            return ['admin' => false, 'grant' => null];
-        }
-
-        $id = (int) $user->getAuthIdentifier();
-
-        if (!isset($this->users[$id])) {
-            $admin = $this->gate->allows('translation-manager.admin');
-            $this->users[$id] = [
-                'admin' => $admin,
-                'grant' => !$admin && $this->gate->allows('translation-manager.translator')
-                    ? Grant::where('user_id', $id)->first()
-                    : null,
+        $translator = auth()->guard(Account::GUARD)->user();
+        if ($translator instanceof Account) {
+            return $this->people['t' . $translator->id] ??= [
+                'admin' => false,
+                'translator' => $translator,
+                'grant' => Grant::where('account_id', $translator->id)->first(),
             ];
         }
 
-        return $this->users[$id];
+        $user = auth()->user();
+        if ($user === null) {
+            return ['admin' => false, 'translator' => null, 'grant' => null];
+        }
+
+        return $this->people['u' . $user->getAuthIdentifier()] ??= [
+            'admin' => $this->gate->allows('translation-manager.admin'),
+            'translator' => null,
+            'grant' => null,
+        ];
     }
 
+    /**
+     * Admins and translators get in. A translator without a grant sees the
+     * pages but can't change anything.
+     */
     public function allowed(): bool
     {
-        return $this->isAdmin() || $this->grant() !== null;
+        return $this->isAdmin() || $this->translator() !== null;
+    }
+
+    /**
+     * True when nobody the tool knows is signed in, so the sign-in page helps.
+     */
+    public function guest(): bool
+    {
+        return $this->translator() === null && auth()->guest();
     }
 
     /**

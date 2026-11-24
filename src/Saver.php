@@ -94,7 +94,7 @@ class Saver
                     continue;
                 }
 
-                $stamp = ['value' => $text, 'ai' => $ai, 'changed_by' => $actor->id, 'changed_by_name' => $actor->name, 'changed_at' => now()];
+                $stamp = ['value' => $text, 'ai' => $ai, 'changed_by' => $actor->id, 'changed_by_type' => $actor->type, 'changed_by_name' => $actor->name, 'changed_at' => now()];
 
                 if ($inFile === null && in_array('', explode('.', $key), true)) {
                     throw new LangFileException('Not a valid key.');
@@ -160,6 +160,7 @@ class Saver
                     'old_value' => $entry[2],
                     'new_value' => $entry[3],
                     'user_id' => $actor->id,
+                    'user_type' => $actor->type,
                     'user_name' => $actor->name,
                     'created_at' => now(),
                 ], $log));
@@ -224,6 +225,7 @@ class Saver
                         'status' => $text === $inFile ? Translation::STATUS_SAVED : Translation::STATUS_PUBLISHED,
                         'base_value' => $text === $inFile ? null : $inFile,
                         'changed_by' => $actor->id,
+                        'changed_by_type' => $actor->type,
                         'changed_by_name' => $actor->name,
                         'changed_at' => now(),
                     ])->save();
@@ -239,6 +241,7 @@ class Saver
                     'old_value' => $old,
                     'new_value' => $text,
                     'user_id' => $actor->id,
+                    'user_type' => $actor->type,
                     'user_name' => $actor->name,
                 ]);
 
@@ -281,6 +284,7 @@ class Saver
                     'old_value' => $row->value,
                     'new_value' => $row->value,
                     'user_id' => $actor->id,
+                    'user_type' => $actor->type,
                     'user_name' => $actor->name,
                 ]);
                 $confirmed++;
@@ -321,6 +325,7 @@ class Saver
                             'key' => $key,
                             'action' => Change::ACTION_ADD,
                             'user_id' => $actor->id,
+                            'user_type' => $actor->type,
                             'user_name' => $actor->name,
                         ]);
                     }

@@ -91,7 +91,7 @@ class PageController extends BaseController
     public function changes(Request $request, Access $access)
     {
         $data = $request->validate([
-            'by' => ['nullable', 'integer', 'min:1'],
+            'by' => ['nullable', 'string', 'regex:' . Actor::KEY_PATTERN],
             'file' => ['nullable', 'string', 'max:100'],
             'before' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -109,7 +109,8 @@ class PageController extends BaseController
         }
 
         if (!empty($data['by'])) {
-            $query->where('user_id', $data['by']);
+            [$type, $id] = Actor::splitKey($data['by']);
+            $query->where('user_type', $type)->where('user_id', $id);
         }
 
         if (!empty($data['file'])) {
@@ -125,8 +126,8 @@ class PageController extends BaseController
         $more = $changes->count() > self::PAGE;
         $changes = $changes->take(self::PAGE);
 
-        $editors = Change::query()->select('user_id', 'user_name')->whereNotNull('user_id')->distinct()->toBase()->get()
-            ->mapWithKeys(fn ($row) => [(int) $row->user_id => (string) ($row->user_name ?? '#' . $row->user_id)])->sort()->all();
+        $editors = Change::query()->select('user_id', 'user_type', 'user_name')->whereNotNull('user_id')->distinct()->toBase()->get()
+            ->mapWithKeys(fn ($row) => [Actor::key($row->user_type, (int) $row->user_id) => (string) ($row->user_name ?? '#' . $row->user_id)])->sort()->all();
 
         return view('translation-manager::changes', $this->service->page([
             'menu' => $menu,

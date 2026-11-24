@@ -2,9 +2,13 @@
 
 namespace HighSolutions\TranslationManager\Tests;
 
+use HighSolutions\TranslationManager\LoginController;
 use HighSolutions\TranslationManager\ManagerServiceProvider;
+use HighSolutions\TranslationManager\Models\Account;
+use HighSolutions\TranslationManager\Models\Grant;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Auth\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Orchestra\Testbench\TestCase as BaseTestCase;
@@ -41,14 +45,42 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // The application decides who is an admin or a translator.
+        // The application decides who is an admin.
         Gate::define('translation-manager.admin', fn ($user) => $user->role === 'admin');
-        Gate::define('translation-manager.translator', fn ($user) => $user->role === 'translator');
     }
 
     protected function user(string $role, int $id = 1): User
     {
         return (new User)->forceFill(['id' => $id, 'name' => ucfirst($role), 'role' => $role]);
+    }
+
+    /**
+     * A translator account with a grant, or none when both lists are empty.
+     */
+    protected function translator(array $locales = ['en'], array $contentGroups = ['teacher'], string $username = 'translator'): Account
+    {
+        $account = Account::create(['name' => 'Translator ' . $username, 'username' => $username, 'password' => 'a long password']);
+
+        if ($locales || $contentGroups) {
+            Grant::create(['account_id' => $account->id, 'locales' => $locales, 'content_groups' => $contentGroups]);
+        }
+
+        return $account;
+    }
+
+    /**
+     * Sign a translator in to the tool's guard for the next requests,
+     * leaving the application's own user as it is.
+     */
+    protected function actingAsTranslator(?Account $account): static
+    {
+        Auth::forgetGuards();
+        if ($account) {
+            Auth::guard(Account::GUARD)->setUser($account);
+            $this->withSession([LoginController::PASSWORD_KEY => LoginController::passwordMark($account)]);
+        }
+
+        return $this;
     }
 
     protected function tearDown(): void

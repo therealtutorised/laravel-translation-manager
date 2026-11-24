@@ -178,14 +178,17 @@ Anyone who may edit the text settles a conflict (`POST translations/resolve/{fil
 
 ### Access
 
-Two gates decide who gets in. Define them in your application, for example in `AppServiceProvider::boot()`:
+Admins are your application's users. A gate decides who they are; define it in your application, for example in `AppServiceProvider::boot()`:
 
 ```php
     Gate::define('translation-manager.admin', fn ($user) => $user->is_admin);
-    Gate::define('translation-manager.translator', fn ($user) => $user->is_translator);
 ```
 
-Without them nobody gets in. Admins can do everything. A translator also needs a grant (`tm_grants`): the languages they edit, the content groups they edit, and a reference language to read beside the source. They see only those, and can't import or manage grants. Admins manage grants on the page `translations/grants`; with `Accept: application/json` the same routes (`GET`, `POST translations/grants`, `DELETE translations/grants/{user}`) answer in JSON.
+Admins can do everything. Translators are not users of your application: they have accounts of the tool's own (`tm_accounts`), which admins create on the page `translations/translators`, and they sign in at `translations/login` through a session guard the package registers (`translation-manager`). So nothing in your application changes for them, and they can't sign in to it.
+
+Each account has a grant (`tm_grants`): the languages it edits, the content groups it edits, and a reference language to read beside the source. A translator sees only those, and can't import or manage accounts. With `Accept: application/json` the translators routes (`GET`, `POST translations/translators`, `PUT`, `DELETE translations/translators/{account}`) answer in JSON.
+
+A signed-in translator comes first: the same browser session may also hold one of your users, for example while the translator looks at the site as a sample user. The change log stores whether each change was made by an application user or a translator account. People with no session get the tool's sign-in page; `app_login_url` links admins from there to your own. Set `browse_view` to show translators a view of yours in the top bar.
 
 Content groups sort texts by where they appear. A key belongs to the first group that lists it under its file in `keys`, else to the first group whose `files` pattern matches its file, else to `default_content_group`:
 
@@ -225,7 +228,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting)
     - Filters: status, missing texts, AI texts not confirmed, edited by, content group; search across all files by key, by text or by the full key as a page shows it
     - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
     - One text: every language, the conflict if any, and its history
-    - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, and the translators' grants
+    - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, and the translators' accounts and grants
     - Right-to-left languages (`ar`, `fa`, `he`, `ur`) are edited right to left
 
 Configuration
@@ -240,9 +243,11 @@ Configuration
 | storage_path        | Folder for the tool's own files. It must survive deploys                    | storage_path('app/translation-manager')        |
 | user_name_attribute | Attribute of the signed-in user that the change log stores as the name      | 'name'                                         |
 | file_labels         | Readable names for lang files in the menu, by file name                     | []                                             |
-| back_url            | A link back to the application in the top bar. Null hides it                | null                                           |
-| logout_url          | The application's logout URL, sent as a POST with the CSRF token. Null hides the button | null                               |
-| route               | Route declaration (prefix, namespace, middlewares etc.)                     | ['prefix' => 'translations', 'namespace' => 'HighSolutions\TranslationManager', 'middleware' => ['web', 'auth']] |
+| back_url            | A link back to the application in the top bar, for admins. Null hides it    | null                                           |
+| logout_url          | The application's logout URL for admins, sent as a POST with the CSRF token. Translators log out of the tool. Null hides the button | null |
+| app_login_url       | The application's sign-in page, linked from the tool's sign-in page for admins. Null hides the link | null                     |
+| browse_view         | A view of the application shown to translators in the top bar. Null shows nothing | null                                     |
+| route               | Route declaration (prefix, namespace, middlewares etc.). Leave `auth` out: the tool has its own sign-in page | ['prefix' => 'translations', 'namespace' => 'HighSolutions\TranslationManager', 'middleware' => ['web']] |
 | exclude_groups      | Exclude specific file groups (like validation, pagination, routes etc.)     | []                                             |
 | exclude_langs       | Exclude specific langs and directories (like vendor and en, etc.)           | ['vendor']                                     |
 | content_groups      | Named sets of texts, by file pattern or by key list per file. See "Access" | []                                             |
@@ -280,6 +285,15 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+3.0.0
+* Translator accounts of the tool's own (`tm_accounts`), with a sign-in page at `/login` and a session guard `translation-manager`; translators are no longer users of the application
+* The `translation-manager.translator` gate is gone; grants belong to accounts (`tm_grants.account_id`), and old grants are removed by the migration
+* The grants page becomes the translators page (`/translators`): create, edit and remove accounts with their grants
+* The change log and the "edited by" filters tell application users from translator accounts (`user_type`, `changed_by_type`)
+* The default route middleware is `web` only; people with no session get the sign-in page
+* New settings `app_login_url` and `browse_view`; `back_url` shows to admins only
+* Upgrading: the migration removes old grants (they named application users); give translators accounts on the translators page. `auth` in `route.middleware` is ignored
 
 2.1.0
 * AI button: fills missing texts with machine translations, checked and written at once with an AI mark; Confirm clears the mark

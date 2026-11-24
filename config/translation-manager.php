@@ -90,18 +90,35 @@ return array(
     'file_labels' => [],
 
     /**
-     * A link back to the application in the page's top bar. Null hides it.
+     * A link back to the application in the page's top bar, for admins. Null hides it.
      *
      * @type string|null
      */
     'back_url' => null,
 
     /**
-     * The application's logout URL (a POST with the CSRF token). Null hides the button.
+     * The application's logout URL (a POST with the CSRF token), for admins.
+     * Translators log out of the tool itself. Null hides the button.
      *
      * @type string|null
      */
     'logout_url' => null,
+
+    /**
+     * The application's sign-in page, linked from the tool's own sign-in page
+     * for admins, who sign in to the application. Null hides the link.
+     *
+     * @type string|null
+     */
+    'app_login_url' => null,
+
+    /**
+     * A view of the application shown to translators in the top bar, for
+     * example a form to look at the site as a sample user. Null shows nothing.
+     *
+     * @type string|null
+     */
+    'browse_view' => null,
 
     /*
     |--------------------------------------------------------------------------
@@ -114,9 +131,9 @@ return array(
     'route' => [
         'prefix' => 'translations',
         'namespace' => 'HighSolutions\TranslationManager',
+        // No "auth": the tool sends people without a session to its own sign-in page.
         'middleware' => [
 	        'web',
-	        'auth',
 		],
     ],
 
@@ -151,13 +168,15 @@ return array(
     ),
 
     /*
-     * Who gets in is decided by two gates the application defines:
+     * Admins are the application's users that pass a gate it defines:
      *
      *  Gate::define('translation-manager.admin', fn ($user) => ...);
-     *  Gate::define('translation-manager.translator', fn ($user) => ...);
      *
-     * Admins can do everything. Translators also need a grant, and edit only
-     * the languages and content groups it lists. Without the gates nobody gets in.
+     * Admins can do everything, including creating translator accounts.
+     * Translators sign in on the tool's own page (/translations/login) with
+     * those accounts, which live in the tool's tables, not among the
+     * application's users. They edit only the languages and content groups
+     * their account is granted. Without the gate, only translators get in.
      */
 
     /*

@@ -39,7 +39,7 @@ class Finder
             'status' => ['nullable', Rule::in([Translation::STATUS_SAVED, Translation::STATUS_PUBLISHED, Translation::STATUS_CONFLICT])],
             'missing' => ['nullable', 'boolean'],
             'ai' => ['nullable', 'boolean'],
-            'by' => ['nullable', 'integer', 'min:1'],
+            'by' => ['nullable', 'string', 'regex:' . Actor::KEY_PATTERN],
             'in' => ['nullable', Rule::in([...array_map('strval', array_keys($this->contentGroups->labels())), self::NO_GROUP])],
         ]);
 
@@ -48,7 +48,7 @@ class Finder
             'status' => $data['status'] ?? null,
             'missing' => (bool) ($data['missing'] ?? false),
             'ai' => (bool) ($data['ai'] ?? false),
-            'by' => isset($data['by']) ? (int) $data['by'] : null,
+            'by' => $data['by'] ?? null,
             'in' => $data['in'] ?? null,
         ];
     }
@@ -105,7 +105,8 @@ class Finder
         }
 
         if ($filters['by']) {
-            $query->where('changed_by', $filters['by']);
+            [$type, $id] = Actor::splitKey($filters['by']);
+            $query->where('changed_by_type', $type)->where('changed_by', $id);
         }
 
         // Machine translations nobody has confirmed yet, in the languages the user edits.
@@ -255,16 +256,16 @@ class Finder
     /**
      * People who changed texts, for the "edited by" filter.
      *
-     * @return array<int, string>  User id => name
+     * @return array<string, string>  Person key (Actor::key) => name
      */
     public function editors(?string $file = null): array
     {
-        $query = Translation::query()->select('changed_by', 'changed_by_name')->whereNotNull('changed_by')->distinct();
+        $query = Translation::query()->select('changed_by', 'changed_by_type', 'changed_by_name')->whereNotNull('changed_by')->distinct();
         $this->scope($query, $file);
 
         $editors = [];
         foreach ($query->toBase()->get() as $row) {
-            $editors[(int) $row->changed_by] = (string) ($row->changed_by_name ?? '#' . $row->changed_by);
+            $editors[Actor::key($row->changed_by_type, (int) $row->changed_by)] = (string) ($row->changed_by_name ?? '#' . $row->changed_by);
         }
         asort($editors);
 

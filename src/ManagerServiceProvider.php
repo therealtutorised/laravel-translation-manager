@@ -14,6 +14,7 @@ use HighSolutions\TranslationManager\Files\Signatures;
 use HighSolutions\TranslationManager\Files\WriteLock;
 use HighSolutions\TranslationManager\Http\Authorize;
 use HighSolutions\TranslationManager\Http\RestoreTranslations;
+use HighSolutions\TranslationManager\Models\Account;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
@@ -47,6 +48,24 @@ class ManagerServiceProvider extends ServiceProvider {
         $this->publishes([
             $configPath => config_path('translation-manager.php')
         ], 'config');
+
+        $this->registerGuard();
+    }
+
+    /**
+     * Translator accounts sign in through a session guard of their own, apart
+     * from the application's users. An application may define it itself.
+     */
+    private function registerGuard()
+    {
+        $config = $this->app['config'];
+
+        if (!$config->has('auth.guards.' . Account::GUARD)) {
+            $config->set('auth.guards.' . Account::GUARD, ['driver' => 'session', 'provider' => Account::GUARD]);
+        }
+        if (!$config->has('auth.providers.' . Account::GUARD)) {
+            $config->set('auth.providers.' . Account::GUARD, ['driver' => 'eloquent', 'model' => Account::class]);
+        }
     }
 
     private function _commandsRegister() 
@@ -187,7 +206,18 @@ class ManagerServiceProvider extends ServiceProvider {
             return;
         }
 
+        // Never behind the application's own sign-in: translators aren't its users, and Authorize sends guests to the tool's page.
         $config = $this->routeConfig();
+        $config['middleware'] = array_values(array_diff((array) ($config['middleware'] ?? []), ['auth']));
+
+        // Open to everyone: the sign-in page and the files it needs.
+        $router->group($config, function($router) {
+            $router->get('/login', 'LoginController@show')->name('translation-manager.login');
+            $router->post('/login', 'LoginController@login')->middleware('throttle:30,1')->name('translation-manager.login.submit');
+            $router->post('/logout', 'LoginController@logout')->name('translation-manager.logout');
+            $router->get('/assets/{path}', 'AssetController@show')->where('path', '[a-z0-9./_-]+')->name('translation-manager.asset');
+        });
+
         $config['middleware'] = array_merge((array) ($config['middleware'] ?? []), [Authorize::class]);
         $admin = Authorize::class . ':admin';
 
@@ -204,11 +234,12 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->get('/search', 'PageController@search')->name('translation-manager.search');
             $router->get('/changes', 'PageController@changes')->name('translation-manager.changes');
             $router->get('/waiting', 'PageController@waiting')->middleware($admin)->name('translation-manager.waiting');
-            $router->get('/assets/{path}', 'AssetController@show')->where('path', '[a-z0-9./_-]+')->name('translation-manager.asset');
             $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
-            $router->get('/grants', 'GrantController@index')->middleware($admin)->name('translation-manager.grants');
-            $router->post('/grants', 'GrantController@store')->middleware($admin)->name('translation-manager.grants.store');
-            $router->delete('/grants/{user}', 'GrantController@destroy')->middleware($admin)->whereNumber('user')->name('translation-manager.grants.destroy');
+            $router->get('/translators', 'TranslatorController@index')->middleware($admin)->name('translation-manager.translators');
+            $router->post('/translators', 'TranslatorController@store')->middleware($admin)->name('translation-manager.translators.store');
+            // A plain id, looked up after Authorize: a model binding would answer 404 or 403 to anyone and tell which ids exist.
+            $router->put('/translators/{account}', 'TranslatorController@update')->middleware($admin)->whereNumber('account')->name('translation-manager.translators.update');
+            $router->delete('/translators/{account}', 'TranslatorController@destroy')->middleware($admin)->whereNumber('account')->name('translation-manager.translators.destroy');
         });
     }
 

@@ -46,3 +46,9 @@ body { padding-bottom: 40px; }
 .tm-grid td.tm-ai { background: #eef6fb; }
 .tm-ai-mark { margin-top: 4px; }
 .tm-ai-status ul { margin-bottom: 10px; }
+
+.tm-login { max-width: 420px; margin-top: 40px; }
+.tm-login h1 { font-size: 24px; margin-bottom: 20px; }
+.tm-login h2 { font-size: 18px; margin-top: 0; }
+.tm-grants .tm-account label { display: block; margin: 6px 0 2px; font-weight: normal; }
+.tm-browse { padding: 0 15px; }

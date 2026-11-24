@@ -3,10 +3,13 @@
 namespace HighSolutions\TranslationManager\Tests;
 
 use HighSolutions\TranslationManager\Importer;
-use HighSolutions\TranslationManager\Models\Grant;
+use HighSolutions\TranslationManager\Models\Account;
+use Illuminate\Support\Facades\Auth;
 
 class PagesTest extends TestCase
 {
+
+    protected Account $account;
 
     protected function defineEnvironment($app)
     {
@@ -30,7 +33,7 @@ class PagesTest extends TestCase
         }
         app(Importer::class)->importAll();
 
-        Grant::create(['user_id' => 2, 'locales' => ['en'], 'content_groups' => ['teacher']]);
+        $this->account = $this->translator();
     }
 
     /**
@@ -44,7 +47,7 @@ class PagesTest extends TestCase
         $this->actingAs($this->user('admin'))->get('/translations/search?q=mixed.save')
             ->assertOk()->assertSee('Save en')->assertDontSee('Task en');
 
-        $this->actingAs($this->user('translator', 2));
+        $this->actingAsTranslator($this->account);
         $this->get('/translations/search?q=en')->assertOk()->assertSee('Title en')->assertSee('Save en')->assertDontSee('Task en')->assertDontSee('Level en');
         $this->get('/translations/search?q=mixed.task_one')->assertOk()->assertDontSee('Task en');
     }
@@ -63,7 +66,7 @@ class PagesTest extends TestCase
         $this->post('/translations/edit/mixed', ['name' => 'en|task_one', 'value' => 'Exercise'])->assertJson(['success' => true]);
         $this->get('/translations/waiting')->assertOk()->assertSee('lang/en/teacher.php')->assertSee('Exercise');
 
-        $this->actingAs($this->user('translator', 2));
+        $this->actingAsTranslator($this->account);
         $this->get('/translations/changes')->assertOk()->assertSee('Heading')->assertDontSee('Exercise');
         $this->get('/translations/waiting')->assertForbidden();
     }
@@ -80,11 +83,14 @@ class PagesTest extends TestCase
         $this->actingAs($this->user('admin'));
 
         foreach (['/translations', '/translations/view/mixed?in=student', '/translations/view/' . rawurlencode('ääni'), '/translations/search?status=published',
-            '/translations/text/teacher?key=title', '/translations/changes', '/translations/waiting', '/translations/grants'] as $url) {
+            '/translations/text/teacher?key=title', '/translations/changes', '/translations/waiting', '/translations/translators', '/translations/changes?by=user:1'] as $url) {
             $this->get($url)->assertOk();
         }
 
         $this->get('/translations/assets/js/jquery-3.7.1.min.js')->assertOk();
+        $this->actingAsTranslator(null);
+        Auth::guard('web')->logout();
+        $this->get('/translations/login')->assertOk();
         $this->get('/translations/assets/js/../../../composer.json')->assertNotFound();
     }
 

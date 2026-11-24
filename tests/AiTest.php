@@ -8,7 +8,6 @@ use HighSolutions\TranslationManager\Ai\ClaudeProvider;
 use HighSolutions\TranslationManager\Ai\TranslationProvider;
 use HighSolutions\TranslationManager\Importer;
 use HighSolutions\TranslationManager\Models\Change;
-use HighSolutions\TranslationManager\Models\Grant;
 use HighSolutions\TranslationManager\Models\Translation;
 use HighSolutions\TranslationManager\Saver;
 use Illuminate\Http\Client\Request;
@@ -135,10 +134,9 @@ class AiTest extends TestCase
      */
     public function test_a_translator_fills_and_confirms_only_within_their_grant()
     {
-        Grant::create(['user_id' => 2, 'locales' => ['en'], 'content_groups' => ['teacher']]);
         $this->provider->answers = ['en' => ['Otsikko' => 'Title', 'Heippa' => 'Bye'], 'de' => ['Otsikko' => 'Titel']];
 
-        $this->actingAs($this->user('translator', 2));
+        $this->actingAsTranslator($this->translator());
         $this->postJson('/translations/ai/teacher', ['locales' => ['en', 'de']])->assertJson(['filled' => 1]);
         $this->postJson('/translations/ai/app', ['locales' => ['en']])->assertJson(['filled' => 0]);
 

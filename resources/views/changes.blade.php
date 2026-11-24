@@ -20,7 +20,7 @@
 		<select class="form-control" id="tm-by" name="by">
 			<option value="">{{ trans('translation-manager::panel.filters.anyone') }}</option>
 			@foreach($editors as $id => $name)
-				<option value="{{ $id }}" @selected((int) $by === $id)>{{ $name }}</option>
+				<option value="{{ $id }}" @selected($by === $id)>{{ $name }}</option>
 			@endforeach
 		</select>
 	</div>

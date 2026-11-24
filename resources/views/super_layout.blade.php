@@ -1,8 +1,11 @@
 @php
+	use HighSolutions\TranslationManager\Access;
 	use HighSolutions\TranslationManager\Actor;
 	use HighSolutions\TranslationManager\AssetController as Asset;
-	$backUrl = config('translation-manager.back_url');
-	$logoutUrl = config('translation-manager.logout_url');
+	$translator = app(Access::class)->translator();
+	$backUrl = $translator ? null : config('translation-manager.back_url');
+	$logoutUrl = $translator ? route('translation-manager.logout') : config('translation-manager.logout_url');
+	$browseView = $translator ? config('translation-manager.browse_view') : null;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -35,7 +38,7 @@
 							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-manager::panel.nav.admin') }} <span class="caret"></span></a>
 							<ul class="dropdown-menu">
 								<li><a href="{{ route('translation-manager.waiting') }}">{{ trans('translation-manager::panel.nav.waiting') }}</a></li>
-								<li><a href="{{ route('translation-manager.grants') }}">{{ trans('translation-manager::panel.nav.grants') }}</a></li>
+								<li><a href="{{ route('translation-manager.translators') }}">{{ trans('translation-manager::panel.nav.translators') }}</a></li>
 								<li role="separator" class="divider"></li>
 								<li>
 									<form method="POST" action="{{ route('translation-manager.import') }}" class="tm-menu-form">
@@ -48,6 +51,9 @@
 					@endif
 				</ul>
 				<ul class="nav navbar-nav navbar-right">
+					@if($browseView)
+						<li class="tm-browse">@include($browseView)</li>
+					@endif
 					<li><p class="navbar-text">{{ Actor::current()->name }}</p></li>
 					@if($backUrl)
 						<li><a href="{{ $backUrl }}">{{ trans('translation-manager::panel.nav.back') }}</a></li>
