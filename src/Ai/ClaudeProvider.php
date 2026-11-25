@@ -99,7 +99,7 @@ PROMPT;
                 ]);
         } catch (ConnectionException $e) {
             Log::warning('Translation manager: AI connection failed', ['error' => $e->getMessage()]);
-            throw new AiException(trans('translation-manager::panel.ai.errors.connection'));
+            throw new AiException(trans('translation-tool::panel.ai.errors.connection'));
         }
 
         // Every answer is billed, a declined or cut-off one too.
@@ -109,21 +109,21 @@ PROMPT;
 
         if ($response->status() === 429) {
             Log::warning('Translation manager: AI rate limited');
-            throw new AiException(trans('translation-manager::panel.ai.errors.busy'));
+            throw new AiException(trans('translation-tool::panel.ai.errors.busy'));
         }
 
         if ($response->failed()) {
             // The body may echo the request; log only the error type.
             Log::warning('Translation manager: AI request failed', ['status' => $response->status(), 'type' => $response->json('error.type')]);
-            throw new AiException(trans('translation-manager::panel.ai.errors.failed'));
+            throw new AiException(trans('translation-tool::panel.ai.errors.failed'));
         }
 
         $stop = $response->json('stop_reason');
         if ($stop === 'refusal') {
-            throw new AiException(trans('translation-manager::panel.ai.errors.refused'), batch: true);
+            throw new AiException(trans('translation-tool::panel.ai.errors.refused'), batch: true);
         }
         if ($stop === 'max_tokens') {
-            throw new AiException(trans('translation-manager::panel.ai.errors.tooLong'), batch: true);
+            throw new AiException(trans('translation-tool::panel.ai.errors.tooLong'), batch: true);
         }
 
         $json = null;
@@ -135,7 +135,7 @@ PROMPT;
         }
 
         if (!is_array($json) || !is_array($json['translations'] ?? null)) {
-            throw new AiException(trans('translation-manager::panel.ai.errors.unreadable'));
+            throw new AiException(trans('translation-tool::panel.ai.errors.unreadable'));
         }
 
         // Only the pairs that were asked for.

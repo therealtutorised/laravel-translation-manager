@@ -23,7 +23,7 @@ class Grant extends Model
 
     public function getConnectionName()
     {
-        return config('translation-manager.connection');
+        return config('translation-tool.connection');
     }
 
 }

@@ -173,7 +173,7 @@ return array(
      *  Gate::define('translation-manager.admin', fn ($user) => ...);
      *
      * Admins can do everything, including creating translator accounts.
-     * Translators sign in on the tool's own page (/translations/login) with
+     * Translators sign in on the tool's own page (`login` under the route prefix) with
      * those accounts, which live in the tool's tables, not among the
      * application's users. They edit only the languages and content groups
      * their account is granted. Without the gate, only translators get in.

@@ -20,7 +20,7 @@ class Manager
     {
         $this->app = $app;
         $this->files = $files;
-        $this->config = app()['config']['translation-manager'];
+        $this->config = app()['config']['translation-tool'];
     }
 
     /**

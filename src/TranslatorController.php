@@ -26,7 +26,7 @@ class TranslatorController extends BaseController
             return ['translators' => $accounts];
         }
 
-        return view('translation-manager::translators', $service->page([
+        return view('translation-tool::translators', $service->page([
             'accounts' => $accounts,
             'locales' => $this->locales($service, $files),
             'labels' => $contentGroups->labels(),
@@ -120,7 +120,7 @@ class TranslatorController extends BaseController
 
     protected function connection()
     {
-        return DB::connection(config('translation-manager.connection'));
+        return DB::connection(config('translation-tool.connection'));
     }
 
     protected function done(Request $request, Account $account, string $what)
@@ -130,7 +130,7 @@ class TranslatorController extends BaseController
         }
 
         return redirect()->route('translation-manager.translators')
-            ->with('translation-manager.status', trans('translation-manager::panel.translators.' . $what, ['name' => $account->name]));
+            ->with('translation-manager.status', trans('translation-tool::panel.translators.' . $what, ['name' => $account->name]));
     }
 
 }

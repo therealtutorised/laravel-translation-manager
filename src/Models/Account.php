@@ -27,7 +27,7 @@ class Account extends Authenticatable
 
     public function getConnectionName()
     {
-        return config('translation-manager.connection');
+        return config('translation-tool.connection');
     }
 
     public function grant()

@@ -13,7 +13,7 @@ class ImportCommand extends Command
      *
      * @var string
      */
-    protected $name = 'translations:import';
+    protected $name = 'translation-tool:import';
 
     /**
      * The console command description.

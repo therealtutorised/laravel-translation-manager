@@ -151,7 +151,7 @@ class Finder
     {
         if ($file !== null) {
             $query->where('group', $file);
-        } elseif ($excluded = config('translation-manager.exclude_groups')) {
+        } elseif ($excluded = config('translation-tool.exclude_groups')) {
             $query->whereNotIn('group', $excluded);
         }
     }

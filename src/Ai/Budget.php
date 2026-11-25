@@ -35,11 +35,11 @@ class Budget
         $spent = $this->spent();
 
         if ($this->day !== null && $spent['day'] >= $this->day) {
-            throw new AiException(trans('translation-manager::panel.ai.errors.budgetDay', ['limit' => $this->day]));
+            throw new AiException(trans('translation-tool::panel.ai.errors.budgetDay', ['limit' => $this->day]));
         }
 
         if ($this->month !== null && $spent['month'] >= $this->month) {
-            throw new AiException(trans('translation-manager::panel.ai.errors.budgetMonth', ['limit' => $this->month]));
+            throw new AiException(trans('translation-tool::panel.ai.errors.budgetMonth', ['limit' => $this->month]));
         }
     }
 

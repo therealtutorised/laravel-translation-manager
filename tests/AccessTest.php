@@ -18,11 +18,11 @@ class AccessTest extends TestCase
     {
         parent::defineEnvironment($app);
 
-        $app['config']->set('translation-manager.content_groups', [
+        $app['config']->set('translation-tool.content_groups', [
             'teacher' => ['files' => ['teacher'], 'keys' => ['mixed' => ['save']]],
             'student' => ['keys' => ['mixed' => ['task_*']]],
         ]);
-        $app['config']->set('translation-manager.default_content_group', 'common');
+        $app['config']->set('translation-tool.default_content_group', 'common');
     }
 
     protected function setUp(): void
@@ -45,7 +45,7 @@ class AccessTest extends TestCase
      */
     public function test_no_routes_when_the_tool_is_off()
     {
-        config(['translation-manager.enabled' => false]);
+        config(['translation-tool.enabled' => false]);
         $router = new Router(app('events'), app());
 
         (new ManagerServiceProvider(app()))->loadRoutes($router);

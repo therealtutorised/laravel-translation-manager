@@ -12,7 +12,7 @@ class ResetCommand extends Command {
      *
      * @var string
      */
-    protected $name = 'translations:reset';
+    protected $name = 'translation-tool:reset';
 
     /**
      * The console command description.

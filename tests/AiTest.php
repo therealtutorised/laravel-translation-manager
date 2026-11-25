@@ -23,11 +23,11 @@ class AiTest extends TestCase
     {
         parent::defineEnvironment($app);
 
-        $app['config']->set('translation-manager.ai.key', 'test');
-        $app['config']->set('translation-manager.content_groups', [
+        $app['config']->set('translation-tool.ai.key', 'test');
+        $app['config']->set('translation-tool.content_groups', [
             'teacher' => ['files' => ['teacher']],
         ]);
-        $app['config']->set('translation-manager.default_content_group', 'common');
+        $app['config']->set('translation-tool.default_content_group', 'common');
     }
 
     protected function setUp(): void
@@ -217,7 +217,7 @@ class AiTest extends TestCase
             'usage' => ['input_tokens' => 100_000, 'output_tokens' => 50_000, 'cache_read_input_tokens' => 1_000_000],
             'content' => [['type' => 'text', 'text' => json_encode(['translations' => []])]],
         ])]);
-        $budget = new Budget(config('translation-manager.storage_path'), 1.5, null, ['input' => 4, 'output' => 20, 'cache_read' => 0.2]);
+        $budget = new Budget(config('translation-tool.storage_path'), 1.5, null, ['input' => 4, 'output' => 20, 'cache_read' => 0.2]);
         $provider = new ClaudeProvider('key', 'some-model', '', 150, $budget);
         $items = ['k0' => ['source' => 'Heippa', 'context' => null, 'targets' => ['de']]];
 

@@ -53,13 +53,13 @@ class Change extends Model
 
     public function getConnectionName()
     {
-        return config('translation-manager.connection');
+        return config('translation-tool.connection');
     }
 
     protected static function booted()
     {
         static::addGlobalScope('app', function (Builder $query) {
-            $query->where($query->getModel()->getTable() . '.app', config('translation-manager.app'));
+            $query->where($query->getModel()->getTable() . '.app', config('translation-tool.app'));
         });
     }
 

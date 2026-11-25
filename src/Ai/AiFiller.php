@@ -111,7 +111,7 @@ class AiFiller
         }
 
         $sourceTexts = $this->files->read($source, $file);
-        $contextLocale = (string) config('translation-manager.ai.context_locale');
+        $contextLocale = (string) config('translation-tool.ai.context_locale');
         $contextTexts = $contextLocale !== '' && $contextLocale !== $source && $this->files->localeExists($contextLocale)
             ? $this->files->read($contextLocale, $file)
             : [];
@@ -203,7 +203,7 @@ class AiFiller
      */
     public function languageName(string $locale): string
     {
-        return (string) (config('translation-manager.ai.language_names')[$locale] ?? $locale);
+        return (string) (config('translation-tool.ai.language_names')[$locale] ?? $locale);
     }
 
 }

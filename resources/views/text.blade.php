@@ -1,6 +1,6 @@
-@extends('translation-manager::layout')
+@extends('translation-tool::layout')
 
-@section('title', $group . '.' . $key . ' · ' . trans('translation-manager::panel.title'))
+@section('title', $group . '.' . $key . ' · ' . trans('translation-tool::panel.title'))
 
 @section('main')
 @php
@@ -14,10 +14,10 @@
 @php
 	$back = collect($menu)->pluck('files')->flatten(1)->first(fn ($item) => $item['file'] === $group && in_array($item['in'], [null, $contentGroup ?? HighSolutions\TranslationManager\Finder::NO_GROUP], true));
 @endphp
-<p><a href="{{ route('translation-manager.view', array_filter(['group' => $group, 'in' => $back['in'] ?? null])) }}">&larr; {{ trans('translation-manager::panel.text.back') }}</a></p>
+<p><a href="{{ route('translation-manager.view', array_filter(['group' => $group, 'in' => $back['in'] ?? null])) }}">&larr; {{ trans('translation-tool::panel.text.back') }}</a></p>
 <h3>{{ $group }}.<strong>{{ $key }}</strong></h3>
 @if($contentGroup !== null)
-	<p class="text-muted">{{ trans('translation-manager::panel.filters.in') }}: {{ $contentGroups->labels()[$contentGroup] ?? $contentGroup }}</p>
+	<p class="text-muted">{{ trans('translation-tool::panel.filters.in') }}: {{ $contentGroups->labels()[$contentGroup] ?? $contentGroup }}</p>
 @endif
 
 <table class="table table-bordered tm-grid tm-single">
@@ -25,16 +25,16 @@
 		@foreach($locales as $locale)
 			<tr data-edit="{{ route('translation-manager.edit', ['group' => $file]) }}" data-resolve="{{ route('translation-manager.resolve', ['group' => $file]) }}" data-confirm="{{ route('translation-manager.confirm', ['group' => $file]) }}">
 				<th class="tm-locale">{{ $locale }}</th>
-				@include('translation-manager::cell')
+				@include('translation-tool::cell')
 			</tr>
 		@endforeach
 	</tbody>
 </table>
 
-<h4>{{ trans('translation-manager::panel.text.history') }}</h4>
+<h4>{{ trans('translation-tool::panel.text.history') }}</h4>
 @if($history->isEmpty())
-	<p class="text-muted">{{ trans('translation-manager::panel.text.noHistory') }}</p>
+	<p class="text-muted">{{ trans('translation-tool::panel.text.noHistory') }}</p>
 @else
-	@include('translation-manager::change_rows', ['changes' => $history, 'withKey' => false])
+	@include('translation-tool::change_rows', ['changes' => $history, 'withKey' => false])
 @endif
 @endsection

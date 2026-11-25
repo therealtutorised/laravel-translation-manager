@@ -30,7 +30,7 @@ class PageController extends BaseController
         $locales = $this->service->locales();
         $found = $finder->filtering($filters) ? $finder->find($locales, $filters, null, Finder::LIMIT) : ['rows' => [], 'more' => false];
 
-        return view('translation-manager::search', $this->service->page([
+        return view('translation-tool::search', $this->service->page([
             'locales' => $locales,
             'rows' => $found['rows'],
             'more' => $found['more'],
@@ -56,7 +56,7 @@ class PageController extends BaseController
 
         $rows = [$group => [$key => $cells]];
 
-        return view('translation-manager::text', $this->service->page([
+        return view('translation-tool::text', $this->service->page([
             'group' => $group,
             'key' => $key,
             'locales' => $locales,
@@ -79,7 +79,7 @@ class PageController extends BaseController
             $files[$row->locale . '/' . $row->group . '.php'][] = $row;
         }
 
-        return view('translation-manager::waiting', $this->service->page([
+        return view('translation-tool::waiting', $this->service->page([
             'files' => $files,
             'conflicts' => Translation::where('status', Translation::STATUS_CONFLICT)->count(),
         ]));
@@ -129,7 +129,7 @@ class PageController extends BaseController
         $editors = Change::query()->select('user_id', 'user_type', 'user_name')->whereNotNull('user_id')->distinct()->toBase()->get()
             ->mapWithKeys(fn ($row) => [Actor::key($row->user_type, (int) $row->user_id) => (string) ($row->user_name ?? '#' . $row->user_id)])->sort()->all();
 
-        return view('translation-manager::changes', $this->service->page([
+        return view('translation-tool::changes', $this->service->page([
             'menu' => $menu,
             'files' => $files,
             'changes' => $changes,

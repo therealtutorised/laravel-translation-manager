@@ -40,7 +40,7 @@ class AiController extends BaseController
         ]);
 
         // A batch waits for the model, and the provider may try twice.
-        $timeout = (int) config('translation-manager.ai.timeout');
+        $timeout = (int) config('translation-tool.ai.timeout');
         @set_time_limit(2 * $timeout + 40);
 
         // One run at a time per person: parallel runs would pay for the same texts twice.
@@ -48,7 +48,7 @@ class AiController extends BaseController
         $store = Cache::getStore();
         $lock = $store instanceof LockProvider ? $store->lock('translation-manager:ai:' . $actor->id, 2 * $timeout + 60) : null;
         if ($lock !== null && !$lock->get()) {
-            return response()->json(['success' => false, 'msg' => trans('translation-manager::panel.ai.errors.running')]);
+            return response()->json(['success' => false, 'msg' => trans('translation-tool::panel.ai.errors.running')]);
         }
 
         try {
@@ -57,7 +57,7 @@ class AiController extends BaseController
                 $data['locales'],
                 $data['keys'] ?? [],
                 array_fill_keys($data['skip'] ?? [], true),
-                max(1, (int) config('translation-manager.ai.batch')),
+                max(1, (int) config('translation-tool.ai.batch')),
             );
         } catch (AiException|LangFileException $e) {
             return response()->json(['success' => false, 'msg' => $e->getMessage()]);

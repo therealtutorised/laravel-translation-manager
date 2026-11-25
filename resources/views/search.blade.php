@@ -1,12 +1,12 @@
-@extends('translation-manager::layout')
+@extends('translation-tool::layout')
 
-@section('title', trans('translation-manager::panel.search.title') . ' · ' . trans('translation-manager::panel.title'))
+@section('title', trans('translation-tool::panel.search.title') . ' · ' . trans('translation-tool::panel.title'))
 
 @section('main')
-<h3>{{ trans('translation-manager::panel.search.title') }}</h3>
-<p class="text-muted">{{ trans('translation-manager::panel.search.start') }}</p>
+<h3>{{ trans('translation-tool::panel.search.title') }}</h3>
+<p class="text-muted">{{ trans('translation-tool::panel.search.start') }}</p>
 
-@include('translation-manager::filters', [
+@include('translation-tool::filters', [
 	'action' => route('translation-manager.search'),
 	'withQuery' => true,
 	'groupOptions' => collect($menu)->mapWithKeys(fn ($entry, $name) => [$name === '' ? HighSolutions\TranslationManager\Finder::NO_GROUP : $name => $entry['label']])->all(),
@@ -14,8 +14,8 @@
 
 @if($searched)
 	@if($more)
-		<p class="alert alert-info">{{ trans('translation-manager::panel.search.more', ['count' => HighSolutions\TranslationManager\Finder::LIMIT]) }}</p>
+		<p class="alert alert-info">{{ trans('translation-tool::panel.search.more', ['count' => HighSolutions\TranslationManager\Finder::LIMIT]) }}</p>
 	@endif
-	@include('translation-manager::grid')
+	@include('translation-tool::grid')
 @endif
 @endsection

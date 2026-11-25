@@ -43,10 +43,10 @@ class ManagerServiceProvider extends ServiceProvider {
 
     private function _basicRegister() 
     {
-        $configPath = __DIR__ . '/../config/translation-manager.php';
-        $this->mergeConfigFrom($configPath, 'translation-manager');
+        $configPath = __DIR__ . '/../config/translation-tool.php';
+        $this->mergeConfigFrom($configPath, 'translation-tool');
         $this->publishes([
-            $configPath => config_path('translation-manager.php')
+            $configPath => config_path('translation-tool.php')
         ], 'config');
 
         $this->registerGuard();
@@ -86,29 +86,29 @@ class ManagerServiceProvider extends ServiceProvider {
 
     private function initCommand($name, $class)
     {
-        $this->app->singleton("command.translation-manager.{$name}", function($app) use ($class) {
-            return new $class($app['translation-manager']);
+        $this->app->singleton("command.translation-tool.{$name}", function($app) use ($class) {
+            return new $class($app['translation-tool']);
         });
 
-        $this->commands("command.translation-manager.{$name}");
+        $this->commands("command.translation-tool.{$name}");
     }
 
     private function _managerRegister() 
     {
-        $this->app->singleton('translation-manager', function($app) {
+        $this->app->singleton('translation-tool', function($app) {
             return $app->make(Manager::class);
         });
 
         $this->app->singleton(Signatures::class, function($app) {
-            return new Signatures($app['config']['translation-manager.storage_path']);
+            return new Signatures($app['config']['translation-tool.storage_path']);
         });
 
         $this->app->singleton(WriteLock::class, function($app) {
-            return new WriteLock($app['config']['translation-manager.storage_path']);
+            return new WriteLock($app['config']['translation-tool.storage_path']);
         });
 
         $this->app->singleton(LangFiles::class, function($app) {
-            $config = $app['config']['translation-manager'];
+            $config = $app['config']['translation-tool'];
 
             return new LangFiles(
                 $app->langPath(),
@@ -124,7 +124,7 @@ class ManagerServiceProvider extends ServiceProvider {
         $this->app->singleton(Saver::class);
 
         $this->app->singleton(ContentGroups::class, function($app) {
-            $config = $app['config']['translation-manager'];
+            $config = $app['config']['translation-tool'];
 
             return new ContentGroups($config['content_groups'] ?? [], $config['default_content_group'] ?? null);
         });
@@ -134,11 +134,11 @@ class ManagerServiceProvider extends ServiceProvider {
 
         // Machine translation for the AI button; an application or a test may bind its own.
         $this->app->bind(TranslationProvider::class, function($app) {
-            $config = $app['config']['translation-manager.ai'];
+            $config = $app['config']['translation-tool.ai'];
 
             $cap = fn ($value) => $value === null || $value === '' ? null : (float) $value;
             $budget = new Budget(
-                $app['config']['translation-manager.storage_path'],
+                $app['config']['translation-tool.storage_path'],
                 $cap($config['budget']['day'] ?? null),
                 $cap($config['budget']['month'] ?? null),
                 (array) ($config['prices'] ?? []),
@@ -168,7 +168,7 @@ class ManagerServiceProvider extends ServiceProvider {
      */
     protected function loadRestore()
     {
-        if ($this->app['config']->get('translation-manager.enabled')) {
+        if ($this->app['config']->get('translation-tool.enabled')) {
             $this->app->make(Kernel::class)->pushMiddleware(RestoreTranslations::class);
         }
     }
@@ -176,16 +176,16 @@ class ManagerServiceProvider extends ServiceProvider {
     protected function loadViews()
     {
         $viewPath = __DIR__.'/../resources/views';
-        $this->loadViewsFrom($viewPath, 'translation-manager');
+        $this->loadViewsFrom($viewPath, 'translation-tool');
         $this->publishes([
-            $viewPath => resource_path('views/vendor/translation-manager'),
+            $viewPath => resource_path('views/vendor/translation-tool'),
         ], 'views');
     }
 
     protected function loadMigrations()
     {
         // Where the tool is off, its tables are never created.
-        if ($this->app['config']->get('translation-manager.enabled')) {
+        if ($this->app['config']->get('translation-tool.enabled')) {
             $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         }
     }
@@ -193,16 +193,16 @@ class ManagerServiceProvider extends ServiceProvider {
     protected function loadTranslations()
     {
         $translationPath = __DIR__.'/../resources/lang';
-        $this->loadTranslationsFrom($translationPath, 'translation-manager');
+        $this->loadTranslationsFrom($translationPath, 'translation-tool');
         
         $this->publishes([
-            $translationPath => resource_path('lang/vendor/translation-manager'),
+            $translationPath => resource_path('lang/vendor/translation-tool'),
         ], 'translations');
     }
 
     public function loadRoutes($router) {        
         // Where the tool is off, its pages don't exist.
-        if (!$this->app['config']->get('translation-manager.enabled')) {
+        if (!$this->app['config']->get('translation-tool.enabled')) {
             return;
         }
 
@@ -244,7 +244,7 @@ class ManagerServiceProvider extends ServiceProvider {
     }
 
     private function routeConfig() {
-        return $this->app['config']->get('translation-manager.route', []);
+        return $this->app['config']->get('translation-tool.route', []);
     }
 
 	/**
@@ -255,10 +255,10 @@ class ManagerServiceProvider extends ServiceProvider {
 	public function provides()
 	{
 		return [
-            'translation-manager',
-            'command.translation-manager.reset',
-            'command.translation-manager.import',
-            'command.translation-manager.clean',
+            'translation-tool',
+            'command.translation-tool.reset',
+            'command.translation-tool.import',
+            'command.translation-tool.clean',
         ];
 	}
 

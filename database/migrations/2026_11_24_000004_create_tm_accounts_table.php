@@ -15,7 +15,7 @@ return new class extends Migration
 
     public function getConnection()
     {
-        return config('translation-manager.connection');
+        return config('translation-tool.connection');
     }
 
     public function up()

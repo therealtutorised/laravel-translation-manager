@@ -1,10 +1,10 @@
-@extends('translation-manager::super_layout')
+@extends('translation-tool::super_layout')
 
-@section('title', trans('translation-manager::panel.translators.title') . ' · ' . trans('translation-manager::panel.title'))
+@section('title', trans('translation-tool::panel.translators.title') . ' · ' . trans('translation-tool::panel.title'))
 
 @section('content')
-<h3>{{ trans('translation-manager::panel.translators.title') }}</h3>
-<p>{{ trans('translation-manager::panel.translators.intro') }}</p>
+<h3>{{ trans('translation-tool::panel.translators.title') }}</h3>
+<p>{{ trans('translation-tool::panel.translators.intro') }}</p>
 
 @php
 	// A failed save comes back with the form's own values; "row" says which form it was.
@@ -16,10 +16,10 @@
 <table class="table table-bordered tm-grants">
 	<thead>
 		<tr>
-			<th>{{ trans('translation-manager::panel.translators.account') }}</th>
-			<th>{{ trans('translation-manager::panel.translators.locales') }}</th>
-			<th>{{ trans('translation-manager::panel.translators.groups') }}</th>
-			<th>{{ trans('translation-manager::panel.translators.reference') }}</th>
+			<th>{{ trans('translation-tool::panel.translators.account') }}</th>
+			<th>{{ trans('translation-tool::panel.translators.locales') }}</th>
+			<th>{{ trans('translation-tool::panel.translators.groups') }}</th>
+			<th>{{ trans('translation-tool::panel.translators.reference') }}</th>
 			<th></th>
 		</tr>
 	</thead>
@@ -38,14 +38,14 @@
 			<tr>
 				<td class="tm-account">
 					@if($isNew)
-						<strong>{{ trans('translation-manager::panel.translators.new') }}</strong>
+						<strong>{{ trans('translation-tool::panel.translators.new') }}</strong>
 					@endif
 					<input type="hidden" name="row" value="{{ $row['id'] }}" form="{{ $form }}">
-					<label for="{{ $form }}-name">{{ trans('translation-manager::panel.translators.name') }}</label>
+					<label for="{{ $form }}-name">{{ trans('translation-tool::panel.translators.name') }}</label>
 					<input type="text" class="form-control" id="{{ $form }}-name" name="name" form="{{ $form }}" value="{{ $old('name', $account?->name) }}" maxlength="100" required>
-					<label for="{{ $form }}-username">{{ trans('translation-manager::panel.translators.username') }}</label>
+					<label for="{{ $form }}-username">{{ trans('translation-tool::panel.translators.username') }}</label>
 					<input type="text" class="form-control" id="{{ $form }}-username" name="username" form="{{ $form }}" value="{{ $old('username', $account?->username) }}" maxlength="100" autocomplete="off" required>
-					<label for="{{ $form }}-password">{{ trans($isNew ? 'translation-manager::panel.translators.password' : 'translation-manager::panel.translators.newPassword') }}</label>
+					<label for="{{ $form }}-password">{{ trans($isNew ? 'translation-tool::panel.translators.password' : 'translation-tool::panel.translators.newPassword') }}</label>
 					<input type="password" class="form-control" id="{{ $form }}-password" name="password" form="{{ $form }}" minlength="12" autocomplete="new-password" @required($isNew)>
 				</td>
 				<td>
@@ -59,8 +59,8 @@
 					@endforeach
 				</td>
 				<td>
-					<select class="form-control" name="reference_locale" form="{{ $form }}" aria-label="{{ trans('translation-manager::panel.translators.reference') }}">
-						<option value="">{{ trans('translation-manager::panel.translators.none') }}</option>
+					<select class="form-control" name="reference_locale" form="{{ $form }}" aria-label="{{ trans('translation-tool::panel.translators.reference') }}">
+						<option value="">{{ trans('translation-tool::panel.translators.none') }}</option>
 						@foreach($locales as $locale)
 							<option value="{{ $locale }}" @selected($chosenReference === $locale)>{{ $locale }}</option>
 						@endforeach
@@ -72,13 +72,13 @@
 						@unless($isNew)
 							@method('PUT')
 						@endunless
-						<button type="submit" class="btn btn-primary">{{ trans($isNew ? 'translation-manager::panel.translators.add' : 'translation-manager::panel.translators.save') }}</button>
+						<button type="submit" class="btn btn-primary">{{ trans($isNew ? 'translation-tool::panel.translators.add' : 'translation-tool::panel.translators.save') }}</button>
 					</form>
 					@unless($isNew)
-						<form method="POST" action="{{ route('translation-manager.translators.destroy', ['account' => $account->id]) }}" class="tm-inline-form" data-confirm="{{ trans('translation-manager::panel.translators.confirmRemove', ['name' => $account->name]) }}">
+						<form method="POST" action="{{ route('translation-manager.translators.destroy', ['account' => $account->id]) }}" class="tm-inline-form" data-confirm="{{ trans('translation-tool::panel.translators.confirmRemove', ['name' => $account->name]) }}">
 							@csrf
 							@method('DELETE')
-							<button type="submit" class="btn btn-default">{{ trans('translation-manager::panel.translators.remove') }}</button>
+							<button type="submit" class="btn btn-default">{{ trans('translation-tool::panel.translators.remove') }}</button>
 						</form>
 					@endunless
 				</td>

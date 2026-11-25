@@ -3,16 +3,16 @@
 	use HighSolutions\TranslationManager\Actor;
 	use HighSolutions\TranslationManager\AssetController as Asset;
 	$translator = app(Access::class)->translator();
-	$backUrl = $translator ? null : config('translation-manager.back_url');
-	$logoutUrl = $translator ? route('translation-manager.logout') : config('translation-manager.logout_url');
-	$browseView = $translator ? config('translation-manager.browse_view') : null;
+	$backUrl = $translator ? null : config('translation-tool.back_url');
+	$logoutUrl = $translator ? route('translation-manager.logout') : config('translation-tool.logout_url');
+	$browseView = $translator ? config('translation-tool.browse_view') : null;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>@yield('title', trans('translation-manager::panel.title'))</title>
+	<title>@yield('title', trans('translation-tool::panel.title'))</title>
 	<link rel="stylesheet" href="{{ Asset::url('css/bootstrap-3.4.1.min.css') }}">
 	<link rel="stylesheet" href="{{ Asset::url('css/bootstrap-editable-1.5.1.css') }}">
 	<link rel="stylesheet" href="{{ Asset::url('css/manager.css') }}">
@@ -25,25 +25,25 @@
 				<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#tm-nav" aria-expanded="false">
 					<span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
 				</button>
-				<a class="navbar-brand" href="{{ route('translation-manager.index') }}">{{ trans('translation-manager::panel.title') }}</a>
+				<a class="navbar-brand" href="{{ route('translation-manager.index') }}">{{ trans('translation-tool::panel.title') }}</a>
 			</div>
 			<div class="collapse navbar-collapse" id="tm-nav">
 				<form class="navbar-form navbar-left" method="GET" action="{{ route('translation-manager.search') }}" role="search">
-					<input type="search" name="q" class="form-control tm-search" value="{{ $filters['q'] ?? '' }}" placeholder="{{ trans('translation-manager::panel.nav.search') }}" aria-label="{{ trans('translation-manager::panel.nav.search') }}">
+					<input type="search" name="q" class="form-control tm-search" value="{{ $filters['q'] ?? '' }}" placeholder="{{ trans('translation-tool::panel.nav.search') }}" aria-label="{{ trans('translation-tool::panel.nav.search') }}">
 				</form>
 				<ul class="nav navbar-nav">
-					<li><a href="{{ route('translation-manager.changes') }}">{{ trans('translation-manager::panel.nav.changes') }}</a></li>
+					<li><a href="{{ route('translation-manager.changes') }}">{{ trans('translation-tool::panel.nav.changes') }}</a></li>
 					@if($isAdmin)
 						<li class="dropdown">
-							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-manager::panel.nav.admin') }} <span class="caret"></span></a>
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-tool::panel.nav.admin') }} <span class="caret"></span></a>
 							<ul class="dropdown-menu">
-								<li><a href="{{ route('translation-manager.waiting') }}">{{ trans('translation-manager::panel.nav.waiting') }}</a></li>
-								<li><a href="{{ route('translation-manager.translators') }}">{{ trans('translation-manager::panel.nav.translators') }}</a></li>
+								<li><a href="{{ route('translation-manager.waiting') }}">{{ trans('translation-tool::panel.nav.waiting') }}</a></li>
+								<li><a href="{{ route('translation-manager.translators') }}">{{ trans('translation-tool::panel.nav.translators') }}</a></li>
 								<li role="separator" class="divider"></li>
 								<li>
 									<form method="POST" action="{{ route('translation-manager.import') }}" class="tm-menu-form">
 										@csrf
-										<button type="submit" class="btn btn-link">{{ trans('translation-manager::panel.nav.import') }}</button>
+										<button type="submit" class="btn btn-link">{{ trans('translation-tool::panel.nav.import') }}</button>
 									</form>
 								</li>
 							</ul>
@@ -56,13 +56,13 @@
 					@endif
 					<li><p class="navbar-text">{{ Actor::current()->name }}</p></li>
 					@if($backUrl)
-						<li><a href="{{ $backUrl }}">{{ trans('translation-manager::panel.nav.back') }}</a></li>
+						<li><a href="{{ $backUrl }}">{{ trans('translation-tool::panel.nav.back') }}</a></li>
 					@endif
 					@if($logoutUrl)
 						<li>
 							<form method="POST" action="{{ $logoutUrl }}" class="navbar-form">
 								@csrf
-								<button type="submit" class="btn btn-default">{{ trans('translation-manager::panel.nav.logout') }}</button>
+								<button type="submit" class="btn btn-default">{{ trans('translation-tool::panel.nav.logout') }}</button>
 							</form>
 						</li>
 					@endif
@@ -90,14 +90,14 @@
 		$script = [
 			'csrf' => csrf_token(),
 			'texts' => [
-				'empty' => trans('translation-manager::panel.grid.empty'),
-				'edit' => trans('translation-manager::panel.grid.edit'),
-				'failed' => trans('translation-manager::panel.grid.failed'),
-				'forbidden' => trans('translation-manager::panel.grid.forbidden'),
-				'aiWorking' => trans('translation-manager::panel.ai.working'),
-				'aiDone' => trans('translation-manager::panel.ai.done'),
-				'aiProblems' => trans('translation-manager::panel.ai.problems'),
-				'aiReload' => trans('translation-manager::panel.ai.reload'),
+				'empty' => trans('translation-tool::panel.grid.empty'),
+				'edit' => trans('translation-tool::panel.grid.edit'),
+				'failed' => trans('translation-tool::panel.grid.failed'),
+				'forbidden' => trans('translation-tool::panel.grid.forbidden'),
+				'aiWorking' => trans('translation-tool::panel.ai.working'),
+				'aiDone' => trans('translation-tool::panel.ai.done'),
+				'aiProblems' => trans('translation-tool::panel.ai.problems'),
+				'aiReload' => trans('translation-tool::panel.ai.reload'),
 			],
 		];
 	@endphp

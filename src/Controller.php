@@ -23,7 +23,7 @@ class Controller extends BaseController
     {
         $conflicts = $finder->count($this->service->locales(), ['q' => '', 'status' => Translation::STATUS_CONFLICT, 'missing' => false, 'ai' => false, 'by' => null, 'in' => null]);
 
-        return view('translation-manager::index', $this->service->page([
+        return view('translation-tool::index', $this->service->page([
             'conflicts' => $conflicts,
             'waiting' => $this->service->canManage() ? Translation::where('status', Translation::STATUS_PUBLISHED)->whereNotNull('value')->count() : null,
         ]));
@@ -39,10 +39,10 @@ class Controller extends BaseController
         $contentGroups = app(ContentGroups::class);
         $inFile = array_intersect_key($contentGroups->labels(), array_flip($contentGroups->inFile($group)));
         if ($this->service->canManage() && $contentGroups->ofFile($group) === null) {
-            $inFile[Finder::NO_GROUP] = trans('translation-manager::panel.menu.other');
+            $inFile[Finder::NO_GROUP] = trans('translation-tool::panel.menu.other');
         }
 
-        return view('translation-manager::show', $this->service->page([
+        return view('translation-tool::show', $this->service->page([
             'group' => $group,
             'locales' => $locales,
             'rows' => $rows,
@@ -121,7 +121,7 @@ class Controller extends BaseController
             ];
         }
 
-        return redirect()->back()->with('translation-manager.status', trans('translation-manager::panel.import.done', ['count' => $count]));
+        return redirect()->back()->with('translation-manager.status', trans('translation-tool::panel.import.done', ['count' => $count]));
     }
 
 }

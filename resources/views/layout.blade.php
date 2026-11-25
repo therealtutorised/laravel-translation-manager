@@ -1,8 +1,8 @@
-@extends('translation-manager::super_layout')
+@extends('translation-tool::super_layout')
 
 @section('content')
 <div class="row">
-	<nav class="col-sm-4 col-md-3 tm-menu" aria-label="{{ trans('translation-manager::panel.menu.title') }}">
+	<nav class="col-sm-4 col-md-3 tm-menu" aria-label="{{ trans('translation-tool::panel.menu.title') }}">
 		@forelse($menu as $name => $entry)
 			<div class="panel panel-default">
 				<div class="panel-heading">{{ $entry['label'] }}</div>
@@ -22,7 +22,7 @@
 				</div>
 			</div>
 		@empty
-			<p class="text-muted">{{ trans('translation-manager::panel.menu.empty') }}</p>
+			<p class="text-muted">{{ trans('translation-tool::panel.menu.empty') }}</p>
 		@endforelse
 	</nav>
 	<main class="col-sm-8 col-md-9">

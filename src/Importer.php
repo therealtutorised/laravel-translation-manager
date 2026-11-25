@@ -57,15 +57,19 @@ class Importer
     /**
      * Check only the files that changed since the tool last saw them. Cheap
      * when nothing changed, so it can run on every request.
+     *
+     * @param  bool  $deploy  False when the caller knows another tool on the
+     *                        server rewrote the files, not a deploy: texts
+     *                        still in a file then stay waiting for a commit.
      */
-    public function importChanged(): int
+    public function importChanged(bool $deploy = true): int
     {
         // Before the tables exist there is nothing to do, and no reason to queue for the lock.
         if ($this->changedNames($this->files->all()) === [] || !$this->tablesExist()) {
             return 0;
         }
 
-        return $this->lock->run(function () {
+        return $this->lock->run(function () use ($deploy) {
             // Look again under the lock: another request may have done the work.
             $this->signatures->refresh();
             $current = $this->files->all();
@@ -75,7 +79,7 @@ class Importer
                 return 0;
             }
 
-            return $this->importFiles($names, $current);
+            return $this->importFiles($names, $current, $deploy);
         });
     }
 
@@ -96,10 +100,10 @@ class Importer
 
     protected function tablesExist(): bool
     {
-        return Schema::connection(config('translation-manager.connection'))->hasTable('tm_translations');
+        return Schema::connection(config('translation-tool.connection'))->hasTable('tm_translations');
     }
 
-    protected function importFiles(array $names, array $current): int
+    protected function importFiles(array $names, array $current, bool $deploy = true): int
     {
         $count = 0;
 
@@ -108,7 +112,7 @@ class Importer
 
             // Only a file the tool has seen before can have been rewritten by a deploy.
             $known = $this->signatures->get($name);
-            $rewritten = $known !== null && $known !== ($current[$name] ?? null);
+            $rewritten = $deploy && $known !== null && $known !== ($current[$name] ?? null);
 
             try {
                 $count += $this->importFile($locale, $group, $rewritten);
@@ -147,7 +151,7 @@ class Importer
         foreach ($texts as $key => $text) {
             if (!$rows->has((string) $key)) {
                 $inserts[] = [
-                    'app' => config('translation-manager.app'),
+                    'app' => config('translation-tool.app'),
                     'locale' => $locale,
                     'group' => $group,
                     'key' => (string) $key,
@@ -220,7 +224,7 @@ class Importer
         }
 
         if ($inserts || $deletes || $updates || $log) {
-            Translation::resolveConnection(config('translation-manager.connection'))->transaction(function () use ($inserts, $deletes, $updates, $log, $now) {
+            Translation::resolveConnection(config('translation-tool.connection'))->transaction(function () use ($inserts, $deletes, $updates, $log, $now) {
                 foreach (array_chunk($inserts, 500) as $chunk) {
                     Translation::insert($chunk);
                 }
@@ -234,7 +238,7 @@ class Importer
                 }
 
                 Change::insert(array_map(fn ($entry) => [
-                    'app' => config('translation-manager.app'),
+                    'app' => config('translation-tool.app'),
                     'locale' => $entry[0]->locale,
                     'group' => $entry[0]->group,
                     'key' => $entry[0]->key,

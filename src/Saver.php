@@ -146,13 +146,13 @@ class Saver
                 $statuses[$key] = $row->status;
             }
 
-            Translation::resolveConnection(config('translation-manager.connection'))->transaction(function () use ($changed, $log, $actor, $locale, $group, $write) {
+            Translation::resolveConnection(config('translation-tool.connection'))->transaction(function () use ($changed, $log, $actor, $locale, $group, $write) {
                 foreach ($changed as $row) {
                     $row->save();
                 }
 
                 Change::insert(array_map(fn ($entry) => [
-                    'app' => config('translation-manager.app'),
+                    'app' => config('translation-tool.app'),
                     'locale' => $entry[0]->locale,
                     'group' => $entry[0]->group,
                     'key' => $entry[0]->key,
@@ -215,7 +215,7 @@ class Saver
                 $this->checker->check($text, $source, $isSource, !app(Access::class)->isAdmin());
             }
 
-            Translation::resolveConnection(config('translation-manager.connection'))->transaction(function () use ($row, $locale, $group, $key, $keepFile, $text, $inFile, $old, $actor) {
+            Translation::resolveConnection(config('translation-tool.connection'))->transaction(function () use ($row, $locale, $group, $key, $keepFile, $text, $inFile, $old, $actor) {
                 if ($text === null) {
                     $row->delete();
                 } else {
@@ -232,7 +232,7 @@ class Saver
                 }
 
                 Change::create([
-                    'app' => config('translation-manager.app'),
+                    'app' => config('translation-tool.app'),
                     'locale' => $locale,
                     'group' => $group,
                     'key' => $key,
@@ -267,7 +267,7 @@ class Saver
         $actor ??= Actor::current();
         $confirmed = 0;
 
-        Translation::resolveConnection(config('translation-manager.connection'))->transaction(function () use ($group, $texts, $actor, &$confirmed) {
+        Translation::resolveConnection(config('translation-tool.connection'))->transaction(function () use ($group, $texts, $actor, &$confirmed) {
             foreach ($texts as [$locale, $key]) {
                 $row = Translation::where('locale', $locale)->where('group', $group)->where('key', $key)->where('ai', true)->lockForUpdate()->first();
                 if ($row === null) {
@@ -276,7 +276,7 @@ class Saver
 
                 $row->update(['ai' => false]);
                 Change::create([
-                    'app' => config('translation-manager.app'),
+                    'app' => config('translation-tool.app'),
                     'locale' => $locale,
                     'group' => $group,
                     'key' => $key,
@@ -319,7 +319,7 @@ class Saver
 
                     if ($row->wasRecentlyCreated) {
                         Change::create([
-                            'app' => config('translation-manager.app'),
+                            'app' => config('translation-tool.app'),
                             'locale' => $locale,
                             'group' => $group,
                             'key' => $key,

@@ -30,7 +30,7 @@ class LoginController extends BaseController
             return redirect()->route('translation-manager.index');
         }
 
-        return view('translation-manager::login', ['appLoginUrl' => config('translation-manager.app_login_url')]);
+        return view('translation-tool::login', ['appLoginUrl' => config('translation-tool.app_login_url')]);
     }
 
     /** Signs a translator account in, throttled per account. */
@@ -45,14 +45,14 @@ class LoginController extends BaseController
         $key = 'translation-manager-login:' . Str::lower(Str::ascii($data['username']));
         if (RateLimiter::tooManyAttempts($key, self::ATTEMPTS)) {
             throw ValidationException::withMessages([
-                'username' => trans('translation-manager::panel.login.wait', ['seconds' => RateLimiter::availableIn($key)]),
+                'username' => trans('translation-tool::panel.login.wait', ['seconds' => RateLimiter::availableIn($key)]),
             ]);
         }
 
         if (!Auth::guard(Account::GUARD)->attempt(['username' => $data['username'], 'password' => $data['password']])) {
             RateLimiter::hit($key, 60);
 
-            throw ValidationException::withMessages(['username' => trans('translation-manager::panel.login.failed')]);
+            throw ValidationException::withMessages(['username' => trans('translation-tool::panel.login.failed')]);
         }
 
         RateLimiter::clear($key);

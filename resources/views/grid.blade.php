@@ -30,28 +30,28 @@
 	$columns = count($rows) === 1;
 @endphp
 @if($rows === [])
-	<p class="text-muted">{{ trans('translation-manager::panel.grid.none') }}</p>
+	<p class="text-muted">{{ trans('translation-tool::panel.grid.none') }}</p>
 @else
 	<div class="alert alert-info tm-ai-status" role="status" hidden></div>
 	<table class="table table-bordered table-condensed tm-grid">
 		<thead>
 			<tr>
-				<th class="tm-key">{{ trans('translation-manager::panel.grid.key') }}</th>
+				<th class="tm-key">{{ trans('translation-tool::panel.grid.key') }}</th>
 				@foreach($locales as $locale)
 					<th data-locale="{{ $locale }}">
 						{{ $locale }}
 						@if($locale === $source)
-							<small class="text-muted">{{ trans('translation-manager::panel.grid.source') }}</small>
+							<small class="text-muted">{{ trans('translation-tool::panel.grid.source') }}</small>
 						@elseif($locale === $reference)
-							<small class="text-muted">{{ trans('translation-manager::panel.grid.reference') }}</small>
+							<small class="text-muted">{{ trans('translation-tool::panel.grid.reference') }}</small>
 						@endif
 						@if($columns && (isset($canFill['|' . $locale]) || isset($canConfirm['|' . $locale])))
 							<span class="tm-ai-buttons">
 								@isset($canFill['|' . $locale])
-									<button type="button" class="btn btn-xs btn-default tm-ai-fill" data-scope="column" data-locales="{{ $locale }}" title="{{ trans('translation-manager::panel.ai.fillTitle') }}">{{ trans('translation-manager::panel.ai.fill') }}</button>
+									<button type="button" class="btn btn-xs btn-default tm-ai-fill" data-scope="column" data-locales="{{ $locale }}" title="{{ trans('translation-tool::panel.ai.fillTitle') }}">{{ trans('translation-tool::panel.ai.fill') }}</button>
 								@endisset
 								@isset($canConfirm['|' . $locale])
-									<button type="button" class="btn btn-xs btn-default tm-ai-confirm" data-scope="column" title="{{ trans('translation-manager::panel.ai.confirmAllTitle') }}">{{ trans('translation-manager::panel.ai.confirmAll') }}</button>
+									<button type="button" class="btn btn-xs btn-default tm-ai-confirm" data-scope="column" title="{{ trans('translation-tool::panel.ai.confirmAllTitle') }}">{{ trans('translation-tool::panel.ai.confirmAll') }}</button>
 								@endisset
 							</span>
 						@endif
@@ -64,20 +64,20 @@
 				@foreach($keys as $key => $cells)
 					<tr data-key="{{ $file }}.{{ $key }}" data-k="{{ $key }}" data-edit="{{ route('translation-manager.edit', ['group' => $file]) }}" data-resolve="{{ route('translation-manager.resolve', ['group' => $file]) }}" data-confirm="{{ route('translation-manager.confirm', ['group' => $file]) }}" @if($ai) data-ai="{{ route('translation-manager.ai', ['group' => $file]) }}" @endif>
 						<td class="tm-key">
-							<a href="{{ route('translation-manager.text', ['group' => $file, 'key' => $key]) }}" title="{{ trans('translation-manager::panel.grid.open') }}">{{ $file }}.<strong>{{ $key }}</strong></a>
+							<a href="{{ route('translation-manager.text', ['group' => $file, 'key' => $key]) }}" title="{{ trans('translation-tool::panel.grid.open') }}">{{ $file }}.<strong>{{ $key }}</strong></a>
 							@if(isset($canFill[$file . '|' . $key]) || isset($canConfirm[$file . '|' . $key]))
 								<span class="tm-ai-buttons">
 									@isset($canFill[$file . '|' . $key])
-										<button type="button" class="btn btn-xs btn-default tm-ai-fill" data-scope="row" data-locales="{{ implode(',', $canFill[$file . '|' . $key]) }}" title="{{ trans('translation-manager::panel.ai.fillTitle') }}">{{ trans('translation-manager::panel.ai.fill') }}</button>
+										<button type="button" class="btn btn-xs btn-default tm-ai-fill" data-scope="row" data-locales="{{ implode(',', $canFill[$file . '|' . $key]) }}" title="{{ trans('translation-tool::panel.ai.fillTitle') }}">{{ trans('translation-tool::panel.ai.fill') }}</button>
 									@endisset
 									@isset($canConfirm[$file . '|' . $key])
-										<button type="button" class="btn btn-xs btn-default tm-ai-confirm" data-scope="row" title="{{ trans('translation-manager::panel.ai.confirmAllTitle') }}">{{ trans('translation-manager::panel.ai.confirmAll') }}</button>
+										<button type="button" class="btn btn-xs btn-default tm-ai-confirm" data-scope="row" title="{{ trans('translation-tool::panel.ai.confirmAllTitle') }}">{{ trans('translation-tool::panel.ai.confirmAll') }}</button>
 									@endisset
 								</span>
 							@endif
 						</td>
 						@foreach($locales as $locale)
-							@include('translation-manager::cell')
+							@include('translation-tool::cell')
 						@endforeach
 					</tr>
 				@endforeach

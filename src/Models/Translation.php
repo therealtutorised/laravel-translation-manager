@@ -39,18 +39,18 @@ class Translation extends Model{
 
     public function getConnectionName()
     {
-        return config('translation-manager.connection');
+        return config('translation-tool.connection');
     }
 
     protected static function booted()
     {
         // Applications can share the table; each one sees only its own rows.
         static::addGlobalScope('app', function (Builder $query) {
-            $query->where($query->getModel()->getTable() . '.app', config('translation-manager.app'));
+            $query->where($query->getModel()->getTable() . '.app', config('translation-tool.app'));
         });
 
         static::creating(function (Model $model) {
-            $model->app = config('translation-manager.app');
+            $model->app = config('translation-tool.app');
         });
     }
 

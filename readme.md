@@ -221,7 +221,7 @@ With `ai.key` set (`ANTHROPIC_API_KEY`), the grid gets an AI button on each lang
 Usage
 ------
 
-The page is at `http://yourdomain.com/translations` (the `route.prefix` setting). It brings its own scripts and styles (jQuery 3.7, Bootstrap 3.4, X-editable 1.5, tablesorter 2.31; see `resources/assets/README.md`), served by the package, so nothing loads from a CDN and an update needs no `vendor:publish`. Its own texts are in English, Finnish (`fi`) and Swedish (`sv`, also under `se`), by the application's locale.
+The page is at `http://yourdomain.com/translations` (the `route.prefix` setting; pick another prefix when barryvdh/laravel-translation-manager is installed too, since it uses the same one). It brings its own scripts and styles (jQuery 3.7, Bootstrap 3.4, X-editable 1.5, tablesorter 2.31; see `resources/assets/README.md`), served by the package, so nothing loads from a CDN and an update needs no `vendor:publish`. Its own texts are in English, Finnish (`fi`) and Swedish (`sv`, also under `se`), by the application's locale.
 
     - Menu: files by content group, with readable names from `file_labels`. A file whose keys sit in several groups shows up under each, with only that group's keys; admins find keys no group claims under "Other files"
     - Grid: one row per key with its full name (`file.key`), one column per language; the source language first, then the translator's reference language. Click a text to edit it; under it is who changed it last and when
@@ -264,7 +264,7 @@ Commands
 The import command checks every lang file against the database with the rules above. Run it once after installing; after that the check before each request keeps the database current.
 
 ```bash
-    php artisan translations:import
+    php artisan translation-tool:import
 ```
 
 ### Clean command
@@ -272,7 +272,7 @@ The import command checks every lang file against the database with the rules ab
 The clean command deletes keys that were added in the browser and never got a text.
 
 ```bash
-    php artisan translations:clean
+    php artisan translation-tool:clean
 ```
 
 ### Reset command
@@ -280,11 +280,16 @@ The clean command deletes keys that were added in the browser and never got a te
 The reset command deletes this application's rows, so you can start fresh with a new import. Commit the lang files first: after a reset the tool no longer knows which texts were waiting for a commit, and the next deploy would not restore them.
 
 ```bash
-    php artisan translations:reset
+    php artisan translation-tool:reset
 ```
 
 Changelog
 ---------
+
+4.0.0
+* Breaking: the package's own names change from `translation-manager` to `translation-tool`, so it can be installed next to barryvdh/laravel-translation-manager, which uses the same ones: the config file and key (`config/translation-tool.php`; rename your file), the container binding, the view and translation namespaces (`translation-tool::`) and the commands (`translation-tool:import`, `:clean`, `:reset`). Route names, the guard, the admin gate and the tables keep their names
+* `Importer::importChanged(deploy: false)`: for an application whose lang files are also rewritten by another tool on the server. Call it after such a rewrite, so the tool doesn't take it for a deploy and mark its texts committed
+* Set `route.prefix` to something other than `translations` when both packages are installed
 
 3.0.0
 * Translator accounts of the tool's own (`tm_accounts`), with a sign-in page at `/login` and a session guard `translation-manager`; translators are no longer users of the application

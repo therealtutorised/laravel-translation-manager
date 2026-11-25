@@ -60,6 +60,26 @@ class RestoreTest extends TestCase
     }
 
     /**
+     * What: when another tool on the server rewrites a file that still holds
+     * the tool's text, the row stays waiting for a commit.
+     * Where: Importer::importChanged(deploy: false), which an application
+     * calls after such a rewrite.
+     * Why: read as a deploy, the rewrite would mark the text committed, and
+     * the next real deploy would then lose it.
+     */
+    public function test_a_rewrite_that_is_not_a_deploy_keeps_the_text_waiting()
+    {
+        $this->putLang('fi', 'app', "<?php\n\nreturn array (\n  'bye' => 'Heippa',\n  'hello' => 'Moi',\n);\n");
+
+        app(Importer::class)->importChanged(deploy: false);
+
+        $row = Translation::where('key', 'hello')->first();
+        $this->assertSame(Translation::STATUS_PUBLISHED, $row->status);
+        $this->assertSame('Hei', $row->base_value);
+        $this->assertSame(0, Change::where('action', Change::ACTION_COMMITTED)->count());
+    }
+
+    /**
      * What: a request with no changed lang file runs no query and writes no file.
      * Where: Importer::importChanged(), the check that runs on every request.
      * Why: it runs before every page of the application, so the idle case

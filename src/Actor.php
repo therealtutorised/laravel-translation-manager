@@ -54,7 +54,7 @@ class Actor
             return new self;
         }
 
-        $name = $user->{config('translation-manager.user_name_attribute', 'name')} ?? null;
+        $name = $user->{config('translation-tool.user_name_attribute', 'name')} ?? null;
 
         return new self((int) $user->getAuthIdentifier(), $name === null ? null : (string) $name, self::USER);
     }

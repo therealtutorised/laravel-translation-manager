@@ -15,11 +15,11 @@ class PagesTest extends TestCase
     {
         parent::defineEnvironment($app);
 
-        $app['config']->set('translation-manager.content_groups', [
+        $app['config']->set('translation-tool.content_groups', [
             'teacher' => ['label' => 'Teacher', 'files' => ['teacher'], 'keys' => ['mixed' => ['save']]],
             'student' => ['label' => 'Student', 'keys' => ['mixed' => ['task_*']]],
         ]);
-        $app['config']->set('translation-manager.default_content_group', 'common');
+        $app['config']->set('translation-tool.default_content_group', 'common');
     }
 
     protected function setUp(): void

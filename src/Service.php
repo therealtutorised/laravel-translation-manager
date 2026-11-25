@@ -19,7 +19,7 @@ class Service
 	public function getGroup($route)
 	{
         // Decoded, so file names with letters like "ä" are found.
-        $prefix = trim((string) config('translation-manager.route.prefix'), '/');
+        $prefix = trim((string) config('translation-tool.route.prefix'), '/');
         $path = \Request::decodedPath();
 
         return substr($path, strlen(ltrim($prefix . '/' . $route, '/')));
@@ -85,7 +85,7 @@ class Service
         foreach ($labels as $name => $label) {
             $menu[$name] = ['label' => $label, 'files' => []];
         }
-        $menu[''] = ['label' => trans('translation-manager::panel.menu.other'), 'files' => []];
+        $menu[''] = ['label' => trans('translation-tool::panel.menu.other'), 'files' => []];
 
         foreach ($files->pluck('group') as $file) {
             $groups = $contentGroups->inFile($file);
@@ -230,7 +230,7 @@ class Service
      */
     public static function aiEnabled()
     {
-        return filled(config('translation-manager.ai.key'));
+        return filled(config('translation-tool.ai.key'));
     }
 
     public function canManage()
