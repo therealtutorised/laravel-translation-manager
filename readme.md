@@ -207,6 +207,25 @@ Texts often reach pages unescaped, so every save is checked, and a text that fai
     - Attributes: class and style only with a value the source text of that key already has; on links href (https:, mailto: or a relative path), target="_blank" and rel. No event attributes
     - Translators also keep the source text's tags and links (line breaks may differ), its placeholders (:name), the number of its {...} template words, and its plural ranges ({0}, [2,*])
 
+### Find mode
+
+Finding a text's key from a page: admins and translators switch find mode on in the tool's top bar ("Find texts on pages"). It is a switch in their own session; nobody else is affected.
+
+    - While it is on, every text from the lang files that the application shows that person ends in a hidden code naming its key: six supplementary variation selectors (U+E0100..U+E01EF), which browsers draw as nothing and which don't change how Arabic or Urdu letters join. The application's own translator is wrapped for those requests only
+    - HTML pages get a small bar and a script. Alt+click on a text, or "Pick" and a plain click, opens that text in a side panel: the tool's own page in a frame, with the same access rules and checks as the grid. "This page" lists every text the page shows now. "Keys" shows each text's key in its place
+    - A save in the panel shows on the page: a plain text is swapped where it stands. A single-page application can set `window.translationToolFind = function (saved) { ... }` to do it itself; it gets `{ key, locale, value, code }`, returns `false` when it shows another language, and may return a promise. A text built from parts, or held somewhere the page doesn't redraw, needs a reload, and the panel says so
+    - A single-page application that loads its texts over a route of its own adds the codes there: `if ($mode = FindMode::active()) { $texts = app(Marker::class)->markAll($texts, $mode === FindMode::KEYS); }`, with full keys (`file.key`) as the array keys
+    - `find.skip_content_groups`: texts of these content groups never get a code. Use it for texts the application cuts into letters or compares with what a person types
+    - `find.except`: request paths where find mode stays off (`*` wildcards, no leading slash). List every path that makes a file, such as a spreadsheet or a PDF, or the file carries the codes. A download made in find mode is logged as a warning, so a missed path shows up
+    - Outgoing mail has its codes removed, and a job that the sync queue runs inside the request gets the application's own translator (`dispatchSync()` raises no queue events and is not covered)
+    - The cache is left alone. If a find-mode request puts a text with a code into it, that entry is removed at once and a warning is logged, so nobody else is served it
+    - Saves remove codes, so a text copied from a page can be pasted into the tool
+    - The tool's pages send `Content-Security-Policy: frame-ancestors 'self'`: only pages of the same site can frame them
+    - To give the bar a place in your own layout, add an empty element with the id `tm-find-slot`; without one it sits at the bottom left. A fixed element of yours can follow the panel with `right: var(--tm-find-right, 0)` and `left: var(--tm-find-left, 0)`
+    - Alt+click is taken by the window manager on some Linux desktops; "Pick" does the same with a plain click
+    - A spot with no code of its own, such as a name from the database, opens the text that follows it in the same part of the page: a text with markup of its own has its code after its last element, and the two can't be told apart
+    - Not covered: text that code cuts or shortens may lose its code; a browser alert, a PDF or a file made in find mode on a path not listed in `find.except` shows or holds the codes; a translated text that a find-mode request writes into the database is stored with its code
+
 ### AI button
 
 With `ai.key` set (`ANTHROPIC_API_KEY`), the grid gets an AI button on each language column and each row. It fills only missing texts, those with a source text and no text in the lang file or the tool, within the person's languages and content groups. Existing texts are never sent or changed.
@@ -285,6 +304,12 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.1.0
+* Find mode: a session switch for admins and translators. Texts on the application's pages end in a hidden code that names their key; Alt+click opens a text in a side panel beside the page, "This page" lists a page's texts and "Keys" shows keys in place of texts. See "Find mode" above
+* New settings `find.skip_content_groups` and `find.except`
+* Saves remove key codes; the tool's pages send `frame-ancestors 'self'`; outgoing mail has key codes removed
+* In the single-text view inside the side panel, a save no longer opens the next language's editor
 
 4.0.0
 * Breaking: the package's own names change from `translation-manager` to `translation-tool`, so it can be installed next to barryvdh/laravel-translation-manager, which uses the same ones: the config file and key (`config/translation-tool.php`; rename your file), the container binding, the view and translation namespaces (`translation-tool::`) and the commands (`translation-tool:import`, `:clean`, `:reset`). Route names, the guard, the admin gate and the tables keep their names

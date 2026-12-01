@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Find\KeyCode;
 use HighSolutions\TranslationManager\Files\LangFileException;
 use HighSolutions\TranslationManager\Models\Translation;
 use HighSolutions\TranslationManager\Service;
@@ -89,6 +90,22 @@ class Controller extends BaseController
             'success' => true,
             'status' => $status,
             'changed' => $this->service->changedLine(Actor::current()->name, now()),
+            'find' => $this->saved($group, (string) $request->input('name'), (string) $request->input('value')),
+        ];
+    }
+
+    /**
+     * What an application page behind the side panel needs to show a saved text.
+     */
+    protected function saved(string $group, string $name, string $value): array
+    {
+        [$locale, $key] = array_pad(explode('|', $name, 2), 2, '');
+
+        return [
+            'key' => $group . '.' . $key,
+            'locale' => $locale,
+            'value' => KeyCode::strip($value),
+            'code' => KeyCode::of($group . '.' . $key),
         ];
     }
 

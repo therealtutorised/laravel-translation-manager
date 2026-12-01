@@ -4,6 +4,8 @@ jQuery(function ($) {
 
 	var TM = window.TranslationManager || { texts: {} };
 	var statuses = 'status-saved status-published status-conflict';
+	// The tool also runs in a side panel beside an application page (find mode).
+	var inPanel = window.parent !== window;
 
 	$.ajaxSetup({ headers: { 'X-CSRF-TOKEN': TM.csrf } });
 
@@ -55,6 +57,16 @@ jQuery(function ($) {
 					return;
 				}
 
+				// The page behind the panel shows the new text and answers how.
+				if (inPanel && response.find) {
+					var saved = response.find;
+					saved.source = 'translation-tool';
+					saved.type = 'saved';
+					saved.old = $text.attr('data-text') || '';
+					$text.attr('data-text', saved.value);
+					window.parent.postMessage(saved, window.location.origin);
+				}
+
 				var $cell = $text.closest('td');
 				$cell.removeClass(statuses).addClass('status-' + response.status);
 				$text.removeClass(statuses).addClass('status-' + response.status);
@@ -72,6 +84,11 @@ jQuery(function ($) {
 		}).on('hidden', function (event, reason) {
 			// After a save, open the same language on the next row.
 			if (reason !== 'save' && reason !== 'nochange') {
+				return;
+			}
+
+			// One text in the panel: its rows are languages, and the person is looking at the page.
+			if (inPanel && $(this).closest('table').hasClass('tm-single')) {
 				return;
 			}
 
@@ -223,6 +240,31 @@ jQuery(function ($) {
 				window.alert(failure(xhr));
 			});
 	});
+
+	if (inPanel) {
+		// The full grid needs the whole window.
+		$('.tm-file-link').attr('target', '_blank');
+
+		if (document.referrer.indexOf('/find/texts') !== -1) {
+			$('.tm-panel-back').prop('hidden', false).on('click', function (event) {
+				event.preventDefault();
+				window.history.back();
+			});
+		}
+
+		window.addEventListener('message', function (event) {
+			var data = event.data || {};
+			if (event.origin !== window.location.origin || event.source !== window.parent || data.source !== 'translation-tool-page' || data.type !== 'shown') {
+				return;
+			}
+
+			var text = (TM.texts.shown || {})[data.how];
+			$('.tm-page-note').remove();
+			if (text) {
+				$('<p class="alert alert-info tm-page-note" role="status">').text(text).prependTo('main');
+			}
+		});
+	}
 
 	$('.tm-grid').not('.tm-single').tablesorter({
 		textExtraction: function (node) {

@@ -14,7 +14,10 @@
 @php
 	$back = collect($menu)->pluck('files')->flatten(1)->first(fn ($item) => $item['file'] === $group && in_array($item['in'], [null, $contentGroup ?? HighSolutions\TranslationManager\Finder::NO_GROUP], true));
 @endphp
-<p><a href="{{ route('translation-manager.view', array_filter(['group' => $group, 'in' => $back['in'] ?? null])) }}">&larr; {{ trans('translation-tool::panel.text.back') }}</a></p>
+<p>
+	<a class="tm-panel-back" href="#" hidden>&larr; {{ trans('translation-tool::panel.find.back') }}</a>
+	<a class="tm-file-link" href="{{ route('translation-manager.view', array_filter(['group' => $group, 'in' => $back['in'] ?? null])) }}">&larr; {{ trans('translation-tool::panel.text.back') }}</a>
+</p>
 <h3>{{ $group }}.<strong>{{ $key }}</strong></h3>
 @if($contentGroup !== null)
 	<p class="text-muted">{{ trans('translation-tool::panel.filters.in') }}: {{ $contentGroups->labels()[$contentGroup] ?? $contentGroup }}</p>

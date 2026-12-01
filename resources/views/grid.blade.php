@@ -1,4 +1,4 @@
-{{-- The key × language grid: $rows (file => key => locale => row), $locales, $conflicts. --}}
+{{-- The key × language grid: $rows (file => key => locale => row), $locales, $conflicts. $order ([file, key] pairs) overrides the row order. --}}
 @php
 	$access = app(HighSolutions\TranslationManager\Access::class);
 	$service = app(HighSolutions\TranslationManager\Service::class);
@@ -28,6 +28,7 @@
 	}
 	// A column covers one file; a search across files fills and confirms by row.
 	$columns = count($rows) === 1;
+	$order ??= collect($rows)->flatMap(fn ($keys, $file) => array_map(fn ($key) => [(string) $file, (string) $key], array_keys($keys)))->all();
 @endphp
 @if($rows === [])
 	<p class="text-muted">{{ trans('translation-tool::panel.grid.none') }}</p>
@@ -60,8 +61,8 @@
 			</tr>
 		</thead>
 		<tbody>
-			@foreach($rows as $file => $keys)
-				@foreach($keys as $key => $cells)
+			@foreach($order as [$file, $key])
+				@php $cells = $rows[$file][$key]; @endphp
 					<tr data-key="{{ $file }}.{{ $key }}" data-k="{{ $key }}" data-edit="{{ route('translation-manager.edit', ['group' => $file]) }}" data-resolve="{{ route('translation-manager.resolve', ['group' => $file]) }}" data-confirm="{{ route('translation-manager.confirm', ['group' => $file]) }}" @if($ai) data-ai="{{ route('translation-manager.ai', ['group' => $file]) }}" @endif>
 						<td class="tm-key">
 							<a href="{{ route('translation-manager.text', ['group' => $file, 'key' => $key]) }}" title="{{ trans('translation-tool::panel.grid.open') }}">{{ $file }}.<strong>{{ $key }}</strong></a>
@@ -80,7 +81,6 @@
 							@include('translation-tool::cell')
 						@endforeach
 					</tr>
-				@endforeach
 			@endforeach
 		</tbody>
 	</table>

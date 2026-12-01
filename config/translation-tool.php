@@ -180,6 +180,25 @@ return array(
      */
 
     /*
+     * Find mode: a switch for admins and translators. While it is on for a
+     * session, every text from the lang files that the application shows them
+     * ends in a hidden code that names its key, so a click on a text on a
+     * page opens it in the tool beside the page.
+     *
+     * `skip_content_groups`: texts of these content groups never get a code.
+     * Use it for texts the application cuts into letters or compares with
+     * what a person types; a code in them would change how the page works.
+     *
+     * `except`: request paths where find mode stays off, with `*` wildcards
+     * and no leading slash. List every path that makes a file (a spreadsheet,
+     * a PDF): the file would carry the codes to whoever opens it.
+     */
+    'find' => [
+        'skip_content_groups' => [],
+        'except' => [],
+    ],
+
+    /*
      * The AI button fills missing texts with machine translations. Without a
      * key there is no button. `context` is a few lines about the application
      * and its readers for the prompt. `language_names` gives each locale code

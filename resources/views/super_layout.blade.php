@@ -6,6 +6,7 @@
 	$backUrl = $translator ? null : config('translation-tool.back_url');
 	$logoutUrl = $translator ? route('translation-manager.logout') : config('translation-tool.logout_url');
 	$browseView = $translator ? config('translation-tool.browse_view') : null;
+	$findMode = HighSolutions\TranslationManager\Http\FindMode::chosen(request());
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -18,6 +19,8 @@
 	<link rel="stylesheet" href="{{ Asset::url('css/manager.css') }}">
 </head>
 <body>
+	{{-- Inside the side panel of an application page, the page chrome is hidden. --}}
+	<script>if (window.self !== window.top) { document.documentElement.classList.add('tm-in-panel'); }</script>
 
 	<nav class="navbar navbar-default navbar-static-top">
 		<div class="container-fluid">
@@ -54,6 +57,13 @@
 					@if($browseView)
 						<li class="tm-browse">@include($browseView)</li>
 					@endif
+					<li>
+						<form method="POST" action="{{ route('translation-manager.find.mode') }}" class="navbar-form tm-find-form">
+							@csrf
+							<input type="hidden" name="mode" value="{{ $findMode ? 'off' : 'texts' }}">
+							<button type="submit" class="btn btn-default tm-find-switch{{ $findMode ? ' active' : '' }}" aria-pressed="{{ $findMode ? 'true' : 'false' }}" title="{{ trans('translation-tool::panel.find.switchTitle') }}">{{ trans('translation-tool::panel.find.' . ($findMode ? 'switchOn' : 'switchOff')) }}</button>
+						</form>
+					</li>
 					<li><p class="navbar-text">{{ Actor::current()->name }}</p></li>
 					@if($backUrl)
 						<li><a href="{{ $backUrl }}">{{ trans('translation-tool::panel.nav.back') }}</a></li>
@@ -98,6 +108,7 @@
 				'aiDone' => trans('translation-tool::panel.ai.done'),
 				'aiProblems' => trans('translation-tool::panel.ai.problems'),
 				'aiReload' => trans('translation-tool::panel.ai.reload'),
+				'shown' => trans('translation-tool::panel.find.shown'),
 			],
 		];
 	@endphp

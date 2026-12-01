@@ -3,6 +3,7 @@
 namespace HighSolutions\TranslationManager;
 
 use HighSolutions\TranslationManager\Checks\TextChecker;
+use HighSolutions\TranslationManager\Find\KeyCode;
 use HighSolutions\TranslationManager\Files\LangFileException;
 use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Files\Signatures;
@@ -79,7 +80,8 @@ class Saver
 
             foreach ($texts as $key => $text) {
                 $key = (string) $key;
-                $text = (string) $text;
+                // A text copied from a page in find mode carries key codes.
+                $text = KeyCode::strip((string) $text);
 
                 if ($text === '') {
                     throw new LangFileException('A text can not be empty.');

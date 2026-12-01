@@ -1,0 +1,252 @@
+<?php
+
+namespace HighSolutions\TranslationManager\Tests;
+
+use HighSolutions\TranslationManager\Find\FindTranslator;
+use HighSolutions\TranslationManager\Find\KeyCode;
+use HighSolutions\TranslationManager\Http\FindMode;
+use HighSolutions\TranslationManager\Importer;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+
+class FindTest extends TestCase
+{
+
+    /** @var string|null  What a job running inside a request saw. */
+    public static $inJob;
+
+    protected function defineEnvironment($app)
+    {
+        parent::defineEnvironment($app);
+
+        $app['config']->set('translation-tool.content_groups', [
+            'teacher' => ['label' => 'Teacher', 'files' => ['teacher']],
+            'tests' => ['label' => 'Tests', 'files' => ['exam']],
+        ]);
+        $app['config']->set('translation-tool.find', ['skip_content_groups' => ['tests'], 'except' => ['export/*']]);
+        $app['config']->set('queue.default', 'sync');
+        $app['config']->set('mail.default', 'array');
+    }
+
+    protected function defineRoutes($router)
+    {
+        $texts = fn () => [
+            'title' => __('teacher.title'),
+            'pupils' => trans_choice('teacher.pupils', 3, ['count' => 3]),
+            'branch' => __('teacher.menu'),
+            'missing' => __('teacher.nothing'),
+            'empty' => __('teacher.empty'),
+            'package' => __('translation-tool::panel.title'),
+            'exam' => __('exam.word'),
+            'active' => FindMode::active(),
+        ];
+
+        $router->middleware('web')->group(function ($router) use ($texts) {
+            $router->get('/texts', $texts);
+            $router->get('/export/file', $texts);
+            $router->get('/page', fn () => '<html><body><p>' . __('teacher.title') . '</p></body></html>');
+            $router->get('/cache', function () {
+                Cache::put('label', __('teacher.title'), 60);
+                Cache::put('labels', ['menu' => __('teacher.menu')], 60);
+                Cache::put('count', 5, 60);
+
+                return ['label' => __('teacher.title')];
+            });
+            $router->get('/job', function () {
+                dispatch(function () {
+                    FindTest::$inJob = __('teacher.title');
+                });
+
+                return ['after' => __('teacher.title')];
+            });
+        });
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (['fi', 'en'] as $locale) {
+            $this->putLang($locale, 'teacher', "<?php\n\nreturn ['title' => 'Title {$locale}', 'pupils' => '{1} :count pupil|[2,*] :count pupils', 'menu' => ['home' => 'Home {$locale}'], 'empty' => ''];\n");
+            $this->putLang($locale, 'exam', "<?php\n\nreturn ['word' => 'Word {$locale}'];\n");
+        }
+        app(Importer::class)->importAll();
+        self::$inJob = null;
+    }
+
+    protected function coded(string $text): bool
+    {
+        return KeyCode::strip($text) !== $text;
+    }
+
+    /**
+     * What: a code comes off again without a trace, two keys never share
+     * one here, and a text with "|" carries the code on every part.
+     * Where: KeyCode.
+     * Why: saves rely on strip() to keep codes out of the lang files, and a
+     * plural text shows only one of its parts.
+     */
+    public function test_a_code_comes_off_again_and_sits_on_every_plural_part()
+    {
+        $text = 'Tallenna muutokset';
+        $this->assertSame($text, KeyCode::strip(KeyCode::add($text, 'teacher.save')));
+        $this->assertNotSame(KeyCode::of('teacher.save'), KeyCode::of('teacher.title'));
+
+        $code = KeyCode::of('teacher.pupils');
+        foreach (explode('|', KeyCode::add('{1} :count pupil|[2,*] :count pupils', 'teacher.pupils')) as $part) {
+            $this->assertStringEndsWith($code, $part);
+        }
+    }
+
+    /**
+     * What: texts carry codes only while the session has find mode on; a
+     * missing key, an empty text, a package's text, a skipped content group and an excepted
+     * path are left alone; the Keys language shows the key; and afterwards
+     * the application has its own translator back.
+     * Where: FindMode, FindTranslator, Marker and FindController::mode().
+     * Why: find mode changes every text the application writes, so it must
+     * reach nothing outside the requests it is meant for.
+     */
+    public function test_texts_carry_codes_only_in_find_mode()
+    {
+        $this->actingAs($this->user('admin'));
+
+        $plain = $this->get('/texts')->json();
+        $this->assertSame('Title fi', $plain['title']);
+        $this->assertNull($plain['active']);
+        $this->get('/page')->assertDontSee('find.js');
+
+        $this->postJson('/translations/find/mode', ['mode' => 'texts'])->assertJson(['mode' => 'texts']);
+        $found = $this->get('/texts')->json();
+
+        $this->assertSame('Title fi' . KeyCode::of('teacher.title'), $found['title']);
+        $this->assertSame('3 pupils' . KeyCode::of('teacher.pupils'), $found['pupils']);
+        $this->assertSame(['home' => 'Home fi' . KeyCode::of('teacher.menu.home')], $found['branch']);
+        $this->assertSame('teacher.nothing', $found['missing']);
+        $this->assertSame('', $found['empty']);
+        $this->assertFalse($this->coded($found['package']));
+        $this->assertSame('Word fi', $found['exam']);
+        $this->assertSame($plain, $this->get('/export/file')->json());
+        $this->get('/page')->assertSee('find.js')->assertSee('data-tm-base="/translations"', false);
+
+        $this->assertNotInstanceOf(FindTranslator::class, app('translator'));
+
+        $this->postJson('/translations/find/mode', ['mode' => 'keys']);
+        $this->assertSame('teacher.title' . KeyCode::of('teacher.title'), $this->get('/texts')->json('title'));
+
+        $this->postJson('/translations/find/mode', ['mode' => 'off'])->assertJson(['mode' => null]);
+        $this->assertSame($plain, $this->get('/texts')->json());
+    }
+
+    /**
+     * What: only admins and translators can switch find mode on, and a
+     * session that carries the switch without that access gets plain texts.
+     * Where: the find routes behind Authorize, and FindMode::applies().
+     * Why: the switch lives in the session, which outlasts an account's access.
+     */
+    public function test_find_mode_needs_access_to_the_tool()
+    {
+        $this->postJson('/translations/find/mode', ['mode' => 'texts'])->assertUnauthorized();
+
+        $this->actingAs($this->user('teacher'));
+        $this->postJson('/translations/find/mode', ['mode' => 'texts'])->assertForbidden();
+
+        $this->withSession([FindMode::SESSION => FindMode::TEXTS]);
+        $this->assertSame('Title fi', $this->get('/texts')->json('title'));
+        $this->get('/page')->assertDontSee('find.js')->assertSessionMissing(FindMode::SESSION);
+    }
+
+    /**
+     * What: a job that runs inside a find-mode request (a sync queue) and an
+     * outgoing mail get texts without codes.
+     * Where: FindMode::pause()/resume() on the queue events, and CleanMail.
+     * Why: jobs and mail make things for other people: stored files, PDFs, letters.
+     */
+    public function test_jobs_and_mail_get_no_codes()
+    {
+        $this->actingAs($this->user('admin'))->postJson('/translations/find/mode', ['mode' => 'texts']);
+
+        $after = $this->get('/job')->json('after');
+        $this->assertSame('Title fi', self::$inJob);
+        $this->assertTrue($this->coded($after));
+
+        Mail::raw('Body' . KeyCode::of('teacher.title'), fn ($message) => $message->to('reader@example.com')->subject($after));
+        $mail = app('mailer')->getSymfonyTransport()->messages()->first()->getOriginalMessage();
+        $this->assertSame('Title fi', $mail->getSubject());
+        $this->assertSame('Body', $mail->getTextBody());
+    }
+
+    /**
+     * What: a text with a code that a find-mode request caches doesn't stay
+     * in the cache, alone or inside an array; other cached values do.
+     * Where: FindMode::cached() on the cache's "written" event.
+     * Why: the cache is shared, so the next person would be served the coded text.
+     */
+    public function test_a_coded_text_does_not_stay_in_the_cache()
+    {
+        $this->actingAs($this->user('admin'))->postJson('/translations/find/mode', ['mode' => 'texts']);
+
+        $this->assertTrue($this->coded($this->get('/cache')->json('label')));
+        $this->assertNull(Cache::get('label'));
+        $this->assertNull(Cache::get('labels'));
+        $this->assertSame(5, Cache::get('count'));
+
+        $this->postJson('/translations/find/mode', ['mode' => 'off']);
+        $this->get('/cache');
+        $this->assertSame('Title fi', Cache::get('label'));
+    }
+
+    /**
+     * What: a text pasted from a find-mode page is saved without its code,
+     * and the answer names the key, language, text and code for the page.
+     * Where: Saver::saveMany() and Controller::postEdit().
+     * Why: a code in a lang file would reach every user and version control.
+     */
+    public function test_a_save_removes_codes()
+    {
+        $this->actingAs($this->user('admin'));
+
+        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => 'Heading' . KeyCode::of('teacher.title')])
+            ->assertJson(['success' => true, 'find' => ['key' => 'teacher.title', 'locale' => 'en', 'value' => 'Heading', 'code' => KeyCode::of('teacher.title')]]);
+
+        $this->assertFalse($this->coded($this->lang('en', 'teacher')));
+        $this->assertStringContainsString("'Heading'", $this->lang('en', 'teacher'));
+    }
+
+    /**
+     * What: the list of a page's texts shows a translator only keys of their
+     * content groups, in the order asked, and a lone key outside them doesn't open.
+     * Where: FindController::texts().
+     * Why: the page sends whatever codes it holds; the grant decides what is shown.
+     */
+    public function test_a_pages_texts_keep_to_the_grant()
+    {
+        $title = KeyCode::number('teacher.title');
+        $pupils = KeyCode::number('teacher.pupils');
+        $word = KeyCode::number('exam.word');
+
+        $this->actingAsTranslator($this->translator());
+        $this->get("/translations/find/texts?codes={$pupils},{$word},{$title},123")
+            ->assertOk()->assertSeeInOrder(['<strong>pupils</strong>', '<strong>title</strong>'], false)->assertSee('Title en')->assertDontSee('Word en');
+        $this->get("/translations/find/texts?codes={$word}")->assertOk()->assertDontSee('Word en');
+        // A code that names no key and one outside the grant look the same to a translator.
+        $this->assertSame(
+            $this->get("/translations/find/texts?codes={$word}")->viewData('hidden'),
+            $this->get('/translations/find/texts?codes=123')->viewData('hidden'),
+        );
+        $this->get("/translations/find/texts?codes={$title}")->assertRedirect('/translations/text/teacher?key=title');
+    }
+
+    /**
+     * What: the tool's pages, the sign-in page too, may be framed only by
+     * pages of the same site.
+     * Where: FrameAncestors on both route groups.
+     * Why: the side panel frames the tool; any other site framing it could trick a click.
+     */
+    public function test_the_tools_pages_allow_framing_by_the_same_site_only()
+    {
+        $this->get('/translations/login')->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+        $this->actingAs($this->user('admin'))->get('/translations')->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    }
+
+}

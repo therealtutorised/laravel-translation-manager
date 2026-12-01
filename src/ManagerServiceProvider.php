@@ -12,10 +12,20 @@ use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Files\LangWriter;
 use HighSolutions\TranslationManager\Files\Signatures;
 use HighSolutions\TranslationManager\Files\WriteLock;
+use HighSolutions\TranslationManager\Find\CleanMail;
+use HighSolutions\TranslationManager\Find\Marker;
 use HighSolutions\TranslationManager\Http\Authorize;
+use HighSolutions\TranslationManager\Http\FindMode;
+use HighSolutions\TranslationManager\Http\FrameAncestors;
 use HighSolutions\TranslationManager\Http\RestoreTranslations;
 use HighSolutions\TranslationManager\Models\Account;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 
@@ -129,6 +139,10 @@ class ManagerServiceProvider extends ServiceProvider {
             return new ContentGroups($config['content_groups'] ?? [], $config['default_content_group'] ?? null);
         });
 
+        $this->app->singleton(Marker::class, function($app) {
+            return new Marker($app->make(ContentGroups::class), (array) ($app['config']['translation-tool.find.skip_content_groups'] ?? []));
+        });
+
         // Not shared: every use reads the grant again, so a removed grant takes effect at once.
         $this->app->bind(Access::class);
 
@@ -161,7 +175,30 @@ class ManagerServiceProvider extends ServiceProvider {
         $this->loadTranslations();
         $this->loadRoutes($router);
         $this->loadRestore();
+        $this->loadFind();
 	}
+
+    /**
+     * Find mode, only where the tool is switched on. It reads the session, so
+     * it runs right after the session starts, before the application's own
+     * middleware translates anything.
+     */
+    protected function loadFind()
+    {
+        if (!$this->app['config']->get('translation-tool.enabled')) {
+            return;
+        }
+
+        $kernel = $this->app->make(Kernel::class);
+        $kernel->appendMiddlewareToGroup('web', FindMode::class);
+        $kernel->addToMiddlewarePriorityAfter(StartSession::class, FindMode::class);
+
+        $events = $this->app['events'];
+        $events->listen(MessageSending::class, CleanMail::class);
+        $events->listen(KeyWritten::class, fn (KeyWritten $event) => FindMode::cached($event));
+        $events->listen(JobProcessing::class, fn () => FindMode::pause());
+        $events->listen([JobProcessed::class, JobExceptionOccurred::class], fn () => FindMode::resume());
+    }
 
     /**
      * Check the lang files before every request, only where the tool is switched on.
@@ -209,6 +246,7 @@ class ManagerServiceProvider extends ServiceProvider {
         // Never behind the application's own sign-in: translators aren't its users, and Authorize sends guests to the tool's page.
         $config = $this->routeConfig();
         $config['middleware'] = array_values(array_diff((array) ($config['middleware'] ?? []), ['auth']));
+        $config['middleware'][] = FrameAncestors::class;
 
         // Open to everyone: the sign-in page and the files it needs.
         $router->group($config, function($router) {
@@ -232,6 +270,9 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->post('/ai/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'AiController@fill')->middleware('throttle:30,1')->name('translation-manager.ai');
             $router->get('/text/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'PageController@text')->name('translation-manager.text');
             $router->get('/search', 'PageController@search')->name('translation-manager.search');
+            $router->post('/find/mode', 'FindController@mode')->name('translation-manager.find.mode');
+            $router->get('/find/ui', 'FindController@ui')->name('translation-manager.find.ui');
+            $router->get('/find/texts', 'FindController@texts')->name('translation-manager.find.texts');
             $router->get('/changes', 'PageController@changes')->name('translation-manager.changes');
             $router->get('/waiting', 'PageController@waiting')->middleware($admin)->name('translation-manager.waiting');
             $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
