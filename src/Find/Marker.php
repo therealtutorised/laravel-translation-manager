@@ -3,6 +3,7 @@
 namespace HighSolutions\TranslationManager\Find;
 
 use HighSolutions\TranslationManager\ContentGroups;
+use HighSolutions\TranslationManager\Files\LangFiles;
 
 /**
  * Adds key codes to texts in find mode, leaving out the content groups the
@@ -12,17 +13,34 @@ use HighSolutions\TranslationManager\ContentGroups;
 class Marker
 {
 
+    /** Laravel's validator tells a missing message by getting the key itself back. */
+    const PLAIN_WHEN_MISSING = ['validation'];
+
     /** @var array<string, bool>  By lang file: true when none of its keys can be in a skipped group. */
     protected array $clear = [];
 
     /** @var array<string, bool> */
     protected array $skipped = [];
 
+    /** @var bool  False on a path where the skipped groups get codes after all. */
+    protected bool $skipping = true;
+
+    /** @var array<string, true>|null  The lang files' names. */
+    protected ?array $files = null;
+
     /**
      * @param  string[]  $skip  Content group names.
      */
-    public function __construct(protected ContentGroups $groups, protected array $skip = [])
+    public function __construct(protected ContentGroups $groups, protected LangFiles $langFiles, protected array $skip = [])
     {
+    }
+
+    /**
+     * Whether the skipped content groups are left out for this request.
+     */
+    public function skipping(bool $on): void
+    {
+        $this->skipping = $on;
     }
 
     /**
@@ -53,9 +71,47 @@ class Marker
         return $texts;
     }
 
+    /**
+     * A key with no text in the page's language is shown as itself. It gets
+     * its code too, so the missing text can be opened and written. Only keys
+     * of the application's own lang files: anything else is not a key the
+     * tool could open.
+     */
+    public function missing(string $fullKey): string
+    {
+        [$file, $key] = array_pad(explode('.', $fullKey, 2), 2, '');
+
+        if ($key === '' || in_array($file, self::PLAIN_WHEN_MISSING, true) || $this->skips($fullKey)) {
+            return $fullKey;
+        }
+
+        $this->files ??= array_fill_keys($this->langFiles->groups(), true);
+
+        return isset($this->files[$file]) ? $fullKey . KeyCode::of($fullKey) : $fullKey;
+    }
+
+    /**
+     * For an application that sends its texts to the browser as one list:
+     * the keys that have no text in it are added, each as itself with its code.
+     *
+     * @param  array<string, string>  $texts  Full key => text.
+     * @param  string[]  $fullKeys  Every key the application has, in any language.
+     * @return array<string, string>
+     */
+    public function addMissing(array $texts, array $fullKeys): array
+    {
+        foreach ($fullKeys as $fullKey) {
+            if (!array_key_exists($fullKey, $texts) && ($marked = $this->missing((string) $fullKey)) !== $fullKey) {
+                $texts[$fullKey] = $marked;
+            }
+        }
+
+        return $texts;
+    }
+
     public function skips(string $fullKey): bool
     {
-        if ($this->skip === []) {
+        if (!$this->skipping || $this->skip === []) {
             return false;
         }
 

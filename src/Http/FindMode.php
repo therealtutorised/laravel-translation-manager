@@ -68,6 +68,9 @@ class FindMode
         }
 
         $request->attributes->set(self::ATTRIBUTE, $mode);
+        // On the paths the application lists, the skipped content groups get codes after all. Page loads only:
+        // a request that sends answers may compare them with those texts.
+        app(Marker::class)->skipping(!($request->isMethodSafe() && $request->is(...(array) config('translation-tool.find.skip_except', []))));
         $this->start($mode);
 
         try {
@@ -120,7 +123,7 @@ class FindMode
         $translator = app('translator');
 
         self::$running = [
-            'find' => FindTranslator::wrap($translator, app(Marker::class), $mode === self::KEYS),
+            'find' => FindTranslator::wrap($translator, app(Marker::class), $mode === self::KEYS, (bool) config('translation-tool.find.missing_keys', false)),
             'translator' => $translator,
         ];
         self::$paused = 0;
@@ -139,6 +142,7 @@ class FindMode
         self::swap(self::$running['translator']);
         self::$running = null;
         self::$paused = 0;
+        app(Marker::class)->skipping(true);
     }
 
     protected static function swap($translator): void

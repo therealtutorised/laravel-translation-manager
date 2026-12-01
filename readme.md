@@ -212,10 +212,12 @@ Texts often reach pages unescaped, so every save is checked, and a text that fai
 Finding a text's key from a page: admins and translators switch find mode on in the tool's top bar ("Find texts on pages"). It is a switch in their own session; nobody else is affected.
 
     - While it is on, every text from the lang files that the application shows that person ends in a hidden code naming its key: six supplementary variation selectors (U+E0100..U+E01EF), which browsers draw as nothing and which don't change how Arabic or Urdu letters join. The application's own translator is wrapped for those requests only
+    - `find.missing_keys` (off by default): a text that is missing in the page's language is shown as its key; with this on, that key carries its code too, so the missing text can be opened and written. Only keys of the application's own lang files get one, and never keys of the `validation` file: Laravel's validator tells a missing message by getting the key itself back. `Lang::has()` answers as it does without find mode. Before switching it on, look for code of your own that tells a missing text by comparing it with its key (`__($key) === $key`): it would take the coded key for a text, and should ask `Lang::has()` instead
     - HTML pages get a small bar and a script. Alt+click on a text, or "Pick" and a plain click, opens that text in a side panel: the tool's own page in a frame, with the same access rules and checks as the grid. "This page" lists every text the page shows now. "Keys" shows each text's key in its place
     - A save in the panel shows on the page: a plain text is swapped where it stands. A single-page application can set `window.translationToolFind = function (saved) { ... }` to do it itself; it gets `{ key, locale, value, code }`, returns `false` when it shows another language, and may return a promise. A text built from parts, or held somewhere the page doesn't redraw, needs a reload, and the panel says so
-    - A single-page application that loads its texts over a route of its own adds the codes there: `if ($mode = FindMode::active()) { $texts = app(Marker::class)->markAll($texts, $mode === FindMode::KEYS); }`, with full keys (`file.key`) as the array keys
-    - `find.skip_content_groups`: texts of these content groups never get a code. Use it for texts the application cuts into letters or compares with what a person types
+    - A single-page application that loads its texts over a route of its own adds the codes there: `if ($mode = FindMode::active()) { $texts = app(Marker::class)->markAll($texts, $mode === FindMode::KEYS); }`, with full keys (`file.key`) as the array keys. `app(Marker::class)->addMissing($texts, $allKeys)` then adds the keys that language has no text for, each as itself with its code, whatever `find.missing_keys` says; `$allKeys` is every key of the lang files, in any language
+    - `find.skip_content_groups`: texts of these content groups get no code. Use it for texts the application cuts into letters or compares with what a person types
+    - `find.skip_except`: request paths where the skipped groups get codes after all (`*` wildcards, no leading slash). List only pages that show those texts and do nothing else with them; everywhere else they stay plain. It counts for page loads (GET) only
     - `find.except`: request paths where find mode stays off (`*` wildcards, no leading slash). List every path that makes a file, such as a spreadsheet or a PDF, or the file carries the codes. A download made in find mode is logged as a warning, so a missed path shows up
     - Outgoing mail has its codes removed, and a job that the sync queue runs inside the request gets the application's own translator (`dispatchSync()` raises no queue events and is not covered)
     - The cache is left alone. If a find-mode request puts a text with a code into it, that entry is removed at once and a warning is logged, so nobody else is served it
@@ -307,7 +309,8 @@ Changelog
 
 4.1.0
 * Find mode: a session switch for admins and translators. Texts on the application's pages end in a hidden code that names their key; Alt+click opens a text in a side panel beside the page, "This page" lists a page's texts and "Keys" shows keys in place of texts. See "Find mode" above
-* New settings `find.skip_content_groups` and `find.except`
+* A missing text's key can carry a code as well (`find.missing_keys`), so it can be opened from the page
+* New settings `find.missing_keys`, `find.skip_content_groups`, `find.skip_except` and `find.except`
 * Saves remove key codes; the tool's pages send `frame-ancestors 'self'`; outgoing mail has key codes removed
 * In the single-text view inside the side panel, a save no longer opens the next language's editor
 

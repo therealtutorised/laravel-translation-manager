@@ -140,7 +140,7 @@ class ManagerServiceProvider extends ServiceProvider {
         });
 
         $this->app->singleton(Marker::class, function($app) {
-            return new Marker($app->make(ContentGroups::class), (array) ($app['config']['translation-tool.find.skip_content_groups'] ?? []));
+            return new Marker($app->make(ContentGroups::class), $app->make(LangFiles::class), (array) ($app['config']['translation-tool.find.skip_content_groups'] ?? []));
         });
 
         // Not shared: every use reads the grant again, so a removed grant takes effect at once.

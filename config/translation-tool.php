@@ -185,16 +185,29 @@ return array(
      * ends in a hidden code that names its key, so a click on a text on a
      * page opens it in the tool beside the page.
      *
-     * `skip_content_groups`: texts of these content groups never get a code.
+     * `skip_content_groups`: texts of these content groups get no code.
      * Use it for texts the application cuts into letters or compares with
      * what a person types; a code in them would change how the page works.
+     *
+     * `missing_keys`: a text that is missing in the page's language is shown
+     * as its key; with this on, that key gets a code too, so the missing
+     * text can be opened from the page. Off by default: code that tells a
+     * missing text by comparing it with its key (`__($key) === $key`) would
+     * take the coded key for a text. Make such code ask `Lang::has()` first.
+     *
+     * `skip_except`: request paths where the skipped groups get codes after
+     * all, with `*` wildcards and no leading slash. List only pages that
+     * show those texts and do nothing else with them. It counts for page
+     * loads (GET) only, never for a request that sends something.
      *
      * `except`: request paths where find mode stays off, with `*` wildcards
      * and no leading slash. List every path that makes a file (a spreadsheet,
      * a PDF): the file would carry the codes to whoever opens it.
      */
     'find' => [
+        'missing_keys' => false,
         'skip_content_groups' => [],
+        'skip_except' => [],
         'except' => [],
     ],
 

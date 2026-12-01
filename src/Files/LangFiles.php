@@ -27,24 +27,46 @@ class LangFiles
     {
         $files = [];
 
+        foreach ($this->names() as [$locale, $group]) {
+            $signature = Signatures::of($this->langPath . '/' . $locale . '/' . $group . '.php');
+            if ($signature !== null) {
+                $files[$locale . '/' . $group] = $signature;
+            }
+        }
+
+        return $files;
+    }
+
+    /**
+     * The names of the lang files, whatever languages they exist in.
+     *
+     * @return string[]
+     */
+    public function groups(): array
+    {
+        return array_values(array_unique(array_column($this->names(), 1)));
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string}>  Language and file name.
+     */
+    protected function names(): array
+    {
+        $names = [];
+
         foreach (@scandir($this->langPath) ?: [] as $locale) {
             if (!$this->validName($locale) || in_array($locale, $this->excludeLocales) || !is_dir($this->langPath . '/' . $locale)) {
                 continue;
             }
 
             foreach ($this->groupsIn($this->langPath . '/' . $locale) as $group) {
-                if (in_array($group, $this->excludeGroups)) {
-                    continue;
-                }
-
-                $signature = Signatures::of($this->langPath . '/' . $locale . '/' . $group . '.php');
-                if ($signature !== null) {
-                    $files[$locale . '/' . $group] = $signature;
+                if (!in_array($group, $this->excludeGroups)) {
+                    $names[] = [$locale, $group];
                 }
             }
         }
 
-        return $files;
+        return $names;
     }
 
     protected function groupsIn(string $directory, string $prefix = ''): array

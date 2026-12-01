@@ -4,9 +4,11 @@ namespace HighSolutions\TranslationManager\Tests;
 
 use HighSolutions\TranslationManager\Find\FindTranslator;
 use HighSolutions\TranslationManager\Find\KeyCode;
+use HighSolutions\TranslationManager\Find\Marker;
 use HighSolutions\TranslationManager\Http\FindMode;
 use HighSolutions\TranslationManager\Importer;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Mail;
 
 class FindTest extends TestCase
@@ -23,7 +25,7 @@ class FindTest extends TestCase
             'teacher' => ['label' => 'Teacher', 'files' => ['teacher']],
             'tests' => ['label' => 'Tests', 'files' => ['exam']],
         ]);
-        $app['config']->set('translation-tool.find', ['skip_content_groups' => ['tests'], 'except' => ['export/*']]);
+        $app['config']->set('translation-tool.find', ['missing_keys' => true, 'skip_content_groups' => ['tests'], 'skip_except' => ['exams'], 'except' => ['export/*']]);
         $app['config']->set('queue.default', 'sync');
         $app['config']->set('mail.default', 'array');
     }
@@ -35,6 +37,10 @@ class FindTest extends TestCase
             'pupils' => trans_choice('teacher.pupils', 3, ['count' => 3]),
             'branch' => __('teacher.menu'),
             'missing' => __('teacher.nothing'),
+            'missing exam' => __('exam.nothing'),
+            'no file' => __('nofile.nothing'),
+            'has' => [Lang::has('teacher.title'), Lang::has('teacher.nothing')],
+            'required' => validator(['name' => ''], ['name' => 'required'])->errors()->first('name'),
             'empty' => __('teacher.empty'),
             'package' => __('translation-tool::panel.title'),
             'exam' => __('exam.word'),
@@ -44,6 +50,8 @@ class FindTest extends TestCase
         $router->middleware('web')->group(function ($router) use ($texts) {
             $router->get('/texts', $texts);
             $router->get('/export/file', $texts);
+            $router->get('/exams', $texts);
+            $router->post('/exams', $texts);
             $router->get('/page', fn () => '<html><body><p>' . __('teacher.title') . '</p></body></html>');
             $router->get('/cache', function () {
                 Cache::put('label', __('teacher.title'), 60);
@@ -70,6 +78,7 @@ class FindTest extends TestCase
             $this->putLang($locale, 'teacher', "<?php\n\nreturn ['title' => 'Title {$locale}', 'pupils' => '{1} :count pupil|[2,*] :count pupils', 'menu' => ['home' => 'Home {$locale}'], 'empty' => ''];\n");
             $this->putLang($locale, 'exam', "<?php\n\nreturn ['word' => 'Word {$locale}'];\n");
         }
+        $this->putLang('fi', 'validation', "<?php\n\nreturn ['required' => 'Fill in :attribute'];\n");
         app(Importer::class)->importAll();
         self::$inJob = null;
     }
@@ -99,8 +108,8 @@ class FindTest extends TestCase
     }
 
     /**
-     * What: texts carry codes only while the session has find mode on; a
-     * missing key, an empty text, a package's text, a skipped content group and an excepted
+     * What: texts carry codes only while the session has find mode on; an
+     * empty text, a package's text, a skipped content group and an excepted
      * path are left alone; the Keys language shows the key; and afterwards
      * the application has its own translator back.
      * Where: FindMode, FindTranslator, Marker and FindController::mode().
@@ -122,7 +131,6 @@ class FindTest extends TestCase
         $this->assertSame('Title fi' . KeyCode::of('teacher.title'), $found['title']);
         $this->assertSame('3 pupils' . KeyCode::of('teacher.pupils'), $found['pupils']);
         $this->assertSame(['home' => 'Home fi' . KeyCode::of('teacher.menu.home')], $found['branch']);
-        $this->assertSame('teacher.nothing', $found['missing']);
         $this->assertSame('', $found['empty']);
         $this->assertFalse($this->coded($found['package']));
         $this->assertSame('Word fi', $found['exam']);
@@ -136,6 +144,59 @@ class FindTest extends TestCase
 
         $this->postJson('/translations/find/mode', ['mode' => 'off'])->assertJson(['mode' => null]);
         $this->assertSame($plain, $this->get('/texts')->json());
+    }
+
+    /**
+     * What: with `find.missing_keys` on, a key shown as itself because its
+     * text is missing carries its code too, unless it is of no lang file or
+     * of a skipped content group;
+     * has() and the validator, which tell a missing text by getting the key
+     * back, still work.
+     * Where: FindTranslator::get()/has() and Marker::missing()/addMissing().
+     * Why: a missing text is the one a translator most needs to open, and
+     * the framework's own checks must not take a coded key for a text.
+     */
+    public function test_a_missing_text_shows_its_key_with_a_code()
+    {
+        $this->actingAs($this->user('admin'))->postJson('/translations/find/mode', ['mode' => 'texts']);
+        $found = $this->get('/texts')->json();
+        $code = KeyCode::of('teacher.nothing');
+
+        $this->assertSame('teacher.nothing' . $code, $found['missing']);
+        $this->assertSame('exam.nothing', $found['missing exam']);
+        $this->assertSame('nofile.nothing', $found['no file']);
+        $this->assertSame([true, false], $found['has']);
+        $this->assertSame('Fill in name' . KeyCode::of('validation.required'), $found['required']);
+
+        // The list an application sends to the browser gets the same keys added.
+        $this->assertSame(
+            ['teacher.title' => 'Title', 'teacher.nothing' => 'teacher.nothing' . $code],
+            app(Marker::class)->addMissing(['teacher.title' => 'Title'], ['teacher.title', 'teacher.nothing', 'exam.nothing', 'validation.custom']),
+        );
+
+        // Off, as it is by default, a missing key comes back as itself: application code may compare the two.
+        config(['translation-tool.find.missing_keys' => false]);
+        $this->assertSame('teacher.nothing', $this->get('/texts')->json('missing'));
+    }
+
+    /**
+     * What: on a page load of a path the application lists, a skipped
+     * content group's texts get codes after all; on every other path and
+     * on a POST they stay plain.
+     * Where: FindMode::handle() and Marker::skipping().
+     * Why: the same texts are safe to code on a page that only shows them
+     * and unsafe where code cuts or compares them.
+     */
+    public function test_a_skipped_group_gets_codes_on_listed_paths()
+    {
+        $this->actingAs($this->user('admin'))->postJson('/translations/find/mode', ['mode' => 'texts']);
+
+        $listed = $this->get('/exams')->json();
+        $this->assertSame('Word fi' . KeyCode::of('exam.word'), $listed['exam']);
+        $this->assertSame('exam.nothing' . KeyCode::of('exam.nothing'), $listed['missing exam']);
+        $this->assertSame('Word fi', $this->get('/texts')->json('exam'));
+        // A request that sends something may compare it with the texts.
+        $this->assertSame('Word fi', $this->post('/exams')->json('exam'));
     }
 
     /**

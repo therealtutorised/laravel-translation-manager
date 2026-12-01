@@ -417,10 +417,12 @@
 
 		// Without a hook from the application, a plain text is swapped where its old form stands.
 		function swap(saved) {
-			if (!saved.old || !plain(saved.old) || !plain(saved.value)) {
+			// A text that was missing stands on the page as its key.
+			var old = saved.old || saved.key;
+			if (!old || !plain(old) || !plain(saved.value)) {
 				return;
 			}
-			var from = saved.old + saved.code;
+			var from = old + saved.code;
 			var to = saved.value + saved.code;
 			var nodes = walker(document.body);
 			var node;
