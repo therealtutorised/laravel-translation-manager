@@ -29,7 +29,7 @@ class WriteLock
 
             $this->handle = @fopen($this->directory . '/write.lock', 'c');
             if ($this->handle === false || !flock($this->handle, LOCK_EX)) {
-                throw new LangFileException('The write lock could not be taken.');
+                throw new LangFileException('The write lock could not be taken.', 'errors.storage');
             }
         }
 

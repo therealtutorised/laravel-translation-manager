@@ -101,6 +101,24 @@ class AccessTest extends TestCase
     }
 
     /**
+     * What: a refused text's reason comes in the page's language, and in
+     * English when the tool has no texts in that language.
+     * Where: LangFileException::text(), which every refused save answers with.
+     * Why: translators meet these reasons daily, and a reason they can't
+     * read stops their work.
+     */
+    public function test_a_refused_text_says_why_in_the_pages_language()
+    {
+        $this->actingAsTranslator($this->account);
+        $save = fn () => $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => '<b>Heading</b>']);
+
+        $save()->assertJson(['success' => false, 'msg' => 'Käytä samoja tageja, linkkejä ja tyylejä kuin lähdetekstissä.']);
+
+        app()->setLocale('es');
+        $save()->assertJson(['success' => false, 'msg' => 'Use the same tags, links and styles as the source text.']);
+    }
+
+    /**
      * What: a username with a space, a password that is too short and a
      * username already in use each come back with the tool's own error text.
      * Where: TranslatorController::validated() and ::messages().
@@ -168,7 +186,7 @@ class AccessTest extends TestCase
 
         $this->post('/translations/edit/teacher', ['name' => 'de|title', 'value' => 'Titel'])->assertForbidden();
         $this->post('/translations/edit/mixed', ['name' => 'en|other', 'value' => 'x'])->assertForbidden();
-        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => '<b>Heading</b>'])->assertJson(['success' => false, 'msg' => 'Use the same tags, links and styles as the source text.']);
+        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => '<b>Heading</b>'])->assertJson(['success' => false]);
         $this->post('/translations/add/mixed', ['keys' => 'task_two'])->assertForbidden();
         $this->post('/translations/import')->assertForbidden();
         $this->put('/translations/translators/' . $this->account->id, ['name' => 'X', 'username' => 'translator', 'locales' => ['de'], 'content_groups' => ['student']])->assertForbidden();

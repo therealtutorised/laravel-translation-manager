@@ -74,7 +74,7 @@ class Signatures
         if (@file_put_contents($temp, json_encode($this->all())) === false || !@rename($temp, $this->file())) {
             @unlink($temp);
 
-            throw new LangFileException('The tool\'s storage folder is not writable.');
+            throw new LangFileException('The tool\'s storage folder is not writable.', 'errors.storage');
         }
     }
 

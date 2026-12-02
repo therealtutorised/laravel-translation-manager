@@ -41,7 +41,7 @@ class Finder
             'ai' => ['nullable', 'boolean'],
             'by' => ['nullable', 'string', 'regex:' . Actor::KEY_PATTERN],
             'in' => ['nullable', Rule::in([...array_map('strval', array_keys($this->contentGroups->labels())), self::NO_GROUP])],
-        ]);
+        ], ['q.max' => trans('translation-tool::panel.filters.long')] + self::messages());
 
         return [
             'q' => trim((string) ($data['q'] ?? '')),
@@ -51,6 +51,16 @@ class Finder
             'by' => $data['by'] ?? null,
             'in' => $data['in'] ?? null,
         ];
+    }
+
+    /**
+     * One text for every filter value the pages' own forms can't send.
+     *
+     * @return array<string, string>
+     */
+    public static function messages(): array
+    {
+        return array_fill_keys(['string', 'in', 'boolean', 'regex', 'integer', 'min', 'max'], trans('translation-tool::panel.filters.invalid'));
     }
 
     /**

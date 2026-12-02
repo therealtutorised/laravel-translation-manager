@@ -3,7 +3,7 @@
 	@if($withQuery)
 		<div class="form-group">
 			<label class="sr-only" for="tm-q">{{ trans('translation-tool::panel.filters.search') }}</label>
-			<input type="search" class="form-control" id="tm-q" name="q" value="{{ $filters['q'] }}" placeholder="{{ trans('translation-tool::panel.filters.search') }}">
+			<input type="search" class="form-control" id="tm-q" name="q" value="{{ $filters['q'] }}" maxlength="200" placeholder="{{ trans('translation-tool::panel.filters.search') }}">
 		</div>
 	@endif
 	@if($groupOptions)

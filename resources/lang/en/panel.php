@@ -41,6 +41,8 @@ return [
 		'clear' => 'Clear',
 		'ai' => 'AI texts not confirmed',
 		'keys' => 'Filter rows by key',
+		'long' => 'The search can have at most :max characters.',
+		'invalid' => 'The search or a filter had a value that is not allowed. Choose the filters again.',
 	],
 	'grid' => [
 		'key' => 'Key',
@@ -52,6 +54,8 @@ return [
 		'open' => 'Open this text with its history',
 		'failed' => 'The text was not saved. Try again.',
 		'forbidden' => 'You may not edit this text.',
+		'signedOut' => 'Your session has ended, so this was not saved. Reload the page and sign in again.',
+		'error' => 'Something went wrong. Try again. If it happens again, tell an admin.',
 	],
 	'conflict' => [
 		'file' => 'In the file:',
@@ -218,5 +222,29 @@ return [
 	],
 	'import' => [
 		'done' => 'All files checked: :count texts.',
+		'failed' => 'These files could not be read or written, so they were left as they are: :files. The server log has the reason.',
+	],
+	'checks' => [
+		'markup' => 'Use the same tags, links and styles as the source text.',
+		'placeholders' => 'Use the same placeholders as the source text: :names.',
+		'noPlaceholders' => 'The source text has no placeholders (words that start with a colon), so this text can not have any.',
+		'template' => 'Keep as many {...} words as the source text has. Each language has its own names for them.',
+		'ranges' => 'Use the same plural ranges as the source text, for example {0}, {1} and [2,*].',
+		'tag' => 'The tag :tag is not allowed.',
+		'events' => 'Event attributes, such as onclick, are not allowed.',
+		'link' => 'Links may point only to https:, mailto: or a page of this site.',
+		'attribute' => 'The attribute :attribute is not allowed here.',
+	],
+	'errors' => [
+		'empty' => 'A text can not be empty.',
+		'key' => 'This is not a valid key. A key can not start or end with a dot, or have two dots in a row.',
+		'keyClash' => 'The key :key can not be added: part of its name is already in use in this file, as a text or as a group of keys.',
+		'noConflict' => 'This text has no conflict any more. Reload the page.',
+		'unknownFile' => 'This language or file does not exist.',
+		'excluded' => 'This file can not be edited in the tool.',
+		'notWritable' => 'The server could not write the lang file, so nothing was saved. An admin needs to check the file permissions on the server.',
+		'storage' => 'The server could not write to the tool\'s storage folder, so the save did not finish. An admin needs to check the folder permissions on the server.',
+		'fileBroken' => 'The lang file has an error in its code, so nothing was saved. A developer needs to fix the file.',
+		'unsafe' => 'Nothing was saved, because the file would not have been right after the change. A developer needs to look at the file.',
 	],
 ];

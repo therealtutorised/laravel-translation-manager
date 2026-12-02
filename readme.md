@@ -309,6 +309,10 @@ Changelog
 
 4.2.1
 * The translators page has its own error texts for a refused account (username characters, username in use, password length), so they no longer depend on the application's `validation` lang file. The username label names the allowed characters
+* A refused save says why in the page's language (en, fi, sv; English elsewhere): the translator checks, empty texts, bad keys and server problems, which now say who has to act. `LangFileException::text()` gives that text; `getMessage()` stays English for the log
+* A save, AI run or conflict choice made after the session ended says so and asks to sign in again, in place of "CSRF token mismatch."; other failed requests show the tool's own text, not the server's
+* "Check all files" names the files it could not read or write, on the page, in the JSON answer (`failed`) and in the `translation-tool:import` command. `Importer::failed()` lists them
+* The search, the filters and the sign-in form have their own texts for a refused value; the search fields stop at 200 characters
 
 4.2.0
 * The grid marks what a search matched, in keys and texts, and what the key filter of a file matched. The key filter ignores accents, like the search

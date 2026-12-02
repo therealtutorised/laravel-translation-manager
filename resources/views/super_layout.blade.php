@@ -32,7 +32,7 @@
 			</div>
 			<div class="collapse navbar-collapse" id="tm-nav">
 				<form class="navbar-form navbar-left" method="GET" action="{{ route('translation-manager.search') }}" role="search">
-					<input type="search" name="q" class="form-control tm-search" value="{{ $filters['q'] ?? '' }}" placeholder="{{ trans('translation-tool::panel.nav.search') }}" aria-label="{{ trans('translation-tool::panel.nav.search') }}">
+					<input type="search" name="q" class="form-control tm-search" value="{{ $filters['q'] ?? '' }}" maxlength="200" placeholder="{{ trans('translation-tool::panel.nav.search') }}" aria-label="{{ trans('translation-tool::panel.nav.search') }}">
 				</form>
 				<ul class="nav navbar-nav">
 					<li><a href="{{ route('translation-manager.changes') }}">{{ trans('translation-tool::panel.nav.changes') }}</a></li>
@@ -107,6 +107,8 @@
 				'edit' => trans('translation-tool::panel.grid.edit'),
 				'failed' => trans('translation-tool::panel.grid.failed'),
 				'forbidden' => trans('translation-tool::panel.grid.forbidden'),
+				'signedOut' => trans('translation-tool::panel.grid.signedOut'),
+				'error' => trans('translation-tool::panel.grid.error'),
 				'aiWorking' => trans('translation-tool::panel.ai.working'),
 				'aiDone' => trans('translation-tool::panel.ai.done'),
 				'aiProblems' => trans('translation-tool::panel.ai.problems'),

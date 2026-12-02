@@ -58,7 +58,7 @@ class Saver
 
         return $this->lock->run(function () use ($locale, $group, $texts, $actor, $ai) {
             if (!$this->files->localeExists($locale) || !$this->files->groupExists($group)) {
-                throw new LangFileException('Unknown language or file.');
+                throw new LangFileException('Unknown language or file.', 'errors.unknownFile');
             }
 
             $this->signatures->refresh();
@@ -84,7 +84,7 @@ class Saver
                 $text = KeyCode::strip((string) $text);
 
                 if ($text === '') {
-                    throw new LangFileException('A text can not be empty.');
+                    throw new LangFileException('A text can not be empty.', 'errors.empty');
                 }
 
                 $inFile = $fileTexts[$key] ?? null;
@@ -99,7 +99,7 @@ class Saver
                 $stamp = ['value' => $text, 'ai' => $ai, 'changed_by' => $actor->id, 'changed_by_type' => $actor->type, 'changed_by_name' => $actor->name, 'changed_at' => now()];
 
                 if ($inFile === null && in_array('', explode('.', $key), true)) {
-                    throw new LangFileException('Not a valid key.');
+                    throw new LangFileException('Not a valid key.', 'errors.key');
                 }
 
                 // The file's own text is taken as it is; anything new is checked.
@@ -192,14 +192,14 @@ class Saver
 
         return $this->lock->run(function () use ($locale, $group, $key, $keepFile, $text, $actor) {
             if (!$this->files->localeExists($locale) || !$this->files->groupExists($group)) {
-                throw new LangFileException('Unknown language or file.');
+                throw new LangFileException('Unknown language or file.', 'errors.unknownFile');
             }
 
             $this->signatures->refresh();
 
             $row = Translation::where('locale', $locale)->where('group', $group)->where('key', $key)->first();
             if ($row === null || $row->status !== Translation::STATUS_CONFLICT) {
-                throw new LangFileException('This text has no conflict.');
+                throw new LangFileException('This text has no conflict.', 'errors.noConflict');
             }
 
             $inFile = $this->files->read($locale, $group)[$key] ?? null;
@@ -207,7 +207,7 @@ class Saver
             $text = $keepFile ? $inFile : (string) ($text ?? $row->value);
 
             if ($text === '') {
-                throw new LangFileException('A text can not be empty.');
+                throw new LangFileException('A text can not be empty.', 'errors.empty');
             }
 
             if ($text !== null && $text !== $inFile) {
@@ -304,7 +304,7 @@ class Saver
         $actor ??= Actor::current();
 
         if (!$this->files->groupExists($group)) {
-            throw new LangFileException('Unknown file.');
+            throw new LangFileException('Unknown file.', 'errors.unknownFile');
         }
 
         $this->lock->run(function () use ($group, $keys, $locales, $actor) {

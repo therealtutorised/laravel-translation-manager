@@ -56,6 +56,19 @@ class PagesTest extends TestCase
     }
 
     /**
+     * What: a search longer than the server takes comes back with the tool's
+     * own error text.
+     * Where: Finder::filters().
+     * Why: the application's validation lang file may lack the rule, and
+     * then the page shows a bare key such as "validation.max.string".
+     */
+    public function test_a_search_that_is_too_long_gets_the_tools_own_error_text()
+    {
+        $this->actingAs($this->user('admin'))->get('/translations/search?q=' . str_repeat('a', 201))
+            ->assertSessionHasErrors(['q' => 'Haussa voi olla enintään 200 merkkiä.']);
+    }
+
+    /**
      * What: a translator's change log leaves out keys outside their groups,
      * and only admins open the "waiting for a commit" list.
      * Where: PageController::changes() and ::waiting().

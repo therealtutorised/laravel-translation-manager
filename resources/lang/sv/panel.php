@@ -41,6 +41,8 @@ return [
 		'clear' => 'Rensa',
 		'ai' => 'AI-texter som inte är bekräftade',
 		'keys' => 'Filtrera rader med nyckel',
+		'long' => 'Sökningen får ha högst :max tecken.',
+		'invalid' => 'Sökningen eller ett filter hade ett värde som inte är tillåtet. Välj filtren på nytt.',
 	],
 	'grid' => [
 		'key' => 'Nyckel',
@@ -52,6 +54,8 @@ return [
 		'open' => 'Öppna texten med dess historik',
 		'failed' => 'Texten sparades inte. Försök igen.',
 		'forbidden' => 'Du får inte redigera den här texten.',
+		'signedOut' => 'Din session har avslutats, så det här sparades inte. Ladda om sidan och logga in igen.',
+		'error' => 'Något gick fel. Försök igen. Om det händer igen, säg till en administratör.',
 	],
 	'conflict' => [
 		'file' => 'I filen:',
@@ -218,5 +222,29 @@ return [
 	],
 	'import' => [
 		'done' => 'Alla filer kontrollerade: :count texter.',
+		'failed' => 'De här filerna kunde inte läsas eller skrivas, så de lämnades som de är: :files. Orsaken finns i serverns logg.',
+	],
+	'checks' => [
+		'markup' => 'Använd samma taggar, länkar och stilar som i källtexten.',
+		'placeholders' => 'Använd samma platshållare som i källtexten: :names.',
+		'noPlaceholders' => 'Källtexten har inga platshållare (ord som börjar med kolon), så den här texten kan inte heller ha några.',
+		'template' => 'Behåll lika många {...}-ord som källtexten har. Varje språk har sina egna namn för dem.',
+		'ranges' => 'Använd samma pluralintervall som i källtexten, till exempel {0}, {1} och [2,*].',
+		'tag' => 'Taggen :tag är inte tillåten.',
+		'events' => 'Händelseattribut, till exempel onclick, är inte tillåtna.',
+		'link' => 'Länkar får bara peka på https:, mailto: eller en sida på den här webbplatsen.',
+		'attribute' => 'Attributet :attribute är inte tillåtet här.',
+	],
+	'errors' => [
+		'empty' => 'En text kan inte vara tom.',
+		'key' => 'Nyckeln är inte giltig. En nyckel kan inte börja eller sluta med en punkt, eller ha två punkter i rad.',
+		'keyClash' => 'Nyckeln :key kan inte läggas till: en del av namnet används redan i den här filen, som text eller som en grupp av nycklar.',
+		'noConflict' => 'Den här texten har inte längre någon konflikt. Ladda om sidan.',
+		'unknownFile' => 'Språket eller filen finns inte.',
+		'excluded' => 'Den här filen kan inte redigeras i verktyget.',
+		'notWritable' => 'Servern kunde inte skriva språkfilen, så ingenting sparades. En administratör behöver kontrollera filens rättigheter på servern.',
+		'storage' => 'Servern kunde inte skriva i verktygets lagringsmapp, så sparandet blev inte klart. En administratör behöver kontrollera mappens rättigheter på servern.',
+		'fileBroken' => 'Språkfilen har ett fel i koden, så ingenting sparades. En utvecklare behöver rätta filen.',
+		'unsafe' => 'Ingenting sparades, eftersom filen inte hade varit i ordning efter ändringen. En utvecklare behöver titta på filen.',
 	],
 ];

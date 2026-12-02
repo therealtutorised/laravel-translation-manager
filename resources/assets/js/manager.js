@@ -89,12 +89,18 @@ jQuery(function ($) {
 		mark('tm-hit', MARKED, TM.mark);
 	}
 
-	function failure(xhr) {
+	// The tool's own texts: the server's are in English or name a validation key.
+	function failure(xhr, text) {
+		// The session ended while the page was open: sign-in is gone, or its token no longer fits.
+		if (xhr && (xhr.status === 401 || xhr.status === 419)) {
+			return TM.texts.signedOut;
+		}
+
 		if (xhr && xhr.status === 403) {
 			return TM.texts.forbidden;
 		}
 
-		return (xhr && xhr.responseJSON && xhr.responseJSON.message) || TM.texts.failed;
+		return text || TM.texts.failed;
 	}
 
 	// A conflict is settled through its own URL; typing a new text there keeps that text.
@@ -202,7 +208,7 @@ jQuery(function ($) {
 				$button.closest('.tm-conflict-actions').find('button').prop('disabled', false);
 			})
 			.fail(function (xhr) {
-				window.alert(failure(xhr));
+				window.alert(failure(xhr, TM.texts.error));
 				$button.closest('.tm-conflict-actions').find('button').prop('disabled', false);
 			});
 	});
@@ -278,7 +284,7 @@ jQuery(function ($) {
 					finish(null);
 				})
 				.fail(function (xhr) {
-					finish(failure(xhr));
+					finish(failure(xhr, TM.texts.error));
 				});
 		}
 
@@ -322,7 +328,7 @@ jQuery(function ($) {
 			})
 			.fail(function (xhr) {
 				aiDisable(false);
-				window.alert(failure(xhr));
+				window.alert(failure(xhr, TM.texts.error));
 			});
 	});
 

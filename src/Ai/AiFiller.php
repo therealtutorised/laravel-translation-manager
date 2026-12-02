@@ -175,7 +175,7 @@ class AiFiller
                 try {
                     $this->checker->check($text, $item['source'], false, true);
                 } catch (TextRejected $e) {
-                    $refused[] = ['name' => $locale . '|' . $key, 'msg' => $e->getMessage()];
+                    $refused[] = ['name' => $locale . '|' . $key, 'msg' => $e->text()];
                     continue;
                 }
 
@@ -190,7 +190,7 @@ class AiFiller
                 $filled += count($this->saver->saveMany($locale, $file, $texts, $actor, ai: true));
             } catch (LangFileException $e) {
                 foreach (array_keys($texts) as $key) {
-                    $refused[] = ['name' => $locale . '|' . $key, 'msg' => $e->getMessage()];
+                    $refused[] = ['name' => $locale . '|' . $key, 'msg' => $e->text()];
                 }
             }
         }

@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager\Console;
 
+use HighSolutions\TranslationManager\Importer;
 use HighSolutions\TranslationManager\Manager;
 use Illuminate\Console\Command;
 
@@ -40,6 +41,11 @@ class ImportCommand extends Command
     {
         $counter = $this->manager->importTranslations();
         $this->info('Done importing, processed '.$counter. ' items!');
+
+        $failed = app(Importer::class)->failed();
+        if ($failed !== []) {
+            $this->warn('Left as they were, because reading or writing failed (see the log): ' . implode(', ', $failed));
+        }
 
     }
 

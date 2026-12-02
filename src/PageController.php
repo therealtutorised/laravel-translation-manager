@@ -94,7 +94,7 @@ class PageController extends BaseController
             'by' => ['nullable', 'string', 'regex:' . Actor::KEY_PATTERN],
             'file' => ['nullable', 'string', 'max:100'],
             'before' => ['nullable', 'integer', 'min:1'],
-        ]);
+        ], Finder::messages());
 
         $menu = $this->service->menu();
         $files = Service::menuFiles($menu);

@@ -61,7 +61,7 @@ class Controller extends BaseController
         try {
             $this->service->add($group, (string) $request->input('keys'));
         } catch (LangFileException $e) {
-            return redirect()->back()->withErrors($e->getMessage());
+            return redirect()->back()->withErrors($e->text());
         }
 
         return redirect()->back();
@@ -74,7 +74,7 @@ class Controller extends BaseController
         if(in_array($group, $this->service->getConfig('exclude_groups')))
             return [
                 'success' => false,
-                'msg' => 'File is excluded',
+                'msg' => trans('translation-tool::panel.errors.excluded'),
             ];
 
         try {
@@ -82,7 +82,7 @@ class Controller extends BaseController
         } catch (LangFileException $e) {
             return [
                 'success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => $e->text(),
             ];
         }
 
@@ -118,7 +118,7 @@ class Controller extends BaseController
         } catch (LangFileException $e) {
             return [
                 'success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => $e->text(),
             ];
         }
 
@@ -131,14 +131,19 @@ class Controller extends BaseController
     public function postImport(Request $request)
     {
         $count = $this->service->import();
+        $failed = app(Importer::class)->failed();
 
         if ($request->expectsJson()) {
             return [
                 'success' => true,
+                'failed' => $failed,
             ];
         }
 
-        return redirect()->back()->with('translation-manager.status', trans('translation-tool::panel.import.done', ['count' => $count]));
+        $back = redirect()->back()->with('translation-manager.status', trans('translation-tool::panel.import.done', ['count' => $count]));
+
+        // A file left out must not pass for a clean check.
+        return $failed === [] ? $back : $back->withErrors(trans('translation-tool::panel.import.failed', ['files' => implode(', ', $failed)]));
     }
 
 }

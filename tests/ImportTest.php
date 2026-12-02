@@ -107,4 +107,22 @@ class ImportTest extends TestCase
         $this->assertStringContainsString("'Moikka'", $this->lang('fi', 'app'));
     }
 
+    /**
+     * What: "Check all files" leaves out a lang file with a syntax error,
+     * still reads the other files, and tells the admin which file it left out.
+     * Where: Importer::importFiles() and ::failed(), Controller::postImport().
+     * Why: a skipped file showed only in the server log, so a check that
+     * missed a file looked clean.
+     */
+    public function test_a_check_of_all_files_names_a_file_it_could_not_read()
+    {
+        $this->putLang('fi', 'app', "<?php return ['hello' => 'Hei'];");
+        $this->putLang('fi', 'broken', "<?php return ['hello' => ;");
+
+        $this->actingAs($this->user('admin'))->post('/translations/import')->assertRedirect();
+
+        $this->assertSame('Hei', $this->row('hello')->value);
+        $this->assertSame([trans('translation-tool::panel.import.failed', ['files' => 'fi/broken'])], session('errors')->all());
+    }
+
 }

@@ -98,7 +98,7 @@ class LangFiles
 
         foreach ($segments as $segment) {
             if (!$this->validName($segment)) {
-                throw new LangFileException('Not a valid language or file name.');
+                throw new LangFileException('Not a valid language or file name.', 'errors.unknownFile');
             }
         }
 
@@ -212,13 +212,13 @@ class LangFiles
         );
 
         if (!is_dir(dirname($path)) && !@mkdir(dirname($path), 0775, true)) {
-            throw new LangFileException('The language folder could not be created.');
+            throw new LangFileException('The language folder could not be created.', 'errors.notWritable');
         }
 
         $temp = dirname($path) . '/.' . basename($path) . '.' . bin2hex(random_bytes(4)) . '.tmp';
         try {
             if (@file_put_contents($temp, $code) === false) {
-                throw new LangFileException('The lang file is not writable.');
+                throw new LangFileException('The lang file is not writable.', 'errors.notWritable');
             }
 
             $expected = array_replace($this->load($path), array_map('strval', $changes));
@@ -227,19 +227,19 @@ class LangFiles
             ksort($written);
 
             if ($expected !== $written) {
-                throw new LangFileException('The change would have altered other texts in the file.');
+                throw new LangFileException('The change would have altered other texts in the file.', 'errors.unsafe');
             }
 
             @chmod($temp, $exists ? fileperms($path) & 0777 : 0664);
 
             // Rename over the old file, so a reader never sees half a file.
             if (!@rename($temp, $path)) {
-                throw new LangFileException('The lang file is not writable.');
+                throw new LangFileException('The lang file is not writable.', 'errors.notWritable');
             }
         } catch (\Throwable $e) {
             @unlink($temp);
 
-            throw $e instanceof LangFileException ? $e : new LangFileException('The new file does not load: ' . $e->getMessage());
+            throw $e instanceof LangFileException ? $e : new LangFileException('The new file does not load: ' . $e->getMessage(), 'errors.unsafe');
         }
 
         if (function_exists('opcache_invalidate')) {

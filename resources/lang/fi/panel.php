@@ -41,6 +41,8 @@ return [
 		'clear' => 'Tyhjennä',
 		'ai' => 'Vahvistamattomat AI-tekstit',
 		'keys' => 'Suodata rivejä avaimella',
+		'long' => 'Haussa voi olla enintään :max merkkiä.',
+		'invalid' => 'Haussa tai suodattimessa oli arvo, joka ei kelpaa. Valitse suodattimet uudelleen.',
 	],
 	'grid' => [
 		'key' => 'Avain',
@@ -52,6 +54,8 @@ return [
 		'open' => 'Avaa teksti ja sen historia',
 		'failed' => 'Tekstiä ei tallennettu. Yritä uudelleen.',
 		'forbidden' => 'Et voi muokata tätä tekstiä.',
+		'signedOut' => 'Istuntosi on päättynyt, joten tätä ei tallennettu. Lataa sivu uudelleen ja kirjaudu sisään.',
+		'error' => 'Jokin meni vikaan. Yritä uudelleen. Jos sama toistuu, kerro ylläpitäjälle.',
 	],
 	'conflict' => [
 		'file' => 'Tiedostossa:',
@@ -218,5 +222,29 @@ return [
 	],
 	'import' => [
 		'done' => 'Kaikki tiedostot tarkistettu: :count tekstiä.',
+		'failed' => 'Näitä tiedostoja ei voitu lukea tai kirjoittaa, joten ne jäivät ennalleen: :files. Syy löytyy palvelimen lokista.',
+	],
+	'checks' => [
+		'markup' => 'Käytä samoja tageja, linkkejä ja tyylejä kuin lähdetekstissä.',
+		'placeholders' => 'Käytä samoja paikkamerkkejä kuin lähdetekstissä: :names.',
+		'noPlaceholders' => 'Lähdetekstissä ei ole paikkamerkkejä (kaksoispisteellä alkavia sanoja), joten niitä ei voi olla tässäkään tekstissä.',
+		'template' => 'Pidä tekstissä yhtä monta {...}-sanaa kuin lähdetekstissä. Jokaisella kielellä on niille omat nimensä.',
+		'ranges' => 'Käytä samoja monikkovälejä kuin lähdetekstissä, esimerkiksi {0}, {1} ja [2,*].',
+		'tag' => 'Tagi :tag ei ole sallittu.',
+		'events' => 'Tapahtuma-attribuutit, kuten onclick, eivät ole sallittuja.',
+		'link' => 'Linkki voi osoittaa vain https:- tai mailto:-osoitteeseen tai tämän sivuston sivulle.',
+		'attribute' => 'Attribuutti :attribute ei ole sallittu tässä.',
+	],
+	'errors' => [
+		'empty' => 'Teksti ei voi olla tyhjä.',
+		'key' => 'Avain ei kelpaa. Avain ei voi alkaa tai päättyä pisteeseen, eikä siinä voi olla kahta pistettä peräkkäin.',
+		'keyClash' => 'Avainta :key ei voi lisätä: osa sen nimestä on tässä tiedostossa jo käytössä tekstinä tai avainryhmänä.',
+		'noConflict' => 'Tässä tekstissä ei ole enää ristiriitaa. Lataa sivu uudelleen.',
+		'unknownFile' => 'Tätä kieltä tai tiedostoa ei ole.',
+		'excluded' => 'Tätä tiedostoa ei voi muokata työkalussa.',
+		'notWritable' => 'Palvelin ei voinut kirjoittaa kielitiedostoa, joten mitään ei tallennettu. Ylläpitäjän pitää tarkistaa tiedoston oikeudet palvelimella.',
+		'storage' => 'Palvelin ei voinut kirjoittaa työkalun tallennuskansioon, joten tallennus jäi kesken. Ylläpitäjän pitää tarkistaa kansion oikeudet palvelimella.',
+		'fileBroken' => 'Kielitiedoston koodissa on virhe, joten mitään ei tallennettu. Kehittäjän pitää korjata tiedosto.',
+		'unsafe' => 'Mitään ei tallennettu, koska tiedosto ei olisi ollut muutoksen jälkeen kunnossa. Kehittäjän pitää tarkistaa tiedosto.',
 	],
 ];

@@ -39,7 +39,7 @@ class LoginController extends BaseController
         $data = $request->validate([
             'username' => ['required', 'string', 'max:100'],
             'password' => ['required', 'string', 'max:200'],
-        ]);
+        ], array_fill_keys(['required', 'string', 'max'], trans('translation-tool::panel.login.failed')));
 
         // Per account across addresses; folded like the database compares usernames, so "Ána" counts as "ana".
         $key = 'translation-manager-login:' . Str::lower(Str::ascii($data['username']));

@@ -48,7 +48,7 @@ class LangWriter
             $sourceArray = $sourceCode === null ? null
                 : $this->returnedArray((new ParserFactory)->createForHostVersion()->parse($sourceCode) ?? []);
         } catch (\PhpParser\Error $e) {
-            throw new LangFileException('The file could not be parsed: ' . $e->getMessage());
+            throw new LangFileException('The file could not be parsed: ' . $e->getMessage(), 'errors.fileBroken');
         }
 
         $traverser = new NodeTraverser(new CloningVisitor);
@@ -56,7 +56,7 @@ class LangWriter
 
         $array = $this->returnedArray($newStmts);
         if ($array === null) {
-            throw new LangFileException('The file does not return a plain array.');
+            throw new LangFileException('The file does not return a plain array.', 'errors.fileBroken');
         }
 
         foreach ($changes as $key => $text) {
@@ -176,7 +176,7 @@ class LangWriter
             }
 
             if ($existing !== null) {
-                throw new LangFileException("The key [{$key}] clashes with an existing key that isn't a text.");
+                throw new LangFileException("The key [{$key}] clashes with an existing key that isn't a text.", 'errors.keyClash', ['key' => $key]);
             }
 
             $value = $last ? $this->stringNode($text) : new Array_([], ['kind' => $array->getAttribute('kind', Array_::KIND_SHORT)]);

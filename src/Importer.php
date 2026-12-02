@@ -31,11 +31,24 @@ use Illuminate\Support\Facades\Schema;
 class Importer
 {
 
+    /** @var array<string, true>  Files the last check could not read or write, by "locale/file". */
+    protected array $failed = [];
+
     public function __construct(
         protected LangFiles $files,
         protected Signatures $signatures,
         protected WriteLock $lock,
     ) {
+    }
+
+    /**
+     * The files the last check left as they were, because reading or writing one failed.
+     *
+     * @return list<string>  "locale/file" names.
+     */
+    public function failed(): array
+    {
+        return array_keys($this->failed);
     }
 
     /**
@@ -106,6 +119,7 @@ class Importer
     protected function importFiles(array $names, array $current, bool $deploy = true): int
     {
         $count = 0;
+        $this->failed = [];
 
         foreach ($names as $name) {
             [$locale, $group] = explode('/', $name, 2);
@@ -119,6 +133,7 @@ class Importer
             } catch (\Throwable $e) {
                 // One broken file (a syntax error, say) must not block the others.
                 report($e);
+                $this->failed[$name] = true;
             }
 
             // A failure leaves the file as it was; its signature is saved all
@@ -220,6 +235,7 @@ class Importer
             } catch (LangFileException $e) {
                 // The rows keep their texts; the file stays as the deploy left it.
                 report($e);
+                $this->failed[$locale . '/' . $group] = true;
             }
         }
 

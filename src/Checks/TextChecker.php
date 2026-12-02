@@ -33,19 +33,23 @@ class TextChecker
         }
 
         if ($this->signature($elements) !== $this->signature($this->elements($source))) {
-            throw new TextRejected('Use the same tags, links and styles as the source text.');
+            throw new TextRejected('Use the same tags, links and styles as the source text.', 'checks.markup');
         }
 
         if ($this->placeholders($text) !== $this->placeholders($source)) {
-            throw new TextRejected('Use the same placeholders as the source text: ' . (implode(', ', $this->placeholders($source)) ?: 'none') . '.');
+            $names = implode(', ', $this->placeholders($source));
+
+            throw $names === ''
+                ? new TextRejected('The source text has no placeholders, so this text can not have any.', 'checks.noPlaceholders')
+                : new TextRejected("Use the same placeholders as the source text: {$names}.", 'checks.placeholders', ['names' => $names]);
         }
 
         if ($this->templateVariables($text) !== $this->templateVariables($source)) {
-            throw new TextRejected('Keep the {...} template words of the source text; each language has its own names for them.');
+            throw new TextRejected('Keep the {...} template words of the source text; each language has its own names for them.', 'checks.template');
         }
 
         if ($this->ranges($source) !== [] && $this->ranges($text) !== $this->ranges($source)) {
-            throw new TextRejected('Use the same plural ranges as the source text, for example {0}, {1} and [2,*].');
+            throw new TextRejected('Use the same plural ranges as the source text, for example {0}, {1} and [2,*].', 'checks.ranges');
         }
     }
 
@@ -60,14 +64,14 @@ class TextChecker
         preg_match_all('/<(?:\/?([a-zA-Z][^\s\/>]*)|[!?])/', $text, $raw);
         foreach ($raw[1] as $i => $name) {
             if ($name === '' || !in_array(strtolower($name), self::TAGS, true)) {
-                throw new TextRejected('The tag ' . $raw[0][$i] . '> is not allowed.');
+                throw new TextRejected('The tag ' . $raw[0][$i] . '> is not allowed.', 'checks.tag', ['tag' => $raw[0][$i] . '>']);
             }
         }
 
         preg_match_all('/<[a-zA-Z][^>]*/', $text, $tags);
         foreach ($tags[0] as $tag) {
             if (preg_match('/[\s\/"\']on[a-z]+\s*=/i', $tag)) {
-                throw new TextRejected('Event attributes are not allowed.');
+                throw new TextRejected('Event attributes are not allowed.', 'checks.events');
             }
         }
 
@@ -81,7 +85,7 @@ class TextChecker
         $elements = $this->elements($text);
         foreach ($elements as [$tag, $attributes]) {
             if (!in_array($tag, self::TAGS, true)) {
-                throw new TextRejected("The tag <{$tag}> is not allowed.");
+                throw new TextRejected("The tag <{$tag}> is not allowed.", 'checks.tag', ['tag' => "<{$tag}>"]);
             }
 
             foreach ($attributes as $name => $value) {
@@ -94,9 +98,9 @@ class TextChecker
                 };
 
                 if (!$allowed) {
-                    throw new TextRejected($name === 'href'
-                        ? 'Links may point only to https:, mailto: or a page of this site.'
-                        : "The attribute {$name} is not allowed here.");
+                    throw $name === 'href'
+                        ? new TextRejected('Links may point only to https:, mailto: or a page of this site.', 'checks.link')
+                        : new TextRejected("The attribute {$name} is not allowed here.", 'checks.attribute', ['attribute' => $name]);
                 }
             }
         }
