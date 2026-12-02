@@ -13,6 +13,13 @@ return [
 		'back' => 'Takaisin sivustolle',
 		'logout' => 'Kirjaudu ulos',
 	],
+	'languages' => [
+		'title' => 'Kielet',
+		'help' => 'Valitse kielet, jotka sivuilla näytetään. Valinta näkyy vain sinulle, tässä selaimessa.',
+		'apply' => 'Näytä valitut',
+		'all' => 'Näytä kaikki',
+		'conflicts' => 'Ristiriidat näytetään kaikilla kielilläsi, myös piilottamillasi.',
+	],
 	'menu' => [
 		'title' => 'Tiedostot',
 		'other' => 'Muut tiedostot',

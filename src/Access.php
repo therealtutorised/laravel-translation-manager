@@ -107,8 +107,8 @@ class Access
     }
 
     /**
-     * The languages shown: all for admins; for translators the source, their
-     * reference language and their own.
+     * The languages the person may see: all for admins; for translators the
+     * source, their reference language and their own.
      *
      * @param  string[]  $all
      * @return string[]

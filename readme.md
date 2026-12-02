@@ -307,6 +307,12 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
+4.3.0
+* Everyone chooses which languages the pages show, in the "Languages" menu of the top bar: admins among all languages, translators among the languages of their grant. The file grid, the search, the list of a page's texts and the single-text view show only those columns, and the change log only their changes; the filters on texts (search by text, status, edited by, AI, missing) and the AI buttons follow them. Any language can be hidden, the source language too
+* A hidden language hides no key: a key is listed when any language the person may see has it. The start page's conflict count and a list filtered to conflicts still cover every language. The AI button still fills from the source text, and saves are still checked against it
+* The choice is kept in a cookie (`translation_tool_languages`) for a year, per person, so it holds for one browser. It can only hide languages, never show one the person has no right to
+* New route `POST /languages`. `Finder::find()` and `count()` take the list of every language the person may see as a second argument
+
 4.2.2
 * The translators page keeps its columns under their headers when a browser extension, such as a password manager, adds its own elements to the table. The username and password fields ask LastPass, 1Password and Bitwarden not to fill them
 * The name and username labels on the translators page say what each is for

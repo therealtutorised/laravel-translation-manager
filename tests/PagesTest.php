@@ -4,6 +4,7 @@ namespace HighSolutions\TranslationManager\Tests;
 
 use HighSolutions\TranslationManager\Importer;
 use HighSolutions\TranslationManager\Models\Account;
+use HighSolutions\TranslationManager\ShownLocales;
 use Illuminate\Support\Facades\Auth;
 
 class PagesTest extends TestCase
@@ -111,6 +112,96 @@ class PagesTest extends TestCase
         Auth::guard('web')->logout();
         $this->get('/translations/login')->assertOk();
         $this->get('/translations/assets/js/../../../composer.json')->assertNotFound();
+    }
+
+    /**
+     * What: an admin's choice of languages narrows the grid's columns, the
+     * "missing" filter and the change log; another admin in the same
+     * browser keeps every language; the start page still counts a conflict
+     * in a hidden language and its link lists it; and with the source
+     * language hidden every key is still listed, with its AI fill button.
+     * Where: PageController::languages() and ::changes(), ShownLocales,
+     * Service::locales() and ::gridLocales(), Finder, Controller::getIndex().
+     * Why: the choice decides what every page with texts shows. A key or
+     * a conflict that went missing with a hidden language would never get
+     * translated or settled.
+     */
+    public function test_a_language_choice_hides_columns_but_no_key_and_no_conflict()
+    {
+        // Swedish has one key only, so every other key lacks a Swedish text.
+        $this->putLang('sv', 'mixed', "<?php\n\nreturn ['save' => 'Save sv'];\n");
+        app(Importer::class)->importAll();
+
+        $this->actingAs($this->user('admin'));
+        $this->get('/translations/view/teacher?missing=1')->assertOk()->assertSee('Title en');
+
+        // A conflict in Swedish: a text saved here, then another one in the file.
+        $this->post('/translations/edit/mixed', ['name' => 'sv|save', 'value' => 'Spara'])->assertJson(['success' => true]);
+        $this->putLang('sv', 'mixed', "<?php\n\nreturn ['save' => 'Lagra'];\n");
+        app(Importer::class)->importAll();
+        $this->get('/translations/changes')->assertOk()->assertSee('Spara');
+
+        // A code the tool doesn't know is left out.
+        $this->choose(['fi', 'en', 'xx']);
+
+        $this->get('/translations/view/mixed')->assertOk()
+            ->assertSee('data-locale="fi"', false)->assertSee('data-locale="en"', false)->assertDontSee('data-locale="sv"', false);
+        $this->get('/translations/view/teacher?missing=1')->assertOk()->assertDontSee('Title en');
+        // The change log follows the choice too: the Swedish edit is left out.
+        $this->get('/translations/changes')->assertOk()->assertDontSee('Spara');
+        $this->get('/translations')->assertOk()->assertSee('1 avaimessa on ristiriita.');
+        // Its link lists the conflict, in the hidden language too.
+        $this->get('/translations/search?status=conflict')->assertOk()->assertSee('data-locale="sv"', false)->assertSee('Lagra');
+
+        // Swedish alone: the source column goes, and the key Swedish lacks is still there to translate, with its AI button.
+        $this->choose(['sv']);
+        config(['translation-tool.ai.key' => 'a-test-key']);
+        $this->get('/translations/view/teacher')->assertOk()
+            ->assertSee('data-locale="sv"', false)->assertDontSee('data-locale="fi"', false)->assertSee('data-key="teacher.title"', false)->assertSee('tm-ai-fill', false);
+
+        $this->actingAs($this->user('admin', 2))->get('/translations/view/mixed')->assertOk()->assertSee('data-locale="fi"', false);
+    }
+
+    /**
+     * What: a translator's choice hides languages of their grant, the
+     * source language too; it can't show a language outside the grant, and
+     * an admin's choice in the same browser doesn't apply to the translator.
+     * Where: the `languages` route, ShownLocales and Service::locales().
+     * Why: the choice comes from the browser. It may only narrow what the
+     * grant gives, and a translator must not inherit another person's.
+     */
+    public function test_a_translators_language_choice_stays_inside_the_grant()
+    {
+        $this->putLang('sv', 'teacher', "<?php\n\nreturn ['title' => 'Title sv'];\n");
+        app(Importer::class)->importAll();
+
+        // The session holds an application admin too, with a choice of Swedish alone.
+        $this->actingAs($this->user('admin'));
+        $this->choose(['sv']);
+        $this->get('/translations/view/teacher')->assertOk()->assertSee('data-locale="sv"', false)->assertDontSee('data-locale="en"', false);
+
+        $this->actingAsTranslator($this->account)->actingAs($this->user('admin'));
+        $this->get('/translations/view/teacher')->assertOk()
+            ->assertSee('data-locale="fi"', false)->assertSee('data-locale="en"', false)->assertDontSee('data-locale="sv"', false);
+
+        // The grant has English; Swedish is asked for and not given.
+        $this->choose(['en', 'sv']);
+        $this->get('/translations/view/teacher')->assertOk()
+            ->assertSee('data-locale="en"', false)->assertDontSee('data-locale="fi"', false)->assertDontSee('data-locale="sv"', false);
+
+        // A cookie written by hand gets no further.
+        $this->withCookie(ShownLocales::COOKIE, json_encode(['translator:' . $this->account->id => ['en', 'sv']]));
+        $this->get('/translations/view/teacher')->assertOk()->assertSee('data-locale="en"', false)->assertDontSee('data-locale="sv"', false);
+    }
+
+    /**
+     * Save a choice of shown languages as the signed-in person, and keep
+     * the cookie for the next requests, as a browser would.
+     */
+    protected function choose(array $locales): void
+    {
+        $cookie = $this->post('/translations/languages', ['locales' => $locales])->assertRedirect()->getCookie(ShownLocales::COOKIE);
+        $this->withCookie(ShownLocales::COOKIE, $cookie->getValue());
     }
 
 }

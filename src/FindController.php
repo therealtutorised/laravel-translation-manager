@@ -104,18 +104,19 @@ class FindController extends BaseController
         $cells = [];
         if ($found !== []) {
             $query = Translation::whereIn('group', array_unique(array_column($found, 0)))
-                ->whereIn('key', array_unique(array_column($found, 1)))->whereIn('locale', $locales);
+                ->whereIn('key', array_unique(array_column($found, 1)))->whereIn('locale', $this->service->allLocales());
 
             foreach ($query->get() as $cell) {
                 $cells[$cell->group][$cell->key][$cell->locale] = $cell;
             }
         }
 
+        // A key is listed when a language the person may see has it; only the shown languages get a column.
         $rows = [];
         $order = [];
         foreach ($found as [$group, $key]) {
             if (isset($cells[$group][$key]) && !isset($rows[$group][$key])) {
-                $rows[$group][$key] = $cells[$group][$key];
+                $rows[$group][$key] = array_intersect_key($cells[$group][$key], array_flip($locales));
                 $order[] = [$group, $key];
             }
         }

@@ -13,6 +13,13 @@ return [
 		'back' => 'Back to the site',
 		'logout' => 'Log out',
 	],
+	'languages' => [
+		'title' => 'Languages',
+		'help' => 'Choose the languages the pages show. Only you see this choice, in this browser.',
+		'apply' => 'Show chosen',
+		'all' => 'Show all',
+		'conflicts' => 'Conflicts are listed in all your languages, also the ones you have hidden.',
+	],
 	'menu' => [
 		'title' => 'Files',
 		'other' => 'Other files',

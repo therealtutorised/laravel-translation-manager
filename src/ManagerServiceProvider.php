@@ -274,6 +274,7 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->get('/find/ui', 'FindController@ui')->name('translation-manager.find.ui');
             $router->get('/find/texts', 'FindController@texts')->name('translation-manager.find.texts');
             $router->get('/changes', 'PageController@changes')->name('translation-manager.changes');
+            $router->post('/languages', 'PageController@languages')->name('translation-manager.languages');
             $router->get('/waiting', 'PageController@waiting')->middleware($admin)->name('translation-manager.waiting');
             $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
             $router->get('/translators', 'TranslatorController@index')->middleware($admin)->name('translation-manager.translators');

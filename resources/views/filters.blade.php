@@ -46,3 +46,6 @@
 	<button type="submit" class="btn btn-primary">{{ trans('translation-tool::panel.filters.apply') }}</button>
 	<a class="btn btn-link" href="{{ $action }}">{{ trans('translation-tool::panel.filters.clear') }}</a>
 </form>
+@if($filters['status'] === 'conflict' && count($languages['shown']) < count($languages['all']))
+	<p class="text-muted">{{ trans('translation-tool::panel.languages.conflicts') }}</p>
+@endif

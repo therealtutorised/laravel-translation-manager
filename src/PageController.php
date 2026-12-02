@@ -9,7 +9,7 @@ use Illuminate\Routing\Controller as BaseController;
 
 /**
  * The pages beside the grid: search, one text, the texts waiting for a
- * commit and the change log.
+ * commit and the change log; and a person's choice of shown languages.
  */
 class PageController extends BaseController
 {
@@ -27,8 +27,8 @@ class PageController extends BaseController
     public function search(Request $request, Finder $finder)
     {
         $filters = $finder->filters($request);
-        $locales = $this->service->locales();
-        $found = $finder->filtering($filters) ? $finder->find($locales, $filters, null, Finder::LIMIT) : ['rows' => [], 'more' => false];
+        $locales = $this->service->gridLocales($filters);
+        $found = $finder->filtering($filters) ? $finder->find($locales, $this->service->allLocales(), $filters, null, Finder::LIMIT) : ['rows' => [], 'more' => false];
 
         return view('translation-tool::search', $this->service->page([
             'locales' => $locales,
@@ -50,11 +50,12 @@ class PageController extends BaseController
         $key = (string) $request->query('key');
         abort_unless($key !== '' && $access->canUseKey($group, $key), 403);
 
+        // The key exists when a language the person may see has it; the shown languages decide the rows.
         $locales = $this->service->locales();
-        $cells = Translation::where('group', $group)->where('key', $key)->whereIn('locale', $locales)->get()->keyBy('locale')->all();
+        $cells = Translation::where('group', $group)->where('key', $key)->whereIn('locale', $this->service->allLocales())->get()->keyBy('locale')->all();
         abort_if($cells === [], 404);
 
-        $rows = [$group => [$key => $cells]];
+        $rows = [$group => [$key => array_intersect_key($cells, array_flip($locales))]];
 
         return view('translation-tool::text', $this->service->page([
             'group' => $group,
@@ -86,7 +87,7 @@ class PageController extends BaseController
     }
 
     /**
-     * The change log, newest first. Translators see only their own content groups.
+     * The change log of the shown languages, newest first. Translators see only their own content groups.
      */
     public function changes(Request $request, Access $access)
     {
@@ -139,6 +140,19 @@ class PageController extends BaseController
             'by' => $data['by'] ?? null,
             'file' => $data['file'] ?? null,
         ]));
+    }
+
+    /**
+     * Save the languages the person wants the pages to show, out of those
+     * they may see; `all` shows every one of them again.
+     */
+    public function languages(Request $request, ShownLocales $shown)
+    {
+        $all = $this->service->allLocales();
+        // Anything that is not one of the person's languages is left out, so there is nothing to refuse.
+        $picked = $request->boolean('all') ? $all : array_filter((array) $request->input('locales'), 'is_string');
+
+        return redirect()->back(fallback: route('translation-manager.index'))->withCookie($shown->remember($picked, $all));
     }
 
 }

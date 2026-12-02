@@ -22,7 +22,9 @@ class Controller extends BaseController
 
     public function getIndex(Finder $finder)
     {
-        $conflicts = $finder->count($this->service->locales(), ['q' => '', 'status' => Translation::STATUS_CONFLICT, 'missing' => false, 'ai' => false, 'by' => null, 'in' => null]);
+        // Counted in every language the person may see, also those they have chosen not to show.
+        $all = $this->service->allLocales();
+        $conflicts = $finder->count($all, $all, ['q' => '', 'status' => Translation::STATUS_CONFLICT, 'missing' => false, 'ai' => false, 'by' => null, 'in' => null]);
 
         return view('translation-tool::index', $this->service->page([
             'conflicts' => $conflicts,
@@ -34,8 +36,8 @@ class Controller extends BaseController
     {
         $group = $this->service->existingGroup('view/');
         $filters = $finder->filters($request);
-        $locales = $this->service->locales();
-        $rows = $finder->find($locales, $filters, $group)['rows'];
+        $locales = $this->service->gridLocales($filters);
+        $rows = $finder->find($locales, $this->service->allLocales(), $filters, $group)['rows'];
 
         $contentGroups = app(ContentGroups::class);
         $inFile = array_intersect_key($contentGroups->labels(), array_flip($contentGroups->inFile($group)));

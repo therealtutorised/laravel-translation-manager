@@ -4,6 +4,10 @@ body { padding-bottom: 40px; }
 .navbar .tm-search { width: 280px; }
 .tm-menu-form { padding: 3px 20px; }
 .tm-menu-form .btn-link { padding: 0; color: #333; }
+/* A person's choice of shown languages; the count turns orange while some are hidden. */
+.tm-languages .dropdown-menu { min-width: 240px; padding: 10px 15px; }
+.tm-languages .checkbox { display: block; margin: 0 0 6px; }
+.tm-languages.tm-narrowed .badge { background-color: #f0ad4e; }
 
 .tm-menu .panel-heading { font-weight: bold; }
 .tm-menu .list-group-item { padding: 6px 12px; }

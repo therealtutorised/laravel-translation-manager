@@ -13,6 +13,13 @@ return [
 		'back' => 'Tillbaka till webbplatsen',
 		'logout' => 'Logga ut',
 	],
+	'languages' => [
+		'title' => 'Språk',
+		'help' => 'Välj de språk som sidorna visar. Bara du ser det här valet, i den här webbläsaren.',
+		'apply' => 'Visa valda',
+		'all' => 'Visa alla',
+		'conflicts' => 'Konflikter visas på alla dina språk, också de som du har dolt.',
+	],
 	'menu' => [
 		'title' => 'Filer',
 		'other' => 'Övriga filer',

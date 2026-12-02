@@ -2,11 +2,14 @@
 	use HighSolutions\TranslationManager\Access;
 	use HighSolutions\TranslationManager\Actor;
 	use HighSolutions\TranslationManager\AssetController as Asset;
-	$translator = app(Access::class)->translator();
+	$access = app(Access::class);
+	$translator = $access->translator();
 	$backUrl = $translator ? null : config('translation-tool.back_url');
 	$logoutUrl = $translator ? route('translation-manager.logout') : config('translation-tool.logout_url');
 	$browseView = $translator ? config('translation-tool.browse_view') : null;
 	$findMode = HighSolutions\TranslationManager\Http\FindMode::chosen(request());
+	$sourceLocale = app(HighSolutions\TranslationManager\Files\LangFiles::class)->sourceLocale();
+	$referenceLocale = $access->grant()?->reference_locale;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -50,6 +53,32 @@
 									</form>
 								</li>
 							</ul>
+						</li>
+					@endif
+					@if(count($languages['all']) > 1)
+						{{-- Which of their languages the pages show the person. --}}
+						@php $narrowed = count($languages['shown']) < count($languages['all']); @endphp
+						<li class="dropdown tm-languages{{ $narrowed ? ' tm-narrowed' : '' }}">
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-tool::panel.languages.title') }} <span class="badge">{{ count($languages['shown']) }}/{{ count($languages['all']) }}</span> <span class="caret"></span></a>
+							<form method="POST" action="{{ route('translation-manager.languages') }}" class="dropdown-menu">
+								@csrf
+								<p class="text-muted small">{{ trans('translation-tool::panel.languages.help') }}</p>
+								@foreach($languages['all'] as $locale)
+									<div class="checkbox">
+										<label>
+											<input type="checkbox" name="locales[]" value="{{ $locale }}" @checked(in_array($locale, $languages['shown'], true))>
+											{{ $locale }}
+											@if($locale === $sourceLocale)
+												<small class="text-muted">{{ trans('translation-tool::panel.grid.source') }}</small>
+											@elseif($locale === $referenceLocale)
+												<small class="text-muted">{{ trans('translation-tool::panel.grid.reference') }}</small>
+											@endif
+										</label>
+									</div>
+								@endforeach
+								<button type="submit" class="btn btn-primary btn-sm">{{ trans('translation-tool::panel.languages.apply') }}</button>
+								<button type="submit" name="all" value="1" class="btn btn-default btn-sm" @disabled(!$narrowed)>{{ trans('translation-tool::panel.languages.all') }}</button>
+							</form>
 						</li>
 					@endif
 				</ul>

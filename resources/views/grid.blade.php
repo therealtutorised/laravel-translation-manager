@@ -5,17 +5,20 @@
 	$source = app(HighSolutions\TranslationManager\Files\LangFiles::class)->sourceLocale();
 	$reference = $access->grant()?->reference_locale;
 	$ai = $service::aiEnabled();
+	// The AI fills from the source text; with the source column hidden, the rows don't hold it.
+	$sourced = $ai && $source !== null && !in_array($source, $locales, true) ? app(HighSolutions\TranslationManager\Finder::class)->withText($rows, $source) : null;
 
 	// What the AI buttons may do, per row and per language: fill a missing text, or confirm an AI text.
 	$canFill = [];
 	$canConfirm = [];
 	foreach ($rows as $file => $keys) {
 		foreach ($keys as $key => $cells) {
+			$hasSource = $sourced === null ? trim((string) ($cells[$source]->value ?? '')) !== '' : isset($sourced[$file . '|' . $key]);
 			foreach ($locales as $locale) {
 				if ($locale === $source || !$access->canEdit($locale, $file, $key)) {
 					continue;
 				}
-				if ($ai && ($cells[$locale]->value ?? null) === null && trim((string) ($cells[$source]->value ?? '')) !== '') {
+				if ($ai && ($cells[$locale]->value ?? null) === null && $hasSource) {
 					$canFill[$file . '|' . $key][] = $locale;
 					$canFill['|' . $locale] = true;
 				}

@@ -42,11 +42,11 @@ class Service
     }
 
     /**
-     * The languages shown, in order: the source, the reference language, the rest.
+     * Every language the person may see, in order: the source, the reference language, the rest.
      *
      * @return string[]
      */
-    public function locales()
+    public function allLocales()
     {
         $source = app(LangFiles::class)->sourceLocale();
         $reference = app(Access::class)->grant()?->reference_locale;
@@ -55,6 +55,29 @@ class Service
         usort($locales, fn ($a, $b) => [$a !== $source, $a !== $reference, $a] <=> [$b !== $source, $b !== $reference, $b]);
 
         return $locales;
+    }
+
+    /**
+     * The languages shown, in the same order: the ones the person has
+     * chosen in the top bar out of those they may see.
+     *
+     * @return string[]
+     */
+    public function locales()
+    {
+        return app(ShownLocales::class)->narrow($this->allLocales());
+    }
+
+    /**
+     * The languages of a grid with these filters. A list of conflicts
+     * shows every language the person may see, so a hidden language hides
+     * no conflict.
+     *
+     * @return string[]
+     */
+    public function gridLocales(array $filters)
+    {
+        return $filters['status'] === Translation::STATUS_CONFLICT ? $this->allLocales() : $this->locales();
     }
 
     /**
@@ -187,13 +210,17 @@ class Service
     }
 
     /**
-     * What every page needs: the menu and whether the user is an admin.
+     * What every page needs: the menu, whether the user is an admin, and
+     * the languages to choose from in the top bar.
      */
     public function page(array $data = [])
     {
+        $all = $this->allLocales();
+
         return $data + [
             'menu' => $data['menu'] ?? $this->menu(),
             'isAdmin' => $this->canManage(),
+            'languages' => ['all' => $all, 'shown' => app(ShownLocales::class)->narrow($all)],
             'group' => null,
             'filters' => ['q' => '', 'status' => null, 'missing' => false, 'ai' => false, 'by' => null, 'in' => null],
         ];

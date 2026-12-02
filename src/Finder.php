@@ -75,14 +75,15 @@ class Finder
      * The rows to show, sorted by file and key.
      *
      * @param  string[]  $locales  The languages shown.
+     * @param  string[]  $all  Every language the person may see: a key in any of them is listed.
      * @param  string|null  $file  One file, or null to search all files.
      * @param  int|null  $limit  Keys shown at most; null for all.
      * @return array{rows: array<string, array<string, array<string, Translation>>>, more: bool}  rows: file => key => locale => row
      */
-    public function find(array $locales, array $filters, ?string $file = null, ?int $limit = null): array
+    public function find(array $locales, array $all, array $filters, ?string $file = null, ?int $limit = null): array
     {
         // One more than shown tells whether there are more.
-        $pairs = $this->pairs($locales, $filters, $file, $limit === null ? null : $limit + 1);
+        $pairs = $this->pairs($locales, $all, $filters, $file, $limit === null ? null : $limit + 1);
 
         $more = $limit !== null && count($pairs) > $limit;
         if ($limit !== null) {
@@ -95,37 +96,40 @@ class Finder
     /**
      * How many keys match, without reading their texts.
      */
-    public function count(array $locales, array $filters, ?string $file = null): int
+    public function count(array $locales, array $all, array $filters, ?string $file = null): int
     {
-        return count($this->pairs($locales, $filters, $file));
+        return count($this->pairs($locales, $all, $filters, $file));
     }
 
     /**
      * The file and key of each text that matches, in order, up to $limit.
+     * A key is listed when any language the person may see has it, so a
+     * hidden language hides no key. The filters on texts look at the shown
+     * languages only.
      *
      * @return array<int, array{0: string, 1: string}>
      */
-    protected function pairs(array $locales, array $filters, ?string $file, ?int $limit = null): array
+    protected function pairs(array $locales, array $all, array $filters, ?string $file, ?int $limit = null): array
     {
-        $query = Translation::query()->select('group', 'key')->distinct()->whereIn('locale', $locales);
+        $query = Translation::query()->select('group', 'key')->distinct()->whereIn('locale', $all);
         $this->scope($query, $file);
 
         if ($filters['status']) {
-            $query->where('status', $filters['status']);
+            $query->where('status', $filters['status'])->whereIn('locale', $locales);
         }
 
         if ($filters['by']) {
             [$type, $id] = Actor::splitKey($filters['by']);
-            $query->where('changed_by_type', $type)->where('changed_by', $id);
+            $query->where('changed_by_type', $type)->where('changed_by', $id)->whereIn('locale', $locales);
         }
 
-        // Machine translations nobody has confirmed yet, in the languages the user edits.
+        // Machine translations nobody has confirmed yet, in the shown languages the user edits.
         if (!empty($filters['ai'])) {
-            $query->where('ai', true)->whereIn('locale', $this->access->isAdmin() ? $locales : ($this->access->grant()?->locales ?? []));
+            $query->where('ai', true)->whereIn('locale', $this->edited($locales));
         }
 
         if ($filters['q'] !== '') {
-            $this->search($query, $filters['q']);
+            $this->search($query, $filters['q'], $locales);
         }
 
         // No limit here: the access check below drops keys, so a limit in SQL could hide allowed ones.
@@ -167,15 +171,27 @@ class Finder
     }
 
     /**
-     * A key or a text that holds the words, or the full key as a page shows it ("file.key").
+     * The shown languages the user edits: all of them for an admin.
+     *
+     * @param  string[]  $locales
+     * @return string[]
      */
-    protected function search($query, string $q): void
+    protected function edited(array $locales): array
+    {
+        return $this->access->isAdmin() ? $locales : array_values(array_intersect($locales, $this->access->grant()?->locales ?? []));
+    }
+
+    /**
+     * A key or a text in a shown language that holds the words, or the full key as a page shows it ("file.key").
+     */
+    protected function search($query, string $q, array $locales): void
     {
         $like = '%' . addcslashes(mb_strtolower($q), '%_\\') . '%';
         $key = $query->getQuery()->getGrammar()->wrap('key');
 
-        $query->where(function ($query) use ($q, $like, $key) {
-            $query->whereRaw("LOWER({$key}) LIKE ?", [$like])->orWhere('value', 'like', $like);
+        $query->where(function ($query) use ($q, $like, $key, $locales) {
+            $query->whereRaw("LOWER({$key}) LIKE ?", [$like])
+                ->orWhere(fn ($query) => $query->where('value', 'like', $like)->whereIn('locale', $locales));
 
             if (str_contains($q, '.')) {
                 [$group, $rest] = explode('.', $q, 2);
@@ -191,7 +207,7 @@ class Finder
      */
     protected function missing(array $locales, ?string $file): array
     {
-        $targets = $this->access->isAdmin() ? $locales : array_values(array_intersect($locales, $this->access->grant()?->locales ?? []));
+        $targets = $this->edited($locales);
         if ($targets === []) {
             return [];
         }
@@ -237,6 +253,30 @@ class Finder
         }
 
         return $rows;
+    }
+
+    /**
+     * The rows' keys that have a text in a language, for one the rows don't
+     * hold: the source language, when its column is hidden.
+     *
+     * @param  array<string, array<string, mixed>>  $rows  file => key => cells
+     * @return array<string, true>  "file|key" => true
+     */
+    public function withText(array $rows, string $locale): array
+    {
+        $found = [];
+        foreach ($rows as $group => $keys) {
+            foreach (array_chunk(array_map('strval', array_keys($keys)), 500) as $chunk) {
+                $texts = Translation::where('group', $group)->whereIn('key', $chunk)->where('locale', $locale)->whereNotNull('value')->toBase()->get(['key', 'value']);
+                foreach ($texts as $row) {
+                    if (trim((string) $row->value) !== '') {
+                        $found[$group . '|' . $row->key] = true;
+                    }
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**
