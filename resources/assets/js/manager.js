@@ -9,6 +9,86 @@ jQuery(function ($) {
 
 	$.ajaxSetup({ headers: { 'X-CSRF-TOKEN': TM.csrf } });
 
+	// Marks are ranges painted by the browser (CSS highlights), so the texts themselves stay untouched.
+	var canMark = !!(window.CSS && window.CSS.highlights && window.Highlight);
+	var MARKED = '.tm-grid .tm-key a, .tm-grid .tm-text:not(.editable-empty)';
+
+	// Lower case without accents, as the search reads texts; `at` maps each character back to its place.
+	function fold(text) {
+		var out = '';
+		var at = [];
+		for (var i = 0; i < text.length; i++) {
+			var plain = text.charAt(i).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+			for (var j = 0; j < plain.length; j++) {
+				out += plain.charAt(j);
+				at.push(i);
+			}
+		}
+		at.push(text.length);
+
+		return { text: out, at: at };
+	}
+
+	// Every place the words appear in an element. A match may run over several text nodes ("file." + "key").
+	function ranges(element, needle) {
+		var walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+		var nodes = [];
+		var whole = '';
+		var node;
+		while ((node = walker.nextNode())) {
+			nodes.push({ node: node, start: whole.length });
+			whole += node.nodeValue;
+		}
+
+		var folded = fold(whole);
+		var found = [];
+		var from = 0;
+		var hit;
+		while ((hit = folded.text.indexOf(needle, from)) !== -1) {
+			var start = folded.at[hit];
+			var end = folded.at[hit + needle.length];
+			var range = document.createRange();
+			for (var i = 0; i < nodes.length; i++) {
+				var length = nodes[i].node.nodeValue.length;
+				if (start >= nodes[i].start && start < nodes[i].start + length) {
+					range.setStart(nodes[i].node, start - nodes[i].start);
+				}
+				if (end > nodes[i].start && end <= nodes[i].start + length) {
+					range.setEnd(nodes[i].node, end - nodes[i].start);
+				}
+			}
+			found.push(range);
+			from = hit + needle.length;
+		}
+
+		return found;
+	}
+
+	// Paint the words wherever the chosen elements show them, like the browser's own find.
+	function mark(name, selector, words) {
+		if (!canMark) {
+			return;
+		}
+
+		var needle = fold(words || '').text;
+		var highlight = new window.Highlight();
+		if (needle) {
+			$(selector).each(function () {
+				ranges(this, needle).forEach(function (range) { highlight.add(range); });
+			});
+		}
+
+		if (highlight.size) {
+			window.CSS.highlights.set(name, highlight);
+		} else {
+			window.CSS.highlights.delete(name);
+		}
+	}
+
+	function markSearch() {
+		mark('tm-hit', MARKED, TM.mark);
+	}
+
 	function failure(xhr) {
 		if (xhr && xhr.status === 403) {
 			return TM.texts.forbidden;
@@ -85,6 +165,11 @@ jQuery(function ($) {
 			// After a save, open the same language on the next row.
 			if (reason !== 'save' && reason !== 'nochange') {
 				return;
+			}
+
+			// A save draws the cell again, which drops its marks.
+			if (reason === 'save') {
+				markSearch();
 			}
 
 			// One text in the panel: its rows are languages, and the person is looking at the page.
@@ -275,13 +360,17 @@ jQuery(function ($) {
 	});
 
 	$('.tm-key-filter').on('input', function () {
-		var query = this.value.toLowerCase();
+		var query = fold(this.value).text;
 
 		$('.tm-grid tbody tr').each(function () {
-			var key = ($(this).attr('data-key') || '').toLowerCase();
+			var key = fold($(this).attr('data-key') || '').text;
 			$(this).toggle(!query || key.indexOf(query) !== -1);
 		});
+
+		mark('tm-filter', '.tm-grid .tm-key a', this.value);
 	});
+
+	markSearch();
 
 	$(document).on('submit', 'form[data-confirm]', function (event) {
 		if (!window.confirm($(this).attr('data-confirm'))) {

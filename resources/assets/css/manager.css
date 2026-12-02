@@ -23,6 +23,8 @@ body { padding-bottom: 40px; }
 .tm-grid .tm-text { display: inline-block; min-width: 2em; }
 .tm-grid .tm-text.status-published { font-weight: bold; }
 .tm-grid .tm-text.status-conflict { color: #a94442; }
+/* What a search or the key filter matched (manager.js). */
+::highlight(tm-hit), ::highlight(tm-filter) { background-color: #ffe066; color: #000; }
 .tm-grid td.status-conflict { background: #f9eded; }
 .tm-grid a.editable-click { border-bottom: 1px dashed #08c; }
 .tm-grid a.editable-empty { font-style: italic; color: #d14; white-space: nowrap; }

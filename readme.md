@@ -246,7 +246,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting;
 
     - Menu: files by content group, with readable names from `file_labels`. A file whose keys sit in several groups shows up under each, with only that group's keys; admins find keys no group claims under "Other files"
     - Grid: one row per key with its full name (`file.key`), one column per language; the source language first, then the translator's reference language. Click a text to edit it; under it is who changed it last and when
-    - Filters: status, missing texts, AI texts not confirmed, edited by, content group; search across all files by key, by text or by the full key as a page shows it
+    - Filters: status, missing texts, AI texts not confirmed, edited by, content group; search across all files by key, by text or by the full key as a page shows it. The search words, and what the key filter of a file matches, are marked in the grid (browsers with the CSS Custom Highlight API)
     - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
     - One text: every language, the conflict if any, and its history
     - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, and the translators' accounts and grants
@@ -264,7 +264,7 @@ Configuration
 | storage_path        | Folder for the tool's own files. It must survive deploys                    | storage_path('app/translation-manager')        |
 | user_name_attribute | Attribute of the signed-in user that the change log stores as the name      | 'name'                                         |
 | file_labels         | Readable names for lang files in the menu, by file name                     | []                                             |
-| back_url            | A link back to the application in the top bar, for admins. Null hides it    | null                                           |
+| back_url            | A link to the application in the top bar, for admins; opens a new tab. Null hides it | null                                           |
 | logout_url          | The application's logout URL for admins, sent as a POST with the CSRF token. Translators log out of the tool. Null hides the button | null |
 | app_login_url       | The application's sign-in page, linked from the tool's sign-in page for admins. Null hides the link | null                     |
 | browse_view         | A view of the application shown to translators in the top bar. Null shows nothing | null                                     |
@@ -306,6 +306,10 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.2.0
+* The grid marks what a search matched, in keys and texts, and what the key filter of a file matched. The key filter ignores accents, like the search
+* The admins' link to the application (`back_url`) opens a new tab
 
 4.1.0
 * Find mode: a session switch for admins and translators. Texts on the application's pages end in a hidden code that names their key; Alt+click opens a text in a side panel beside the page, "This page" lists a page's texts and "Keys" shows keys in place of texts. See "Find mode" above

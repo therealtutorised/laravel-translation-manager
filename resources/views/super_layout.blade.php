@@ -66,7 +66,8 @@
 					</li>
 					<li><p class="navbar-text">{{ Actor::current()->name }}</p></li>
 					@if($backUrl)
-						<li><a href="{{ $backUrl }}">{{ trans('translation-tool::panel.nav.back') }}</a></li>
+						{{-- A new tab: the tool stays open where the person was. --}}
+						<li><a href="{{ $backUrl }}" target="_blank" rel="noopener">{{ trans('translation-tool::panel.nav.back') }}</a></li>
 					@endif
 					@if($logoutUrl)
 						<li>
@@ -99,6 +100,8 @@
 	@php
 		$script = [
 			'csrf' => csrf_token(),
+			// The search words, marked in the results.
+			'mark' => (string) ($filters['q'] ?? ''),
 			'texts' => [
 				'empty' => trans('translation-tool::panel.grid.empty'),
 				'edit' => trans('translation-tool::panel.grid.edit'),
