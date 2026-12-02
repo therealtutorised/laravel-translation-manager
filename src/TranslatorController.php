@@ -98,7 +98,35 @@ class TranslatorController extends BaseController
             'content_groups.*' => ['distinct', Rule::in(array_map('strval', array_keys($contentGroups->labels())))],
             'reference_locale' => ['nullable', $locale],
             'row' => ['nullable', 'string', 'max:20'],
-        ]) + ['password' => null, 'locales' => [], 'content_groups' => [], 'reference_locale' => null];
+        ], $this->messages()) + ['password' => null, 'locales' => [], 'content_groups' => [], 'reference_locale' => null];
+    }
+
+    /**
+     * The form's own error texts, so they don't depend on the application's validation lang file.
+     *
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        $text = fn (string $key) => trans('translation-tool::panel.translators.errors.' . $key);
+
+        return [
+            'name.required' => $text('name'),
+            'name.max' => $text('nameLong'),
+            'username.required' => $text('username'),
+            'username.max' => $text('usernameLong'),
+            'username.regex' => $text('usernameChars'),
+            'username.unique' => $text('usernameTaken'),
+            'password.required' => $text('password'),
+            'password.min' => $text('passwordShort'),
+            'password.max' => $text('passwordLong'),
+            // The page's own form can't fail the rest.
+            'string' => $text('invalid'),
+            'array' => $text('invalid'),
+            'in' => $text('invalid'),
+            'distinct' => $text('invalid'),
+            'max' => $text('invalid'),
+        ];
     }
 
     protected function saveGrant(Account $account, array $data): void

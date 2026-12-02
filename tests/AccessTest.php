@@ -101,6 +101,27 @@ class AccessTest extends TestCase
     }
 
     /**
+     * What: a username with a space, a password that is too short and a
+     * username already in use each come back with the tool's own error text.
+     * Where: TranslatorController::validated() and ::messages().
+     * Why: the application's validation lang file may lack these rules, and
+     * then the admin sees a bare key such as "validation.regex".
+     */
+    public function test_a_refused_account_gets_the_tools_own_error_texts()
+    {
+        $this->actingAs($this->user('admin'));
+
+        $this->post('/translations/translators', ['name' => 'Ana', 'username' => 'ana b', 'password' => 'short'])
+            ->assertSessionHasErrors([
+                'username' => trans('translation-tool::panel.translators.errors.usernameChars'),
+                'password' => trans('translation-tool::panel.translators.errors.passwordShort', ['min' => 12]),
+            ]);
+        $this->post('/translations/translators', ['name' => 'Ana', 'username' => 'translator', 'password' => 'twelve chars!'])
+            ->assertSessionHasErrors(['username' => trans('translation-tool::panel.translators.errors.usernameTaken')]);
+        $this->assertSame(1, Account::count());
+    }
+
+    /**
      * What: an admin creates a translator with a grant on the translators
      * page, the new account signs in, a later save without a password keeps
      * the old one, and a new password ends the session signed in with the old.
