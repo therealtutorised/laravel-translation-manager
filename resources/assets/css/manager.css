@@ -40,6 +40,8 @@ body { padding-bottom: 40px; }
 .tm-changes td { word-break: break-word; }
 .tm-inline-form { display: inline-block; }
 .tm-grants td { vertical-align: top; }
+/* A browser extension may add its own elements to a row; outside a cell they would become an extra column. */
+.tm-grants tr > :not(td, th) { display: none; }
 .tm-grid thead th.tablesorter-headerAsc::after { content: " \25B2"; font-size: 10px; }
 .tm-grid thead th.tablesorter-headerDesc::after { content: " \25BC"; font-size: 10px; }
 

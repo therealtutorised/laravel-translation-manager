@@ -307,6 +307,10 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
+4.2.2
+* The translators page keeps its columns under their headers when a browser extension, such as a password manager, adds its own elements to the table. The username and password fields ask LastPass, 1Password and Bitwarden not to fill them
+* The name and username labels on the translators page say what each is for
+
 4.2.1
 * The translators page has its own error texts for a refused account (username characters, username in use, password length), so they no longer depend on the application's `validation` lang file. The username label names the allowed characters
 * A refused save says why in the page's language (en, fi, sv; English elsewhere): the translator checks, empty texts, bad keys and server problems, which now say who has to act. `LangFileException::text()` gives that text; `getMessage()` stays English for the log

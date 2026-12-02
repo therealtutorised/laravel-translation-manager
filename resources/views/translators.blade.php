@@ -40,13 +40,14 @@
 					@if($isNew)
 						<strong>{{ trans('translation-tool::panel.translators.new') }}</strong>
 					@endif
+					{{-- The data-*ignore attributes keep password managers from filling the admin's own sign-in here. --}}
 					<input type="hidden" name="row" value="{{ $row['id'] }}" form="{{ $form }}">
 					<label for="{{ $form }}-name">{{ trans('translation-tool::panel.translators.name') }}</label>
 					<input type="text" class="form-control" id="{{ $form }}-name" name="name" form="{{ $form }}" value="{{ $old('name', $account?->name) }}" maxlength="100" required>
 					<label for="{{ $form }}-username">{{ trans('translation-tool::panel.translators.username') }}</label>
-					<input type="text" class="form-control" id="{{ $form }}-username" name="username" form="{{ $form }}" value="{{ $old('username', $account?->username) }}" maxlength="100" autocomplete="off" required>
+					<input type="text" class="form-control" id="{{ $form }}-username" name="username" form="{{ $form }}" value="{{ $old('username', $account?->username) }}" maxlength="100" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore required>
 					<label for="{{ $form }}-password">{{ trans($isNew ? 'translation-tool::panel.translators.password' : 'translation-tool::panel.translators.newPassword') }}</label>
-					<input type="password" class="form-control" id="{{ $form }}-password" name="password" form="{{ $form }}" minlength="12" autocomplete="new-password" @required($isNew)>
+					<input type="password" class="form-control" id="{{ $form }}-password" name="password" form="{{ $form }}" minlength="12" autocomplete="new-password" data-lpignore="true" data-1p-ignore data-bwignore @required($isNew)>
 				</td>
 				<td>
 					@foreach($locales as $locale)
