@@ -307,6 +307,11 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
+4.3.1
+* The edit box is bigger: 8 rows, and 640 pixels wide where the window has room (300 in the side panel, as before). Its width rule lost to x-editable's own, so the box was about 200 pixels wide
+* A drag that starts in the edit box and ends outside it, such as selecting the text or resizing the box, no longer closes the box. A click outside still does
+* The edit box opens below the text when there is no room above it
+
 4.3.0
 * Everyone chooses which languages the pages show, in the "Languages" menu of the top bar: admins among all languages, translators among the languages of their grant. The file grid, the search, the list of a page's texts and the single-text view show only those columns, and the change log only their changes; the filters on texts (search by text, status, edited by, AI, missing) and the AI buttons follow them. Any language can be hidden, the source language too
 * A hidden language hides no key: a key is listed when any language the person may see has it. The start page's conflict count and a list filtered to conflicts still cover every language. The AI button still fills from the source text, and saves are still checked against it

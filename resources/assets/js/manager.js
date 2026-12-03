@@ -110,12 +110,31 @@ jQuery(function ($) {
 		return $element.attr('data-keep') ? $row.attr('data-resolve') : $row.attr('data-edit');
 	}
 
+	// A drag that starts in the edit box and ends outside it (selecting text, resizing) must not close the box.
+	var pressedInBox = false;
+	function inBox(target) {
+		return !!(target && target.closest && target.closest('.editable-container'));
+	}
+	document.addEventListener('mousedown', function (event) {
+		pressedInBox = inBox(event.target);
+	}, true);
+	// The click of such a drag lands outside the box, where x-editable would take it for a click away.
+	document.addEventListener('click', function (event) {
+		// A click from the keyboard (detail 0) follows no press, so the flag is not about it.
+		if (pressedInBox && event.detail > 0 && !inBox(event.target)) {
+			event.stopPropagation();
+		}
+		pressedInBox = false;
+	}, true);
+
 	$('.tm-editable').each(function () {
 		var $text = $(this);
 
 		$text.editable({
 			type: 'textarea',
-			rows: 4,
+			rows: 8,
+			// Below the text when there is no room above it.
+			placement: 'auto top',
 			pk: 1,
 			// Read as attributes: jQuery's data() would turn texts like "12" or "true" into other types.
 			name: $text.attr('data-name'),
