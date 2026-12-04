@@ -76,6 +76,12 @@ return [
 		'lines' => 'Nya nycklar, en per rad',
 		'submit' => 'Lägg till',
 	],
+	'sheet' => [
+		'download' => 'Ladda ner kalkylblad',
+		'downloadTitle' => 'Raderna som matchar filtren, som en fil för Excel eller Google Sheets',
+		'all' => 'Ladda ner alla texter som kalkylblad',
+		'none' => 'Inga texter matchar, så det finns inget att ladda ner.',
+	],
 	'search' => [
 		'title' => 'Sök',
 		'start' => 'Sök med nyckel, med text eller med hela nyckeln som en sida visar den (fil.nyckel).',

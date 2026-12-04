@@ -24,6 +24,7 @@
 	<button type="button" class="btn btn-default" data-toggle="collapse" data-target="#tm-add" aria-expanded="false" aria-controls="tm-add">
 		<i class="glyphicon glyphicon-plus"></i> {{ trans('translation-tool::panel.add.button') }}
 	</button>
+	@include('translation-tool::sheet_button', ['file' => $group])
 </div>
 
 <div class="collapse" id="tm-add">

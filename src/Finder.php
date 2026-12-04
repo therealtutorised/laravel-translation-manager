@@ -94,6 +94,35 @@ class Finder
     }
 
     /**
+     * The text of every key that matches, as plain strings and without a
+     * limit: for a download, which reads thousands of texts and needs
+     * nothing else of a row. The same keys as find() would list.
+     *
+     * @return array<string, array<string, array<string, string|null>>>  file => key => locale => text
+     */
+    public function texts(array $locales, array $all, array $filters, ?string $file = null): array
+    {
+        $texts = [];
+        $keys = [];
+        foreach ($this->pairs($locales, $all, $filters, $file) as [$group, $key]) {
+            $texts[$group][$key] = [];
+            $keys[$group][] = $key;
+        }
+
+        foreach ($keys as $group => $list) {
+            foreach (array_chunk($list, 500) as $chunk) {
+                // As a string: PHP turns a file name like "404" into a number, which MySQL would also match with "404x".
+                $found = Translation::where('group', (string) $group)->whereIn('key', $chunk)->whereIn('locale', $locales)->toBase()->get(['key', 'locale', 'value']);
+                foreach ($found as $row) {
+                    $texts[$group][$row->key][$row->locale] = $row->value;
+                }
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
      * How many keys match, without reading their texts.
      */
     public function count(array $locales, array $all, array $filters, ?string $file = null): int

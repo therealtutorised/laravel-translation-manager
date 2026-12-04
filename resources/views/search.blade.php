@@ -16,6 +16,11 @@
 	@if($more)
 		<p class="alert alert-info">{{ trans('translation-tool::panel.search.more', ['count' => HighSolutions\TranslationManager\Finder::LIMIT]) }}</p>
 	@endif
+	@if($rows !== [])
+		<div class="tm-tools">
+			@include('translation-tool::sheet_button', ['file' => null])
+		</div>
+	@endif
 	@include('translation-tool::grid')
 @endif
 @endsection

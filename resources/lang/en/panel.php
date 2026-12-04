@@ -76,6 +76,12 @@ return [
 		'lines' => 'New keys, one per line',
 		'submit' => 'Add',
 	],
+	'sheet' => [
+		'download' => 'Download spreadsheet',
+		'downloadTitle' => 'The rows that match the filters, as a file for Excel or Google Sheets',
+		'all' => 'Download all texts as a spreadsheet',
+		'none' => 'No texts match, so there is nothing to download.',
+	],
 	'search' => [
 		'title' => 'Search',
 		'start' => 'Search by key, by text, or by the full key as a page shows it (file.key).',

@@ -76,6 +76,12 @@ return [
 		'lines' => 'Uudet avaimet, yksi riville',
 		'submit' => 'Lisää',
 	],
+	'sheet' => [
+		'download' => 'Lataa taulukko',
+		'downloadTitle' => 'Suodattimiin täsmäävät rivit tiedostona Excelille tai Google Sheetsille',
+		'all' => 'Lataa kaikki tekstit taulukkona',
+		'none' => 'Yksikään teksti ei täsmää, joten ladattavaa ei ole.',
+	],
 	'search' => [
 		'title' => 'Haku',
 		'start' => 'Hae avaimella, tekstillä tai koko avaimella niin kuin sivu sen näyttää (tiedosto.avain).',

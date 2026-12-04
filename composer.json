@@ -24,7 +24,8 @@
         "illuminate/translation": "^12.0|^13.0",
         "illuminate/view": "^12.0|^13.0",
         "guzzlehttp/guzzle": "^7.8",
-        "nikic/php-parser": "^5.0"
+        "nikic/php-parser": "^5.0",
+        "phpoffice/phpspreadsheet": "^3.0"
     },
     "require-dev": {
         "orchestra/testbench": "^10.0|^11.0",
