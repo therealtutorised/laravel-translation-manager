@@ -167,6 +167,19 @@ return array(
         // ...
     ),
 
+    /**
+     * Limits for an uploaded spreadsheet: the file's size in kilobytes, its
+     * size once unpacked (an .xlsx file is a zip), and the rows of a sheet.
+     * A larger file is refused before it is read.
+     *
+     * @type array
+     */
+    'sheet' => [
+        'max_kb' => 5120,
+        'max_unzipped_kb' => 30720,
+        'max_rows' => 20000,
+    ],
+
     /*
      * Admins are the application's users that pass a gate it defines:
      *

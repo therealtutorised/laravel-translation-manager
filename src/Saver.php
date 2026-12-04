@@ -48,15 +48,16 @@ class Saver
      * confirms or edits them. A key that got a text meanwhile is left out.
      *
      * @param  array<string, string>  $texts  Dotted key => text.
+     * @param  bool  $strict  Hold an admin's texts to the translator checks too: the texts were written by someone else.
      * @return array<string, string>  Dotted key => status afterwards.
      *
      * @throws LangFileException  Nothing was saved.
      */
-    public function saveMany(string $locale, string $group, array $texts, ?Actor $actor = null, bool $ai = false): array
+    public function saveMany(string $locale, string $group, array $texts, ?Actor $actor = null, bool $ai = false, bool $strict = false): array
     {
         $actor ??= Actor::current();
 
-        return $this->lock->run(function () use ($locale, $group, $texts, $actor, $ai) {
+        return $this->lock->run(function () use ($locale, $group, $texts, $actor, $ai, $strict) {
             if (!$this->files->localeExists($locale) || !$this->files->groupExists($group)) {
                 throw new LangFileException('Unknown language or file.', 'errors.unknownFile');
             }
@@ -71,7 +72,7 @@ class Saver
             $sourceLocale = $this->files->sourceLocale();
             $isSource = $sourceLocale === null || $sourceLocale === $locale;
             $sourceTexts = $isSource ? $fileTexts : $this->files->read($sourceLocale, $group);
-            $strict = $ai || !app(Access::class)->isAdmin();
+            $strict = $ai || $strict || !app(Access::class)->isAdmin();
 
             $write = [];
             $changed = [];

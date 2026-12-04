@@ -81,6 +81,13 @@ return [
 		'downloadTitle' => 'Raderna som matchar filtren, som en fil för Excel eller Google Sheets',
 		'all' => 'Ladda ner alla texter som kalkylblad',
 		'none' => 'Inga texter matchar, så det finns inget att ladda ner.',
+		'many' => 'Fler än :max nycklar matchar, vilket är för många för ett kalkylblad. Öppna en fil eller använd filtren och ladda ner det.',
+		'errors' => [
+			'unreadable' => 'Filen kunde inte läsas som ett kalkylblad. Ladda upp den .xlsx-fil som du laddade ner från det här verktyget.',
+			'headers' => 'Kalkylbladet har inga File- och Key-kolumner på första raden, så raderna kan inte kännas igen. Ladda ner en ny fil och fyll i den.',
+			'large' => 'Kalkylbladet är för stort för att läsas. Ladda ner en mindre mängd texter och ladda upp den.',
+			'rows' => 'Kalkylbladet har fler än :max rader. Ladda ner en mindre mängd texter och ladda upp den.',
+		],
 	],
 	'search' => [
 		'title' => 'Sök',

@@ -81,6 +81,13 @@ return [
 		'downloadTitle' => 'Suodattimiin täsmäävät rivit tiedostona Excelille tai Google Sheetsille',
 		'all' => 'Lataa kaikki tekstit taulukkona',
 		'none' => 'Yksikään teksti ei täsmää, joten ladattavaa ei ole.',
+		'many' => 'Yli :max avainta täsmää, mikä on liikaa yhteen taulukkoon. Avaa tiedosto tai käytä suodattimia ja lataa se.',
+		'errors' => [
+			'unreadable' => 'Tiedostoa ei voitu lukea taulukkona. Lähetä .xlsx-tiedosto, jonka latasit tästä työkalusta.',
+			'headers' => 'Taulukon ensimmäisellä rivillä ei ole File- ja Key-sarakkeita, joten sen rivejä ei voida tunnistaa. Lataa uusi tiedosto ja täytä se.',
+			'large' => 'Taulukko on liian suuri luettavaksi. Lataa pienempi joukko tekstejä ja lähetä se.',
+			'rows' => 'Taulukossa on yli :max riviä. Lataa pienempi joukko tekstejä ja lähetä se.',
+		],
 	],
 	'search' => [
 		'title' => 'Haku',

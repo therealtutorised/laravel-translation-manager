@@ -19,10 +19,12 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  * Builds the spreadsheet a person downloads: one row per key, one column
  * per language shown. The file opens in Excel and in Google Sheets.
  *
- * A second, hidden sheet repeats the texts of the columns the person may
- * edit, as they were at the download. An upload compares the two to tell
- * which cells the person changed. The hidden sheet only helps with that: what
- * a person may see or edit is always decided from their own access.
+ * A second, hidden sheet repeats the texts as they were at the download. An
+ * upload compares the two to tell which cells the person changed, also in the
+ * columns that are only for reading: a source text that changed in the tool
+ * since the download is then not taken for the person's change. The hidden
+ * sheet only helps with that: what a person may see or edit is always decided
+ * from their own access.
  *
  * The header cells are the same in every language of the tool, so a file can
  * be read back whatever language the page is in.
@@ -69,7 +71,7 @@ class SheetExporter
         $data = $book->createSheet()->setTitle(self::DATA_SHEET);
 
         $this->headers($sheet, array_map(fn ($locale) => $this->header($locale), $locales));
-        $this->headers($data, $editable);
+        $this->headers($data, $locales);
 
         $line = 1;
         foreach ($rows as $file => $keys) {
@@ -81,7 +83,7 @@ class SheetExporter
                 }
 
                 $this->line($sheet, $line, (string) $file, (string) $key, array_values($texts));
-                $this->line($data, $line, (string) $file, (string) $key, array_map(fn ($locale) => $texts[$locale], $editable));
+                $this->line($data, $line, (string) $file, (string) $key, array_values($texts));
             }
         }
 

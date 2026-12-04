@@ -81,6 +81,13 @@ return [
 		'downloadTitle' => 'The rows that match the filters, as a file for Excel or Google Sheets',
 		'all' => 'Download all texts as a spreadsheet',
 		'none' => 'No texts match, so there is nothing to download.',
+		'many' => 'More than :max keys match, which is too many for one spreadsheet. Open a file or use the filters, and download that.',
+		'errors' => [
+			'unreadable' => 'The file could not be read as a spreadsheet. Upload the .xlsx file you downloaded from this tool.',
+			'headers' => 'The spreadsheet has no File and Key columns in its first row, so its rows can not be matched. Download a new file and fill that one in.',
+			'large' => 'The spreadsheet is too large to read. Download a smaller set of texts and upload that.',
+			'rows' => 'The spreadsheet has more than :max rows. Download a smaller set of texts and upload that.',
+		],
 	],
 	'search' => [
 		'title' => 'Search',
