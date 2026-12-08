@@ -31,6 +31,7 @@
 	}
 	// A column covers one file; a search across files fills and confirms by row.
 	$columns = count($rows) === 1;
+	$canDelete = $access->isAdmin();
 	$order ??= collect($rows)->flatMap(fn ($keys, $file) => array_map(fn ($key) => [(string) $file, (string) $key], array_keys($keys)))->all();
 @endphp
 @if($rows === [])
@@ -61,6 +62,9 @@
 						@endif
 					</th>
 				@endforeach
+				@if($canDelete)
+					<th class="tm-actions sorter-false"></th>
+				@endif
 			</tr>
 		</thead>
 		<tbody>
@@ -83,6 +87,11 @@
 						@foreach($locales as $locale)
 							@include('translation-tool::cell')
 						@endforeach
+						@if($canDelete)
+							<td class="tm-actions">
+								<button type="button" class="btn btn-xs btn-default tm-delete" data-url="{{ route('translation-manager.delete', ['group' => $file]) }}" title="{{ trans('translation-tool::panel.delete.button') }}" aria-label="{{ trans('translation-tool::panel.delete.button') }}"><i class="glyphicon glyphicon-trash" aria-hidden="true"></i></button>
+							</td>
+						@endif
 					</tr>
 			@endforeach
 		</tbody>

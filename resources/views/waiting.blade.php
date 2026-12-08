@@ -24,14 +24,29 @@
 			</thead>
 			<tbody>
 				@foreach($rows as $row)
+					{{-- A key deleted for good is on no page of its own; it is listed here until its removal is committed. --}}
+					@php
+						$deleted = in_array($row->status, HighSolutions\TranslationManager\Models\Translation::GONE, true);
+						$purged = $row->status === HighSolutions\TranslationManager\Models\Translation::STATUS_PURGED;
+					@endphp
 					<tr>
-						<td class="tm-key"><a href="{{ route('translation-manager.text', ['group' => $row->group, 'key' => $row->key]) }}">{{ $row->group }}.<strong>{{ $row->key }}</strong></a></td>
+						<td class="tm-key">
+							@if($purged)
+								{{ $row->group }}.<strong>{{ $row->key }}</strong>
+							@else
+								<a href="{{ $deleted ? route('translation-manager.deleted') : route('translation-manager.text', ['group' => $row->group, 'key' => $row->key]) }}">{{ $row->group }}.<strong>{{ $row->key }}</strong></a>
+							@endif
+						</td>
 						<td @if(HighSolutions\TranslationManager\Service::isRtl($row->locale)) dir="rtl" @endif>{!! nl2br(e($row->base_value)) !!}</td>
 						<td @if(HighSolutions\TranslationManager\Service::isRtl($row->locale)) dir="rtl" @endif>
-							@if($row->ai)
-								<span class="label label-info" title="{{ trans('translation-tool::panel.ai.markTitle') }}">{{ trans('translation-tool::panel.ai.mark') }}</span>
+							@if($deleted)
+								<span class="label label-danger">{{ trans('translation-tool::panel.waiting.deleted') }}</span>
+							@else
+								@if($row->ai)
+									<span class="label label-info" title="{{ trans('translation-tool::panel.ai.markTitle') }}">{{ trans('translation-tool::panel.ai.mark') }}</span>
+								@endif
+								{!! nl2br(e($row->value)) !!}
 							@endif
-							{!! nl2br(e($row->value)) !!}
 						</td>
 						<td class="text-nowrap">{{ app(HighSolutions\TranslationManager\Service::class)->changedLine($row->changed_by_name, $row->changed_at) }}</td>
 					</tr>

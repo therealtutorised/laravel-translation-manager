@@ -44,6 +44,7 @@
 							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-tool::panel.nav.admin') }} <span class="caret"></span></a>
 							<ul class="dropdown-menu">
 								<li><a href="{{ route('translation-manager.waiting') }}">{{ trans('translation-tool::panel.nav.waiting') }}</a></li>
+								<li><a href="{{ route('translation-manager.deleted') }}">{{ trans('translation-tool::panel.nav.deleted') }}</a></li>
 								<li><a href="{{ route('translation-manager.translators') }}">{{ trans('translation-tool::panel.nav.translators') }}</a></li>
 								<li role="separator" class="divider"></li>
 								<li>
@@ -143,6 +144,7 @@
 				'aiProblems' => trans('translation-tool::panel.ai.problems'),
 				'aiReload' => trans('translation-tool::panel.ai.reload'),
 				'shown' => trans('translation-tool::panel.find.shown'),
+				'deleteConfirm' => trans('translation-tool::panel.delete.confirm'),
 			],
 		];
 	@endphp

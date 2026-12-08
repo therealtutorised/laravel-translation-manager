@@ -123,13 +123,26 @@ class LangFiles
      */
     public function groupExists(string $group): bool
     {
+        return $this->localesOf($group) !== [];
+    }
+
+    /**
+     * The languages a file exists in.
+     *
+     * @return string[]
+     */
+    public function localesOf(string $group): array
+    {
+        $locales = [];
+
         foreach (array_keys($this->all()) as $name) {
-            if (explode('/', $name, 2)[1] === $group) {
-                return true;
+            [$locale, $file] = explode('/', $name, 2);
+            if ($file === $group) {
+                $locales[] = $locale;
             }
         }
 
-        return false;
+        return $locales;
     }
 
     public function sourceLocale(): ?string
@@ -191,7 +204,7 @@ class LangFiles
      * The new source is checked before it replaces the file: it must load and
      * hold exactly the old texts plus the changes.
      *
-     * @param  array<string, string>  $changes  Dotted key => text.
+     * @param  array<string, string|null>  $changes  Dotted key => text; null removes the key.
      *
      * @throws LangFileException  Nothing is written.
      */
@@ -221,7 +234,8 @@ class LangFiles
                 throw new LangFileException('The lang file is not writable.', 'errors.notWritable');
             }
 
-            $expected = array_replace($this->load($path), array_map('strval', $changes));
+            $removed = array_filter($changes, 'is_null');
+            $expected = array_diff_key(array_replace($this->load($path), array_map('strval', array_diff_key($changes, $removed))), $removed);
             $written = $this->load($temp);
             ksort($expected);
             ksort($written);

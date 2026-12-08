@@ -232,6 +232,35 @@ jQuery(function ($) {
 			});
 	});
 
+	// Deleting a key takes its row away; the deleted keys page can bring it back.
+	$(document).on('click', '.tm-delete', function () {
+		var $button = $(this);
+		var $row = $button.closest('tr');
+
+		if (!window.confirm(TM.texts.deleteConfirm.replace(':key', $row.attr('data-key')))) {
+			return;
+		}
+
+		$button.prop('disabled', true);
+
+		$.post($button.attr('data-url'), { key: $row.attr('data-k') })
+			.done(function (response) {
+				if (response && response.success) {
+					var $table = $row.closest('table');
+					$row.remove();
+					$table.trigger('update');
+					return;
+				}
+
+				window.alert(response && response.msg ? response.msg : TM.texts.failed);
+				$button.prop('disabled', false);
+			})
+			.fail(function (xhr) {
+				window.alert(failure(xhr, TM.texts.error));
+				$button.prop('disabled', false);
+			});
+	});
+
 	// The AI buttons: a column, a row or one cell.
 	function aiStatus($content) {
 		$('.tm-ai-status').prop('hidden', false).empty().append($content);
