@@ -51,7 +51,7 @@ class Manager
     public function truncateTranslations()
     {
         // Not truncate: other applications can have rows in the same table.
-        Translation::query()->delete();
+        Translation::withDeleted()->delete();
     }
 
     public function getConfig($key = null)

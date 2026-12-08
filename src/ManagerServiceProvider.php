@@ -132,6 +132,7 @@ class ManagerServiceProvider extends ServiceProvider {
 
         $this->app->singleton(Importer::class);
         $this->app->singleton(Saver::class);
+        $this->app->singleton(Deleter::class);
 
         $this->app->singleton(ContentGroups::class, function($app) {
             $config = $app['config']['translation-tool'];
@@ -279,6 +280,11 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->get('/sheet', 'SheetController@download')->middleware('throttle:20,1')->name('translation-manager.sheet');
             $router->get('/waiting', 'PageController@waiting')->middleware($admin)->name('translation-manager.waiting');
             $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
+            // A delete takes the key off every page that uses it.
+            $router->post('/delete/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'DeletedController@destroy')->middleware($admin)->name('translation-manager.delete');
+            $router->get('/deleted', 'DeletedController@index')->middleware($admin)->name('translation-manager.deleted');
+            $router->post('/undelete/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'DeletedController@restore')->middleware($admin)->name('translation-manager.undelete');
+            $router->post('/purge/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'DeletedController@purge')->middleware($admin)->name('translation-manager.purge');
             $router->get('/translators', 'TranslatorController@index')->middleware($admin)->name('translation-manager.translators');
             $router->post('/translators', 'TranslatorController@store')->middleware($admin)->name('translation-manager.translators.store');
             // A plain id, looked up after Authorize: a model binding would answer 404 or 403 to anyone and tell which ids exist.

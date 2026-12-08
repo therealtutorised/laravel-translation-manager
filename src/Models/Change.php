@@ -43,6 +43,15 @@ class Change extends Model
     /** A person kept a machine translation as it is. */
     const ACTION_CONFIRM = 'confirm';
 
+    /** A person deleted the key; the old text is kept here and in the deleted row. */
+    const ACTION_DELETE = 'delete';
+    /** A person restored a deleted key. */
+    const ACTION_UNDELETE = 'undelete';
+    /** A person deleted a deleted key for good: it can no longer be restored. */
+    const ACTION_PURGE = 'purge';
+    /** The tool removed a deleted key again after the lang file was reset. */
+    const ACTION_REMOVE = 'remove';
+
     /** Actions that put a text of the tool into a lang file. */
     const WRITES = [self::ACTION_EDIT, self::ACTION_RESOLVE, self::ACTION_AI];
 

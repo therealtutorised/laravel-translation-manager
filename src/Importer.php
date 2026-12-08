@@ -27,6 +27,14 @@ use Illuminate\Support\Facades\Schema;
  * - published row, file holds anything else: conflict. Nothing is written.
  * - conflict row: kept until the file holds the row's text, or the text from
  *   before the change again; then it is handled like a published row.
+ * - deleted row: the key stays deleted. While version control holds it, it
+ *   is removed from the file again after every reset, whatever its text.
+ *   When a deploy brings the file without it, the removal is committed; the
+ *   row stays for a restore. A key that a deploy brings after that is a
+ *   developer's new key, and the row follows the file again.
+ * - purged row (deleted for good while version control held the key):
+ *   removed from the file again like a deleted row, and dropped when a
+ *   deploy brings the file without the key.
  */
 class Importer
 {
@@ -105,7 +113,8 @@ class Importer
 
     protected function namesWithRows(): array
     {
-        return Translation::query()
+        // With the deleted keys: their rows wait for a deploy without the key, also when the whole file goes.
+        return Translation::withDeleted()
             ->select('locale', 'group')->distinct()->get()
             ->map(fn ($row) => $row->locale . '/' . $row->group)
             ->all();
@@ -154,12 +163,13 @@ class Importer
     public function importFile(string $locale, string $group, bool $rewritten = false): int
     {
         $texts = $this->files->read($locale, $group);
-        $rows = Translation::where('locale', $locale)->where('group', $group)->get()->keyBy('key');
+        $rows = Translation::withDeleted()->where('locale', $locale)->where('group', $group)->get()->keyBy('key');
 
         $inserts = [];
         $deletes = [];
         $updates = [];
         $writeBack = [];
+        $removeAgain = [];
         $log = [];
         $now = now();
 
@@ -180,6 +190,30 @@ class Importer
 
         foreach ($rows as $key => $row) {
             $text = $texts[$key] ?? null;
+
+            if (in_array($row->status, Translation::GONE, true)) {
+                $purged = $row->status === Translation::STATUS_PURGED;
+
+                if ($text === null) {
+                    // A deploy brought the file without the key: the removal is committed.
+                    if ($rewritten && $row->base_value !== null) {
+                        $log[] = [$row, Change::ACTION_COMMITTED, $row->base_value, null];
+                        // A key deleted for good was kept only for this moment.
+                        if ($purged) {
+                            $deletes[] = $row->id;
+                        } else {
+                            $updates[] = $row->fill(['base_value' => null]);
+                        }
+                    }
+                } elseif (!$purged && $rewritten && $row->base_value === null && !$this->toolWroteEarlier($row, $text)) {
+                    // Version control had no such key any more, so a developer has added it again.
+                    $log[] = [$row, Change::ACTION_UNDELETE, null, $text];
+                    $updates[] = $row->fill(['value' => $text, 'status' => Translation::STATUS_SAVED, 'ai' => false]);
+                } else {
+                    $removeAgain[$key] = $text;
+                }
+                continue;
+            }
 
             // A key added in the tool that has no text yet: the file's text fills it.
             if ($row->value === null) {
@@ -225,12 +259,18 @@ class Importer
             }
         }
 
-        if ($writeBack !== []) {
+        if ($writeBack !== [] || $removeAgain !== []) {
             try {
-                $this->files->write($locale, $group, array_map(fn ($row) => $row->value, $writeBack));
+                $this->files->write($locale, $group, array_map(fn ($row) => $row->value, $writeBack) + array_map(fn () => null, $removeAgain));
 
                 foreach ($writeBack as $row) {
                     $log[] = [$row, Change::ACTION_RESTORE, $row->base_value, $row->value];
+                }
+
+                // The text the file brought is what version control holds now.
+                foreach ($removeAgain as $key => $text) {
+                    $log[] = [$rows[$key], Change::ACTION_REMOVE, $text, null];
+                    $updates[] = $rows[$key]->fill(['base_value' => $text]);
                 }
             } catch (LangFileException $e) {
                 // The rows keep their texts; the file stays as the deploy left it.
@@ -246,7 +286,7 @@ class Importer
                 }
 
                 foreach (array_chunk($deletes, 500) as $chunk) {
-                    Translation::whereIn('id', $chunk)->delete();
+                    Translation::withDeleted()->whereIn('id', $chunk)->delete();
                 }
 
                 foreach ($updates as $row) {

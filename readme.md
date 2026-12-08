@@ -152,6 +152,8 @@ There is no Publish or Export step.
 | `saved`     | The same as the lang file and version control                                             |
 | `published` | Written to the lang file on this server, waiting for a commit                             |
 | `conflict`  | The lang file holds a third text, usually a developer's change. Nothing is overwritten until a person decides |
+| `deleted`   | An admin deleted the key. The row is kept, out of sight, so the key stays deleted after a deploy and can be restored |
+| `purged`    | An admin deleted a deleted key for good while version control still held it. The row has no text and goes when the removal is committed |
 
 ### What happens after a deploy
 
@@ -166,6 +168,11 @@ Before every request the tool compares each lang file's modification time, size 
 | `published` | an older text that the tool wrote          | That version was committed; the row's text is written back |
 | `published` | anything else                              | `conflict`                                                |
 | `conflict`  | the row's text, or the text from before the edit | Handled like `published` again                      |
+| `deleted`   | the key is back, with any text             | The key is removed from the file again                    |
+| `deleted`   | a deploy brought the file without the key  | The removal is in version control; the row stays for a restore |
+| `deleted`, removal in version control | a deploy brings the key with a text the tool never wrote | A developer added the key again: stored as `saved` |
+| `purged`    | the key is back, with any text             | The key is removed from the file again                    |
+| `purged`    | a deploy brought the file without the key  | The row is deleted                                        |
 
 Every change is recorded in the `tm_changes` table: who, when, the old and the new text.
 
@@ -175,6 +182,19 @@ Anyone who may edit the text settles a conflict (`POST translations/resolve/{fil
 
     - Keep the file's text: the row follows the file again, or is removed when the file has no such key
     - Keep the tool's text, or send a new one as `value`: it is written over the file, and the file's text becomes the text before the change
+
+### Deleting keys
+
+An admin deletes a key with the button at the end of its row (`POST translations/delete/{file}` with `key`):
+
+    - The key's line is removed from the lang file of every language at once. A comment above the line stays; an array that the key leaves empty goes with it
+    - Pages whose code still uses the key show the key in place of a text. The tool can't tell whether code uses a key
+    - Version control holds the key until someone commits the lang files, so the tool removes it again after every deploy that brings it back. The page "Waiting for a commit" lists such keys. Once the removal is committed, a key of that name in a later deploy is a developer's new key and stays
+    - A text can't be saved for a deleted key, and a deleted key can't be added again; it is restored
+
+The page `translations/deleted` lists the deleted keys with the texts they had. Restore (`POST translations/undelete/{file}` with `key`) writes the texts back into the lang files: a text that version control still has is `saved` again, any other is `published`. A restored key lands where a new key would: at the end of its array in the source language, after the same neighbour in the others. A key stays restorable after its removal is committed.
+
+Delete for good (`POST translations/purge/{file}` with `key`) takes a deleted key off that page; it can't be restored after that. The change log keeps the texts it had. Where version control still holds the key, a row with the status `purged` and no text stays until a deploy brings the file without the key, so the key doesn't come back in between. Until then the key can't be added again, and "Waiting for a commit" lists it.
 
 ### Access
 
@@ -186,7 +206,7 @@ Admins are your application's users. A gate decides who they are; define it in y
 
 Admins can do everything. Translators are not users of your application: they have accounts of the tool's own (`tm_accounts`), which admins create on the page `translations/translators`, and they sign in at `translations/login` through a session guard the package registers (`translation-manager`). So nothing in your application changes for them, and they can't sign in to it.
 
-Each account has a grant (`tm_grants`): the languages it edits, the content groups it edits, and a reference language to read beside the source. A translator sees only those, and can't import or manage accounts. With `Accept: application/json` the translators routes (`GET`, `POST translations/translators`, `PUT`, `DELETE translations/translators/{account}`) answer in JSON.
+Each account has a grant (`tm_grants`): the languages it edits, the content groups it edits, and a reference language to read beside the source. A translator sees only those, and can't import, delete or restore keys, or manage accounts. With `Accept: application/json` the translators routes (`GET`, `POST translations/translators`, `PUT`, `DELETE translations/translators/{account}`) answer in JSON.
 
 A signed-in translator comes first: the same browser session may also hold one of your users, for example while the translator looks at the site as a sample user. The change log stores whether each change was made by an application user or a translator account. People with no session get the tool's sign-in page; `app_login_url` links admins from there to your own. Set `browse_view` to show translators a view of yours in the top bar.
 
@@ -306,6 +326,15 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.4.0
+* Admins delete a key with a button at the end of its row, in a file's grid and in the search. The key leaves the lang file of every language at once; a comment above its line stays. Pages whose code still uses the key show the key in place of a text
+* A deleted key stays deleted across deploys: while version control still holds it, the tool removes it from the file again after each deploy, and "Waiting for a commit" lists it
+* New page "Deleted keys" (`GET /deleted`, admins): the deleted keys with the texts they had, and a button that restores a key with its texts
+* "Delete for good" on that page removes a deleted key from it; such a key can't be restored. A key that version control still holds stays deleted across deploys all the same
+* New routes `POST /delete/{file}`, `POST /undelete/{file}` and `POST /purge/{file}`. New statuses `deleted` and `purged` in `tm_translations`, hidden from every query by a global scope (`Translation::withDeleted()`, `onlyDeleted()`); no migration. New change log actions `delete`, `undelete`, `purge` and `remove`
+* `LangWriter::apply()` and `LangFiles::write()` take `null` as a text to remove a key. `LangFiles::localesOf()` lists the languages a file exists in
+* A save or "Add keys" for a deleted key is refused with its own text, and the AI button skips such keys. `translation-tool:reset` also clears deleted keys
 
 4.3.1
 * The edit box is bigger: 8 rows, and 640 pixels wide where the window has room (300 in the side panel, as before). Its width rule lost to x-editable's own, so the box was about 200 pixels wide

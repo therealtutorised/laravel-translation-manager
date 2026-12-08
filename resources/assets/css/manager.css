@@ -43,6 +43,12 @@ body { padding-bottom: 40px; }
 [dir="rtl"] .tm-meta { text-align: right; }
 
 .tm-changes td { word-break: break-word; }
+/* The delete button of a row, and the deleted keys with the texts they had. */
+.tm-grid .tm-actions { width: 1%; white-space: nowrap; vertical-align: top; cursor: default; }
+.tm-deleted td { word-break: break-word; vertical-align: top; }
+.tm-deleted .tm-deleted-text { margin-bottom: 4px; }
+.tm-deleted .tm-deleted-actions { white-space: nowrap; }
+.tm-deleted .tm-deleted-actions form { display: inline-block; margin-left: 4px; }
 .tm-inline-form { display: inline-block; }
 .tm-grants td { vertical-align: top; }
 /* A browser extension may add its own elements to a row; outside a cell they would become an extra column. */

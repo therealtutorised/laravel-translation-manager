@@ -68,13 +68,12 @@ class PageController extends BaseController
     }
 
     /**
-     * Texts written on this server and not in version control yet, by lang file. Admins only.
+     * Texts written and keys deleted on this server that version control doesn't hold yet, by lang file. Admins only.
      */
     public function waiting()
     {
         $files = [];
-        $rows = Translation::where('status', Translation::STATUS_PUBLISHED)->whereNotNull('value')
-            ->orderBy('locale')->orderBy('group')->orderBy('key')->get();
+        $rows = Translation::waiting()->orderBy('locale')->orderBy('group')->orderBy('key')->get();
 
         foreach ($rows as $row) {
             $files[$row->locale . '/' . $row->group . '.php'][] = $row;

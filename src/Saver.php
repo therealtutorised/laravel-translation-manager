@@ -73,6 +73,7 @@ class Saver
             $isSource = $sourceLocale === null || $sourceLocale === $locale;
             $sourceTexts = $isSource ? $fileTexts : $this->files->read($sourceLocale, $group);
             $strict = $ai || $strict || !app(Access::class)->isAdmin();
+            $deleted = $this->deletedKeys($group, array_keys($texts));
 
             $write = [];
             $changed = [];
@@ -83,6 +84,15 @@ class Saver
                 $key = (string) $key;
                 // A text copied from a page in find mode carries key codes.
                 $text = KeyCode::strip((string) $text);
+
+                // A page opened before the delete can still send a text for the key.
+                if (isset($deleted[$key])) {
+                    if ($ai) {
+                        continue;
+                    }
+
+                    throw new LangFileException("The key [{$key}] is deleted.", $deleted[$key], ['key' => $key]);
+                }
 
                 if ($text === '') {
                     throw new LangFileException('A text can not be empty.', 'errors.empty');
@@ -298,7 +308,31 @@ class Saver
     }
 
     /**
+     * Those of the keys that are deleted in any language of the file, each
+     * with the text that says why nothing is saved: a deleted key can be
+     * restored, one deleted for good waits for its removal to be committed.
+     *
+     * @return array<string, string>  Dotted key => key of the error text.
+     */
+    protected function deletedKeys(string $group, array $keys): array
+    {
+        $rows = Translation::withDeleted()->whereIn('status', Translation::GONE)->where('group', $group)
+            ->whereIn('key', array_map('strval', $keys))->toBase()->get(['key', 'status']);
+
+        $deleted = [];
+        foreach ($rows as $row) {
+            if ($row->status === Translation::STATUS_DELETED || !isset($deleted[$row->key])) {
+                $deleted[$row->key] = $row->status === Translation::STATUS_DELETED ? 'errors.deleted' : 'errors.purged';
+            }
+        }
+
+        return $deleted;
+    }
+
+    /**
      * Add keys that have no text yet. They reach the lang files with their first text.
+     *
+     * @throws LangFileException  Nothing was added.
      */
     public function addKeys(string $group, array $keys, array $locales, ?Actor $actor = null): void
     {
@@ -309,6 +343,11 @@ class Saver
         }
 
         $this->lock->run(function () use ($group, $keys, $locales, $actor) {
+            // A deleted key comes back by restoring it, with its texts.
+            foreach ($this->deletedKeys($group, $keys) as $key => $why) {
+                throw new LangFileException("The key [{$key}] is deleted.", $why, ['key' => (string) $key]);
+            }
+
             foreach ($keys as $key) {
                 if (in_array('', explode('.', (string) $key), true)) {
                     continue;
