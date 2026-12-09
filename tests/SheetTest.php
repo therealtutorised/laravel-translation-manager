@@ -83,6 +83,12 @@ class SheetTest extends TestCase
         $rows = $this->download('/translations/sheet?file=teacher&q=title')->getSheetByName(SheetExporter::SHEET)->toArray();
         $this->assertSame([['File', 'Key', 'fi (source)', 'en'], ['teacher', 'title', 'Title fi', 'Title en']], $rows);
 
+        // The file's name says what it holds: a lang file, a search, or everything.
+        $today = date('Y-m-d');
+        $this->get('/translations/sheet?file=teacher&q=title')->assertDownload("translations_teacher_{$today}.xlsx");
+        $this->get('/translations/sheet?q=title')->assertDownload("translations_search_{$today}.xlsx");
+        $this->get('/translations/sheet')->assertDownload("translations_all_{$today}.xlsx");
+
         // Nothing to download outside the grant, and no file for a name that is not a lang file.
         $this->get('/translations/sheet?q=task_one')->assertRedirect()->assertSessionHasErrors();
         $this->get('/translations/sheet?file=' . urlencode('../teacher'))->assertNotFound();

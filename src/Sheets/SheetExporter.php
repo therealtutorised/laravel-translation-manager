@@ -125,13 +125,20 @@ class SheetExporter
     }
 
     /**
-     * The download's name: the application and the day, nothing about the person or the search.
+     * The download's name: what it holds and the day. A lang file's
+     * download is named after the file; one across files is "search" when
+     * filters narrowed it and "all" when it holds every text. Nothing about
+     * the person, and never the search words.
      */
-    public function fileName(): string
+    public function fileName(?string $file = null, bool $filtered = false): string
     {
-        $app = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) config('translation-tool.app'))), '-');
+        // Letters of any alphabet stay; a slash or a space can't be in a file name everywhere.
+        $what = trim((string) preg_replace('/[^\pL\pN._-]+/u', '-', (string) $file), '-.');
+        if ($what === '') {
+            $what = $filtered ? 'search' : 'all';
+        }
 
-        return 'translations-' . ($app === '' ? 'app' : $app) . '-' . date('Y-m-d') . '.xlsx';
+        return 'translations_' . $what . '_' . date('Y-m-d') . '.xlsx';
     }
 
     /**

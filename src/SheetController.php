@@ -54,7 +54,7 @@ class SheetController extends BaseController
         // Built before the answer starts, so a failure is an error page and not half a file.
         $book = $exporter->build($rows, $locales);
 
-        return response()->streamDownload(fn () => $exporter->write($book), $exporter->fileName(), ['Content-Type' => SheetExporter::MIME]);
+        return response()->streamDownload(fn () => $exporter->write($book), $exporter->fileName($file, $finder->filtering($filters)), ['Content-Type' => SheetExporter::MIME]);
     }
 
     /**
