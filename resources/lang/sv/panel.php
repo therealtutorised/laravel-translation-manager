@@ -172,6 +172,15 @@ return [
 		'button' => 'Radera den här nyckeln',
 		'confirm' => 'Radera nyckeln :key på alla språk? Sidor som använder den visar nyckeln i stället för en text. En administratör kan återställa den under Raderade nycklar.',
 	],
+	'order' => [
+		'move' => 'Dra för att flytta raden',
+		'reset' => 'Återställ standardordningen',
+		'resetConfirm' => 'Återställa filens standardordning? Ordningen som sparats för nycklarna tas bort för alla.',
+		'resetDone' => 'Standardordningen är återställd.',
+		'off' => 'Rader kan flyttas när filen visar alla sina nycklar i den sparade ordningen: inga filter och ingen sortering via en kolumnrubrik.',
+		'stale' => 'Ordningen sparades inte eftersom sidan är inaktuell. Ladda om sidan och försök igen.',
+		'number' => 'Nyckelns ordningsnummer i filen',
+	],
 	'deleted' => [
 		'title' => 'Raderade nycklar',
 		'intro' => 'De här nycklarna har raderats i verktyget. Här syns texterna som de hade. En återställning skriver nyckelns texter tillbaka i språkfilerna. En nyckel som raderas för gott försvinner från den här sidan och kan inte återställas.',

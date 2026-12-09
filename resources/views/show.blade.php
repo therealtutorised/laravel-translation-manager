@@ -25,7 +25,19 @@
 		<i class="glyphicon glyphicon-plus"></i> {{ trans('translation-tool::panel.add.button') }}
 	</button>
 	@include('translation-tool::sheet_button', ['file' => $group])
+	@if($canOrder)
+		{{-- Shown once the file has an order; the first move shows it without a reload. --}}
+		<form method="POST" action="{{ route('translation-manager.order.reset', ['group' => $group]) }}" class="tm-order-reset" data-confirm="{{ trans('translation-tool::panel.order.resetConfirm') }}" @if(!$ordered) hidden @endif>
+			@csrf
+			@method('DELETE')
+			<button type="submit" class="btn btn-default">{{ trans('translation-tool::panel.order.reset') }}</button>
+		</form>
+	@endif
 </div>
+@if($isAdmin)
+	{{-- Why the rows can't be moved: a filter of the page, or the key filter or a column sort (manager.js). --}}
+	<p class="text-muted tm-order-off" @if($canOrder) hidden @endif>{{ trans('translation-tool::panel.order.off') }}</p>
+@endif
 
 <div class="collapse" id="tm-add">
 	<form class="well" method="POST" action="{{ route('translation-manager.add', ['group' => $group]) }}">

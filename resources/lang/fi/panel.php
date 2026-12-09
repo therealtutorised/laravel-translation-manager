@@ -172,6 +172,15 @@ return [
 		'button' => 'Poista tämä avain',
 		'confirm' => 'Poistetaanko avain :key kaikista kielistä? Sivut, jotka käyttävät sitä, näyttävät tekstin paikalla avaimen. Ylläpitäjä voi palauttaa sen Poistetut avaimet -sivulta.',
 	],
+	'order' => [
+		'move' => 'Siirrä riviä vetämällä',
+		'reset' => 'Palauta oletusjärjestys',
+		'resetConfirm' => 'Palautetaanko tiedoston oletusjärjestys? Avaimille tallennettu järjestys poistuu kaikilta.',
+		'resetDone' => 'Oletusjärjestys on palautettu.',
+		'off' => 'Rivejä voi siirtää, kun tiedostosta näkyvät kaikki avaimet tallennetussa järjestyksessä: ei suodattimia eikä lajittelua sarakkeen otsikosta.',
+		'stale' => 'Järjestystä ei tallennettu, koska sivu on vanhentunut. Lataa sivu uudelleen ja yritä uudestaan.',
+		'number' => 'Avaimen järjestysnumero tiedostossa',
+	],
 	'deleted' => [
 		'title' => 'Poistetut avaimet',
 		'intro' => 'Nämä avaimet on poistettu työkalussa. Näet tässä tekstit, jotka niillä oli. Palautus kirjoittaa avaimen tekstit takaisin kielitiedostoihin. Pysyvästi poistettu avain poistuu tältä sivulta, eikä sitä voi palauttaa.',

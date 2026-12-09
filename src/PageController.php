@@ -33,6 +33,7 @@ class PageController extends BaseController
         return view('translation-tool::search', $this->service->page([
             'locales' => $locales,
             'rows' => $found['rows'],
+            'numbers' => app(KeyOrder::class)->numbers(array_keys($found['rows'])),
             'more' => $found['more'],
             'conflicts' => $finder->conflictTexts($found['rows']),
             'filters' => $filters,

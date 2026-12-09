@@ -26,6 +26,7 @@ class AssetController extends BaseController
         'js/bootstrap-editable-1.5.1.min.js' => 'application/javascript',
         'js/jquery-3.7.1.min.js' => 'application/javascript',
         'js/jquery.tablesorter-2.31.3.min.js' => 'application/javascript',
+        'js/sortable-1.15.7.min.js' => 'application/javascript',
         'js/find.js' => 'application/javascript',
         'js/manager.js' => 'application/javascript',
     ];

@@ -294,6 +294,9 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->get('/deleted', 'DeletedController@index')->middleware($admin)->name('translation-manager.deleted');
             $router->post('/undelete/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'DeletedController@restore')->middleware($admin)->name('translation-manager.undelete');
             $router->post('/purge/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'DeletedController@purge')->middleware($admin)->name('translation-manager.purge');
+            // The order of a file's keys is the same for everyone.
+            $router->post('/order/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'OrderController@move')->middleware($admin)->name('translation-manager.order');
+            $router->delete('/order/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'OrderController@reset')->middleware($admin)->name('translation-manager.order.reset');
             $router->get('/translators', 'TranslatorController@index')->middleware($admin)->name('translation-manager.translators');
             $router->post('/translators', 'TranslatorController@store')->middleware($admin)->name('translation-manager.translators.store');
             // A plain id, looked up after Authorize: a model binding would answer 404 or 403 to anyone and tell which ids exist.

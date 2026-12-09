@@ -155,6 +155,7 @@
 	<script src="{{ Asset::url('js/bootstrap-3.4.1.min.js') }}"></script>
 	<script src="{{ Asset::url('js/bootstrap-editable-1.5.1.min.js') }}"></script>
 	<script src="{{ Asset::url('js/jquery.tablesorter-2.31.3.min.js') }}"></script>
+	<script src="{{ Asset::url('js/sortable-1.15.7.min.js') }}"></script>
 	<script src="{{ Asset::url('js/manager.js') }}"></script>
 </body>
 </html>
