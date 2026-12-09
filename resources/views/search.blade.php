@@ -16,6 +16,7 @@
 	@if($more)
 		<p class="alert alert-info">{{ trans('translation-tool::panel.search.more', ['count' => HighSolutions\TranslationManager\Finder::LIMIT]) }}</p>
 	@endif
-	@include('translation-tool::grid')
+	{{-- Someone who sees one content group would read the same label on every row. --}}
+	@include('translation-tool::grid', ['groupLabels' => count($menu) > 1 ? array_map(fn ($entry) => $entry['label'], $menu) : null])
 @endif
 @endsection

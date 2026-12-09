@@ -266,7 +266,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting;
 
     - Menu: files by content group, with readable names from `file_labels`. A file whose keys sit in several groups shows up under each, with only that group's keys; admins find keys no group claims under "Other files"
     - Grid: one row per key with its full name (`file.key`), one column per language; the source language first, then the translator's reference language. Click a text to edit it; under it is who changed it last and when
-    - Filters: status, missing texts, AI texts not confirmed, edited by, content group; search across all files by key, by text or by the full key as a page shows it. The search words, and what the key filter of a file matches, are marked in the grid (browsers with the CSS Custom Highlight API)
+    - Filters: status, missing texts, AI texts not confirmed, edited by, content group; search across all files by key, by text or by the full key as a page shows it. A search result names the content group of its key. The search words, and what the key filter of a file matches, are marked in the grid (browsers with the CSS Custom Highlight API)
     - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
     - One text: every language, the conflict if any, and its history
     - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, and the translators' accounts and grants
@@ -326,6 +326,9 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.5.0
+* A search result names the content group of its key, in small print under the key, so the list shows where each text appears. Someone who sees one content group only gets no label
 
 4.4.0
 * Admins delete a key with a button at the end of its row, in a file's grid and in the search. The key leaves the lang file of every language at once; a comment above its line stays. Pages whose code still uses the key show the key in place of a text
