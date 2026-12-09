@@ -111,14 +111,17 @@ class SheetController extends BaseController
             return $this->gone();
         }
 
+        // What the preview listed. Nothing else is saved: a cell that has become a change since then waits for a new look.
+        $seen = is_string($request->input('seen')) ? array_values(array_filter(explode(',', $request->input('seen')), 'strlen')) : [];
+
         try {
-            $result = $plan->apply($upload, $this->choices($request));
+            $result = $plan->apply($upload, $this->choices($request, $seen), $seen);
         } catch (LangFileException $e) {
             return redirect()->route('translation-manager.sheet.preview', ['token' => $token])->withErrors($e->text());
         }
 
-        // What could not be written stays kept, so the person can try again without the file.
-        $retry = $result['failed'] !== [];
+        // What could not be written, or was not listed, stays kept: the person can look again without the file.
+        $retry = $result['failed'] !== [] || $result['unseen'] > 0;
         if (!$retry) {
             $store->forget($token);
         }
@@ -129,19 +132,16 @@ class SheetController extends BaseController
     /**
      * The choices for the texts both sides changed: entry id => "mine" or "tool".
      *
+     * @param  string[]  $seen  Ids of the entries the preview listed.
      * @return array<string, string>
      */
-    protected function choices(Request $request): array
+    protected function choices(Request $request, array $seen): array
     {
         $allowed = [SheetPlan::MINE, SheetPlan::TOOL];
-        $choices = [];
 
         // One choice for every row without its own, but only for rows the preview listed: a text that changed since then is a new row.
         $rest = $request->input('rest');
-        $seen = $request->input('seen');
-        if (in_array($rest, $allowed, true) && is_string($seen)) {
-            $choices = array_fill_keys(array_filter(explode(',', $seen), 'strlen'), $rest);
-        }
+        $choices = in_array($rest, $allowed, true) ? array_fill_keys($seen, $rest) : [];
 
         foreach ((array) $request->input('choices') as $id => $choice) {
             if (in_array($choice, $allowed, true)) {

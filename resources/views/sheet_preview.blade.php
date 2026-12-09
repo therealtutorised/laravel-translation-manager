@@ -15,6 +15,8 @@
 
 <form method="POST" action="{{ route('translation-manager.sheet.confirm', ['token' => $token]) }}">
 	@csrf
+	{{-- The rows this page lists: only these are saved, and the choice for the rest holds only for these. --}}
+	<input type="hidden" name="seen" value="{{ implode(',', array_column(array_merge($changes, $both), 'id')) }}">
 
 	@if($changes !== [])
 		<h4>{{ trans('translation-tool::panel.sheet.preview.changes') }} <span class="badge">{{ count($changes) }}</span></h4>
@@ -25,8 +27,6 @@
 	@if($both !== [])
 		<h4>{{ trans('translation-tool::panel.sheet.preview.both') }} <span class="badge">{{ count($both) }}</span></h4>
 		<p>{{ trans('translation-tool::panel.sheet.preview.bothHelp') }}</p>
-		{{-- The rows this page lists: the choice for the rest holds only for these. --}}
-		<input type="hidden" name="seen" value="{{ implode(',', array_column($both, 'id')) }}">
 		<p>
 			{{ trans('translation-tool::panel.sheet.preview.rest') }}
 			<label class="radio-inline"><input type="radio" name="rest" value="mine"> {{ trans('translation-tool::panel.sheet.preview.restMine') }}</label>

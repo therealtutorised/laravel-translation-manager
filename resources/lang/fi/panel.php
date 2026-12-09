@@ -123,7 +123,7 @@ return [
 			'excluded' => 'Tätä tiedostoa ei voi muokata työkalussa.',
 			'twice' => 'Tiedostossa tämä avain on kahdella rivillä eri teksteillä.',
 			'long' => 'Työkalun teksti on liian pitkä taulukon soluun, joten se jätettiin pois ladatusta tiedostosta.',
-			'formula' => 'Solussa on kaava, ei tekstiä.',
+			'formula' => 'Solussa on kaava tai virhearvo, ei tekstiä.',
 		],
 		'result' => [
 			'title' => 'Taulukon lähetys',
@@ -131,6 +131,7 @@ return [
 			'none' => 'Mitään ei tallennettu.',
 			'conflicts' => ':count tekstiä ei kirjoitettu, koska sen kielitiedosto oli sillä välin muuttunut. Siinä on nyt ristiriita: ratkaise se täällä.|:count tekstiä ei kirjoitettu, koska niiden kielitiedostot olivat sillä välin muuttuneet. Niissä on nyt ristiriita: ratkaise ne täällä.',
 			'kept' => ':count rivillä työkalun teksti jäi, kuten valitsit.|:count rivillä työkalun teksti jäi, kuten valitsit.',
+			'unseen' => ':count tekstistä tuli tavallinen muutos sen jälkeen, kun avasit listan, joten sitä ei tallennettu. Tarkista lista uudelleen.|:count tekstistä tuli tavallinen muutos sen jälkeen, kun avasit listan, joten niitä ei tallennettu. Tarkista lista uudelleen.',
 			'unchosen' => ':count rivillä ei ollut valintaa, joten työkalun teksti jää.|:count rivillä ei ollut valintaa, joten työkalun teksti jää.',
 			'open' => ':count tekstissä on avoin ristiriita, eikä sitä tallennettu.|:count tekstissä on avoin ristiriita, eikä niitä tallennettu.',
 			'refused' => ':count teksti hylättiin.|:count tekstiä hylättiin.',

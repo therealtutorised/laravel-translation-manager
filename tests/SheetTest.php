@@ -91,7 +91,7 @@ class SheetTest extends TestCase
     /**
      * What: a text that starts with "=" is stored in the file as a string,
      * in the working sheet and in the hidden one, and an uploaded cell that
-     * holds a real formula is refused.
+     * holds a real formula or an error value is refused.
      * Where: SheetExporter::line(), SheetReader::rows() and SheetPlan::make().
      * Why: translators can write any text, and a spreadsheet program would
      * run a formula cell on the next person's computer; a formula's result
@@ -109,13 +109,17 @@ class SheetTest extends TestCase
             $this->assertFalse($cell->isFormula());
         }
 
-        $upload = $this->upload('/translations/sheet', fn ($sheet) => $sheet->setCellValueExplicit($this->at($sheet, 'teacher', 'title', 'en'), '=1+1', DataType::TYPE_FORMULA));
+        // A formula, and the error value a broken formula leaves when it is pasted as a value.
+        $upload = $this->upload('/translations/sheet', function ($sheet) {
+            $sheet->setCellValueExplicit($this->at($sheet, 'teacher', 'title', 'en'), '=1+1', DataType::TYPE_FORMULA);
+            $sheet->setCellValueExplicit($this->at($sheet, 'teacher', 'greet', 'en'), '#REF!', DataType::TYPE_ERROR);
+        });
         $result = app(SheetPlan::class)->apply($upload);
 
-        // The "=1+1" texts came back as the texts they are; only the formula cell is listed.
-        $this->assertSame([['title', SheetPlan::REFUSED, 'formula']], $this->listed($result['plan']));
+        // The "=1+1" texts came back as the texts they are; only the two cells that are no texts are listed.
+        $this->assertEqualsCanonicalizing([['title', SheetPlan::REFUSED, 'formula'], ['greet', SheetPlan::REFUSED, 'formula']], $this->listed($result['plan']));
         $this->assertSame(0, $result['saved']);
-        $this->assertSame('Title en', $this->text('en', 'teacher', 'title'));
+        $this->assertSame(['Title en', 'Greet en :name'], [$this->text('en', 'teacher', 'title'), $this->text('en', 'teacher', 'greet')]);
     }
 
     /**
@@ -289,8 +293,8 @@ class SheetTest extends TestCase
     /**
      * What: an uploaded file changes nothing until its preview is confirmed;
      * only the person who uploaded it can open or confirm it; the confirm
-     * saves the changes, and of the texts both sides changed the ones the
-     * person chose; after that the upload is gone.
+     * saves only the rows the preview listed, and of the texts both sides
+     * changed the ones the person chose; after that the upload is gone.
      * Where: SheetController::upload(), ::preview() and ::confirm(), with SheetStore.
      * Why: the preview is the person's only chance to see what a file from
      * outside would overwrite, and a kept upload holds one person's texts
@@ -320,11 +324,15 @@ class SheetTest extends TestCase
         $this->post($preview, ['rest' => SheetPlan::MINE])->assertRedirect()->assertSessionHasErrors();
         $this->assertSame('Title en', $this->text('en', 'teacher', 'title'));
 
-        // The uploader confirms, with the file's text for every listed row that both sides changed.
+        // The uploader confirms a list that showed only the row both sides changed: the change it did not show is not saved, and the upload stays.
         $this->actingAs($this->user('admin'));
-        $both = collect(app(SheetPlan::class)->make(app(SheetStore::class)->get($token))['entries'])->firstWhere('case', SheetPlan::BOTH);
-        $this->post($preview, ['rest' => SheetPlan::MINE, 'seen' => $both['id']])->assertOk()->assertSee(trans_choice('translation-tool::panel.sheet.result.saved', 2));
-        $this->assertSame(['New title', 'Hi :name'], [$this->text('en', 'teacher', 'title'), $this->text('en', 'teacher', 'greet')]);
+        $ids = collect(app(SheetPlan::class)->make(app(SheetStore::class)->get($token))['entries'])->pluck('id', 'case');
+        $this->post($preview, ['rest' => SheetPlan::MINE, 'seen' => $ids[SheetPlan::BOTH]])->assertOk()->assertSee(trans_choice('translation-tool::panel.sheet.result.unseen', 1));
+        $this->assertSame(['Title en', 'Hi :name'], [$this->text('en', 'teacher', 'title'), $this->text('en', 'teacher', 'greet')]);
+
+        // With the change in the list it is saved.
+        $this->post($preview, ['seen' => $ids[SheetPlan::CHANGE]])->assertOk()->assertSee(trans_choice('translation-tool::panel.sheet.result.saved', 1));
+        $this->assertSame('New title', $this->text('en', 'teacher', 'title'));
         $this->assertStringContainsString("'title' => 'New title'", $this->lang('en', 'teacher'));
 
         // Confirmed once: the kept file is removed, so a second confirm has nothing to save.

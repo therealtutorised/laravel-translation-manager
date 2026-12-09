@@ -21,7 +21,7 @@ use HighSolutions\TranslationManager\Service;
  *   it (the tool's text is newer than the download);
  * - a change: the person changed it and the tool's text is as downloaded;
  * - both changed: the tool's text changed too, so the person chooses;
- * - refused: it fails the checks, or the cell holds a formula;
+ * - refused: it fails the checks, or the cell holds a formula or an error value;
  * - left out: an unknown file or key, the source language, a text outside
  *   the person's rights, and a few rarer reasons;
  * - conflict: the text has an open conflict, which is settled in the tool.
@@ -203,28 +203,36 @@ class SheetPlan
      * tool lands between the two. Every text is held to the translator
      * checks, also an admin's upload: someone else may have written the file.
      *
+     * With $seen, a change is saved only when the person saw it: a cell
+     * that was a conflict, or changed on both sides, when they looked can
+     * have become a plain change since, and waits for a new look.
+     *
      * @param  array<string, string>  $choices  Entry id => SheetPlan::MINE or ::TOOL.
-     * @return array{saved: int, conflicts: int, kept: int, unchosen: int, failed: array<int, array<string, string|null>>, plan: array}  kept: the tool's text was chosen; unchosen: no choice was made, so the tool's text stays
+     * @param  string[]|null  $seen  Ids of the entries the person was shown; null saves every change.
+     * @return array{saved: int, conflicts: int, kept: int, unchosen: int, unseen: int, failed: array<int, array<string, string|null>>, plan: array}  kept: the tool's text was chosen; unchosen: no choice was made, so the tool's text stays; unseen: changes the person was not shown
      *
      * @throws LangFileException  The write lock could not be taken; nothing was saved.
      */
-    public function apply(array $upload, array $choices = []): array
+    public function apply(array $upload, array $choices = [], ?array $seen = null): array
     {
-        return $this->lock->run(fn () => $this->save($this->make($upload), $choices));
+        return $this->lock->run(fn () => $this->save($this->make($upload), $choices, $seen === null ? null : array_flip($seen)));
     }
 
     /**
      * @param  array<string, string>  $choices
+     * @param  array<string, mixed>|null  $seen  Keyed by entry id.
      */
-    protected function save(array $plan, array $choices): array
+    protected function save(array $plan, array $choices, ?array $seen): array
     {
-        $result = ['saved' => 0, 'conflicts' => 0, 'kept' => 0, 'unchosen' => 0, 'failed' => [], 'plan' => $plan];
+        $result = ['saved' => 0, 'conflicts' => 0, 'kept' => 0, 'unchosen' => 0, 'unseen' => 0, 'failed' => [], 'plan' => $plan];
 
         $byFile = [];
         foreach ($plan['entries'] as $entry) {
             $choice = $choices[$entry['id']] ?? null;
 
-            if ($entry['case'] === self::CHANGE || ($entry['case'] === self::BOTH && $choice === self::MINE)) {
+            if ($entry['case'] === self::CHANGE && $seen !== null && !isset($seen[$entry['id']])) {
+                $result['unseen']++;
+            } elseif ($entry['case'] === self::CHANGE || ($entry['case'] === self::BOTH && $choice === self::MINE)) {
                 $byFile[$entry['locale']][$entry['file']][$entry['key']] = $entry;
             } elseif ($entry['case'] === self::BOTH) {
                 $result[$choice === self::TOOL ? 'kept' : 'unchosen']++;

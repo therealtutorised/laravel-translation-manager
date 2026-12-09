@@ -123,7 +123,7 @@ return [
 			'excluded' => 'This file can not be edited in the tool.',
 			'twice' => 'The file has this key on two rows with different texts.',
 			'long' => 'The tool\'s text is too long for a spreadsheet cell, so the download left it out.',
-			'formula' => 'The cell holds a formula, not a text.',
+			'formula' => 'The cell holds a formula or an error value, not a text.',
 		],
 		'result' => [
 			'title' => 'Spreadsheet upload',
@@ -131,6 +131,7 @@ return [
 			'none' => 'Nothing was saved.',
 			'conflicts' => ':count text was not written, because its lang file changed in the meantime. It is now a conflict: settle it here.|:count texts were not written, because their lang files changed in the meantime. They are now conflicts: settle them here.',
 			'kept' => ':count row kept the tool\'s text, as you chose.|:count rows kept the tool\'s text, as you chose.',
+			'unseen' => ':count text became a plain change after you opened the list, so it was not saved. Check the list again.|:count texts became plain changes after you opened the list, so they were not saved. Check the list again.',
 			'unchosen' => ':count row had no choice, so the tool\'s text stays.|:count rows had no choice, so the tool\'s text stays.',
 			'open' => ':count text has an open conflict and was not saved.|:count texts have an open conflict and were not saved.',
 			'refused' => ':count text was refused.|:count texts were refused.',

@@ -6,6 +6,7 @@ use HighSolutions\TranslationManager\Find\KeyCode;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -20,10 +21,14 @@ use ZipArchive;
  * Sheets or someone's own script. Nothing in it is trusted: the reader only
  * says what the file holds, and SheetPlan decides what may be saved. Cells
  * are matched by the file and key written on their row, so rows can be
- * sorted or deleted. Formulas are never worked out.
+ * sorted or deleted. Formulas are never worked out, and a cell that holds a
+ * formula or an error value is reported as such, never as a text.
  */
 class SheetReader
 {
+
+    /** Columns read from a sheet: File, Key and far more languages than any application has. The rest are skipped. */
+    const COLUMNS = 200;
 
     /**
      * What an .xlsx file holds.
@@ -52,15 +57,16 @@ class SheetReader
             $work = in_array(SheetExporter::SHEET, $names, true) ? SheetExporter::SHEET : (array_values(array_diff($names, [SheetExporter::DATA_SHEET]))[0] ?? null);
             $wanted = array_values(array_filter([$work, in_array(SheetExporter::DATA_SHEET, $names, true) ? SheetExporter::DATA_SHEET : null], 'is_string'));
 
+            // Cells past the limits are never loaded, wherever the file says its rows are. One more than the rows: the header.
             $max = (int) config('translation-tool.sheet.max_rows', 20000);
-            foreach ($reader->listWorksheetInfo($path) as $info) {
-                // One more than the rows: the header.
-                if (in_array($info['worksheetName'], $wanted, true) && $info['totalRows'] > $max + 1) {
-                    throw new SheetRejected('The spreadsheet has too many rows.', 'sheet.errors.rows', ['max' => (string) $max]);
-                }
-            }
+            $limit = $this->limit($max + 1, self::COLUMNS);
+            $reader->setReadFilter($limit);
 
             $book = $work === null ? null : $reader->setLoadSheetsOnly($wanted)->load($path);
+
+            if ($limit->rows) {
+                throw new SheetRejected('The spreadsheet has too many rows.', 'sheet.errors.rows', ['max' => (string) $max]);
+            }
 
             // In here too: a cell that can't be read makes the file one that can't be read.
             $sheet = $book?->getSheetByName((string) $work);
@@ -135,6 +141,33 @@ class SheetReader
     }
 
     /**
+     * A filter that keeps the reader from loading cells past a row or a column, and remembers a cell past the last row.
+     */
+    protected function limit(int $rows, int $columns): IReadFilter
+    {
+        return new class($rows, $columns) implements IReadFilter {
+
+            public bool $rows = false;
+
+            public function __construct(protected int $maxRow, protected int $maxColumn)
+            {
+            }
+
+            public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
+            {
+                if ($row > $this->maxRow) {
+                    $this->rows = true;
+
+                    return false;
+                }
+
+                // A stray cell far to the right is no language column; it is skipped without a word.
+                return Coordinate::columnIndexFromString($columnAddress) <= $this->maxColumn;
+            }
+        };
+    }
+
+    /**
      * A sheet's rows by its header row, or null when it has no File and Key columns.
      *
      * @return array{columns: string[], lines: array<int, array{0: string, 1: string, 2: array<string, array{0: string|null, 1: bool}>}>}|null
@@ -146,7 +179,8 @@ class SheetReader
         foreach ($sheet->getCoordinates(false) as $coordinate) {
             [$column, $line] = Coordinate::indexesFromString($coordinate);
             $cell = $sheet->getCell($coordinate);
-            $grid[$line][$column] = [$this->text($cell), $cell->getDataType() === DataType::TYPE_FORMULA];
+            // An error value such as #REF! is what a broken formula leaves behind, not a text anyone wrote.
+            $grid[$line][$column] = [$this->text($cell), in_array($cell->getDataType(), [DataType::TYPE_FORMULA, DataType::TYPE_ERROR], true)];
         }
         ksort($grid);
 

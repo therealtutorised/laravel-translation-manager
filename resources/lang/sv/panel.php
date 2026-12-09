@@ -123,7 +123,7 @@ return [
 			'excluded' => 'Den här filen kan inte redigeras i verktyget.',
 			'twice' => 'Filen har den här nyckeln på två rader med olika texter.',
 			'long' => 'Verktygets text är för lång för en cell i ett kalkylblad, så den lämnades utanför den nedladdade filen.',
-			'formula' => 'Cellen innehåller en formel, inte en text.',
+			'formula' => 'Cellen innehåller en formel eller ett felvärde, inte en text.',
 		],
 		'result' => [
 			'title' => 'Uppladdning av kalkylblad',
@@ -131,6 +131,7 @@ return [
 			'none' => 'Ingenting sparades.',
 			'conflicts' => ':count text skrevs inte, eftersom dess språkfil hade ändrats under tiden. Den är nu en konflikt: lös den här.|:count texter skrevs inte, eftersom deras språkfiler hade ändrats under tiden. De är nu konflikter: lös dem här.',
 			'kept' => ':count rad behöll verktygets text, som du valde.|:count rader behöll verktygets text, som du valde.',
+			'unseen' => ':count text blev en vanlig ändring efter att du öppnade listan, så den sparades inte. Kontrollera listan igen.|:count texter blev vanliga ändringar efter att du öppnade listan, så de sparades inte. Kontrollera listan igen.',
 			'unchosen' => ':count rad hade inget val, så verktygets text blir kvar.|:count rader hade inget val, så verktygets text blir kvar.',
 			'open' => ':count text har en öppen konflikt och sparades inte.|:count texter har en öppen konflikt och sparades inte.',
 			'refused' => ':count text avvisades.|:count texter avvisades.',

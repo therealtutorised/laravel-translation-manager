@@ -18,6 +18,9 @@
 	@if($result['kept'])
 		<li>{{ trans_choice('translation-tool::panel.sheet.result.kept', $result['kept']) }}</li>
 	@endif
+	@if($result['unseen'])
+		<li>{{ trans_choice('translation-tool::panel.sheet.result.unseen', $result['unseen']) }}</li>
+	@endif
 	@if($result['unchosen'])
 		<li>{{ trans_choice('translation-tool::panel.sheet.result.unchosen', $result['unchosen']) }}</li>
 	@endif
@@ -35,8 +38,10 @@
 @if($result['failed'] !== [])
 	<h4 class="text-danger">{{ trans('translation-tool::panel.sheet.result.failed') }} <span class="badge">{{ count($result['failed']) }}</span></h4>
 	@include('translation-tool::sheet_rows', ['entries' => $result['failed'], 'why' => true])
-	<p><a class="btn btn-primary" href="{{ route('translation-manager.sheet.preview', ['token' => $retry]) }}">{{ trans('translation-tool::panel.sheet.result.retry') }}</a></p>
 @endif
 
+@if($retry)
+	<p><a class="btn btn-primary" href="{{ route('translation-manager.sheet.preview', ['token' => $retry]) }}">{{ trans('translation-tool::panel.sheet.result.retry') }}</a></p>
+@endif
 <p><a class="btn btn-default" href="{{ route('translation-manager.index') }}">{{ trans('translation-tool::panel.sheet.result.back') }}</a></p>
 @endsection
