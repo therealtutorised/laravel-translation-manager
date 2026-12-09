@@ -251,6 +251,7 @@ Finding a text's key from a page: admins and translators switch find mode on in 
     - A single-page application that loads its texts over a route of its own adds the codes there: `if ($mode = FindMode::active()) { $texts = app(Marker::class)->markAll($texts, $mode === FindMode::KEYS); }`, with full keys (`file.key`) as the array keys. `app(Marker::class)->addMissing($texts, $allKeys)` then adds the keys that language has no text for, each as itself with its code, whatever `find.missing_keys` says; `$allKeys` is every key of the lang files, in any language
     - `find.skip_content_groups`: texts of these content groups get no code. Use it for texts the application cuts into letters or compares with what a person types
     - `find.skip_except`: request paths where the skipped groups get codes after all (`*` wildcards, no leading slash). List only pages that show those texts and do nothing else with them; everywhere else they stay plain. It counts for page loads (GET) only
+    - `find.skip_except_keys`: keys of the skipped groups that get codes after all, on every page and every request: lang file => key patterns with `*` wildcards, like a content group's `keys`, for example `['exam' => ['next', 'help_*']]`. List only texts the application shows and does nothing else with, such as a button or an instruction among test texts. Check each key in the code first: a pattern by name alone can match a text that is cut or compared
     - `find.except`: request paths where find mode stays off (`*` wildcards, no leading slash). List every path that makes a file, such as a spreadsheet or a PDF, or the file carries the codes. A download made in find mode is logged as a warning, so a missed path shows up
     - Outgoing mail has its codes removed, and a job that the sync queue runs inside the request gets the application's own translator (`dispatchSync()` raises no queue events and is not covered)
     - The cache is left alone. If a find-mode request puts a text with a code into it, that entry is removed at once and a warning is logged, so nobody else is served it
@@ -260,6 +261,17 @@ Finding a text's key from a page: admins and translators switch find mode on in 
     - Alt+click is taken by the window manager on some Linux desktops; "Pick" does the same with a plain click
     - A spot with no code of its own, such as a name from the database, opens the text that follows it in the same part of the page: a text with markup of its own has its code after its last element, and the two can't be told apart
     - Not covered: text that code cuts or shortens may lose its code; a browser alert, a PDF or a file made in find mode on a path not listed in `find.except` shows or holds the codes; a translated text that a find-mode request writes into the database is stored with its code
+
+### Tabs
+
+The tool and the application each keep one browser tab, so going back and forth opens no pile of tabs.
+
+    - A page of the tool names its tab `translation-tool`, unless the tab already has a name or the page is in the side panel
+    - Link to the tool from your application with `target="translation-tool"` and without `rel="noopener"`: the link comes back to the tool's tab, and opens one only when none is open. A tab opened with `noopener` can't be found by its name again, so such a link opens another tab on every click
+    - The admins' link to the application (`back_url`) opens in the tab named `translation-site`. Give the application's tab that name where a person leaves for the tool, for example `onclick="window.name = window.name || 'translation-site'"` on the link, and they come back to the same tab. Open a view for translators (`browse_view`) with the same target
+    - A `back_url` on another host opens a new tab with `noopener`, as before
+    - A tab that is used again loads the link's page, so the page it showed is gone. A tab the person opened by hand, from a bookmark or a typed address, is found by its name only if it is related to the tab with the link; otherwise the first click opens one more tab
+    - The side panel's link to a text's file opens in the tool's tab too
 
 ### AI button
 
@@ -316,7 +328,7 @@ Configuration
 | storage_path        | Folder for the tool's own files. It must survive deploys                    | storage_path('app/translation-manager')        |
 | user_name_attribute | Attribute of the signed-in user that the change log stores as the name      | 'name'                                         |
 | file_labels         | Readable names for lang files in the menu, by file name                     | []                                             |
-| back_url            | A link to the application in the top bar, for admins; opens a new tab. Null hides it | null                                           |
+| back_url            | A link to the application in the top bar, for admins; opens in the application's tab, see "Tabs". Null hides it | null                              |
 | logout_url          | The application's logout URL for admins, sent as a POST with the CSRF token. Translators log out of the tool. Null hides the button | null |
 | app_login_url       | The application's sign-in page, linked from the tool's sign-in page for admins. Null hides the link | null                     |
 | browse_view         | A view of the application shown to translators in the top bar. Null shows nothing | null                                     |
@@ -359,6 +371,11 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.6.0
+* Find mode: new setting `find.skip_except_keys` lists keys of the skipped content groups that get their codes after all, on every page. A button or an instruction among test texts can now be opened from the page, while the texts the application cuts or compares stay plain
+* One tab for the tool and one for the application: a page of the tool names its tab `translation-tool`, the admins' link to the application (`back_url`) opens in the tab named `translation-site`, and the side panel's link to a file opens in the tool's tab. They no longer open a new tab on every click. See "Tabs" above for the links in your application
+* No migration
 
 4.5.0
 * Spreadsheet download: "Download spreadsheet" on a file page and on the search page gives the rows that match the filters as an `.xlsx` file for Excel or Google Sheets, and the front page has "Download all texts as a spreadsheet". A person gets the keys and languages the grid shows them, no more. See "Spreadsheet" above

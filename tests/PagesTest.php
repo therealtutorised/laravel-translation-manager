@@ -110,9 +110,33 @@ class PagesTest extends TestCase
     }
 
     /**
+     * What: the admins' link to the application opens in the application's
+     * own tab only when its address is on this site; any other address gets
+     * a new tab with "noopener".
+     * Where: the top bar in super_layout.blade.php.
+     * Why: a page on another host that is opened without "noopener" gets a
+     * handle on the tool's tab and could send it to a page of its own.
+     */
+    public function test_the_link_to_the_application_uses_its_tab_only_on_this_site()
+    {
+        $this->actingAs($this->user('admin'));
+
+        foreach (['/app', 'http://localhost/app'] as $here) {
+            config(['translation-tool.back_url' => $here]);
+            $this->get('/translations')->assertSee('href="' . $here . '" target="translation-site">', false);
+        }
+
+        // A backslash after the first slash is read as a second slash by browsers.
+        foreach (['https://other.example/app', '//other.example/app', '/\\other.example/app', 'http://localhost.other.example/app'] as $elsewhere) {
+            config(['translation-tool.back_url' => $elsewhere]);
+            $this->get('/translations')->assertSee('href="' . $elsewhere . '" target="_blank" rel="noopener">', false);
+        }
+    }
+
+    /**
      * What: every page renders for an admin, a file name with "ä" opens, the
-     * link to the application opens a new tab, and the asset route serves
-     * only its listed files.
+     * link to the application opens in the application's tab, and the asset
+     * route serves only its listed files.
      * Where: the routes, views and AssetController.
      * Why: the pages have no other test, and the asset route takes a path
      * from the URL.
@@ -121,7 +145,7 @@ class PagesTest extends TestCase
     {
         $this->actingAs($this->user('admin'));
         config(['translation-tool.back_url' => '/app']);
-        $this->get('/translations')->assertSee('href="/app" target="_blank"', false);
+        $this->get('/translations')->assertSee('href="/app" target="translation-site"', false);
 
         foreach (['/translations', '/translations/view/mixed?in=student', '/translations/view/' . rawurlencode('ääni'), '/translations/search?status=published',
             '/translations/text/teacher?key=title', '/translations/changes', '/translations/waiting', '/translations/translators', '/translations/changes?by=user:1'] as $url) {

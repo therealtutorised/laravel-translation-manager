@@ -392,8 +392,8 @@ jQuery(function ($) {
 	});
 
 	if (inPanel) {
-		// The full grid needs the whole window.
-		$('.tm-file-link').attr('target', '_blank');
+		// The full grid needs the whole window: the tool's own tab, or a new one when none is open.
+		$('.tm-file-link').attr('target', 'translation-tool');
 
 		if (document.referrer.indexOf('/find/texts') !== -1) {
 			$('.tm-panel-back').prop('hidden', false).on('click', function (event) {

@@ -4,11 +4,13 @@ namespace HighSolutions\TranslationManager\Find;
 
 use HighSolutions\TranslationManager\ContentGroups;
 use HighSolutions\TranslationManager\Files\LangFiles;
+use Illuminate\Support\Str;
 
 /**
  * Adds key codes to texts in find mode, leaving out the content groups the
  * application has set aside: texts it cuts into letters or compares would
- * break with a code in them.
+ * break with a code in them. Keys the application lists from those groups
+ * get their codes all the same: texts it only shows, like a button.
  */
 class Marker
 {
@@ -30,8 +32,9 @@ class Marker
 
     /**
      * @param  string[]  $skip  Content group names.
+     * @param  array<string, string[]>  $keep  By lang file: key patterns that get codes although their group is skipped.
      */
-    public function __construct(protected ContentGroups $groups, protected LangFiles $langFiles, protected array $skip = [])
+    public function __construct(protected ContentGroups $groups, protected LangFiles $langFiles, protected array $skip = [], protected array $keep = [])
     {
     }
 
@@ -123,7 +126,15 @@ class Marker
             return false;
         }
 
-        return $this->skipped[$fullKey] ??= in_array($this->groups->of($file, $key), $this->skip, true);
+        return $this->skipped[$fullKey] ??= in_array($this->groups->of($file, $key), $this->skip, true) && !$this->kept($file, $key);
+    }
+
+    /**
+     * Whether the application lists this key as one that is only shown.
+     */
+    protected function kept(string $file, string $key): bool
+    {
+        return isset($this->keep[$file]) && Str::is((array) $this->keep[$file], $key);
     }
 
 }

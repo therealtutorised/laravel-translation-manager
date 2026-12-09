@@ -25,7 +25,7 @@ class FindTest extends TestCase
             'teacher' => ['label' => 'Teacher', 'files' => ['teacher']],
             'tests' => ['label' => 'Tests', 'files' => ['exam']],
         ]);
-        $app['config']->set('translation-tool.find', ['missing_keys' => true, 'skip_content_groups' => ['tests'], 'skip_except' => ['exams'], 'except' => ['export/*']]);
+        $app['config']->set('translation-tool.find', ['missing_keys' => true, 'skip_content_groups' => ['tests'], 'skip_except' => ['exams'], 'skip_except_keys' => ['exam' => ['next', 'help_*']], 'except' => ['export/*']]);
         $app['config']->set('queue.default', 'sync');
         $app['config']->set('mail.default', 'array');
     }
@@ -44,6 +44,8 @@ class FindTest extends TestCase
             'empty' => __('teacher.empty'),
             'package' => __('translation-tool::panel.title'),
             'exam' => __('exam.word'),
+            'exam button' => __('exam.next'),
+            'exam help' => __('exam.help_1'),
             'active' => FindMode::active(),
         ];
 
@@ -76,7 +78,7 @@ class FindTest extends TestCase
 
         foreach (['fi', 'en'] as $locale) {
             $this->putLang($locale, 'teacher', "<?php\n\nreturn ['title' => 'Title {$locale}', 'pupils' => '{1} :count pupil|[2,*] :count pupils', 'menu' => ['home' => 'Home {$locale}'], 'empty' => ''];\n");
-            $this->putLang($locale, 'exam', "<?php\n\nreturn ['word' => 'Word {$locale}'];\n");
+            $this->putLang($locale, 'exam', "<?php\n\nreturn ['word' => 'Word {$locale}', 'next' => 'Next {$locale}', 'help_1' => 'Help {$locale}'];\n");
         }
         $this->putLang('fi', 'validation', "<?php\n\nreturn ['required' => 'Fill in :attribute'];\n");
         app(Importer::class)->importAll();
@@ -197,6 +199,30 @@ class FindTest extends TestCase
         $this->assertSame('Word fi', $this->get('/texts')->json('exam'));
         // A request that sends something may compare it with the texts.
         $this->assertSame('Word fi', $this->post('/exams')->json('exam'));
+    }
+
+    /**
+     * What: a listed key of a skipped group carries its code on every
+     * request, by its name or by a pattern, while the other keys of that
+     * group stay plain.
+     * Where: Marker::skips() with the setting find.skip_except_keys.
+     * Why: a button or an instruction among test texts is only shown, so it
+     * can be opened from the page; the texts beside it are cut or compared
+     * and must never get a code.
+     */
+    public function test_listed_keys_of_a_skipped_group_get_codes_everywhere()
+    {
+        $this->actingAs($this->user('admin'))->postJson('/translations/find/mode', ['mode' => 'texts']);
+
+        $page = $this->get('/texts')->json();
+        $this->assertSame('Next fi' . KeyCode::of('exam.next'), $page['exam button']);
+        $this->assertSame('Help fi' . KeyCode::of('exam.help_1'), $page['exam help']);
+        $this->assertSame('Word fi', $page['exam']);
+
+        // Also where something is sent: a listed key is never cut or compared.
+        $sent = $this->post('/exams')->json();
+        $this->assertSame('Next fi' . KeyCode::of('exam.next'), $sent['exam button']);
+        $this->assertSame('Word fi', $sent['exam']);
     }
 
     /**
