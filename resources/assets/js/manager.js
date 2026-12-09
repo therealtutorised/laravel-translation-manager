@@ -247,7 +247,18 @@ jQuery(function ($) {
 			.done(function (response) {
 				if (response && response.success) {
 					var $table = $row.closest('table');
+					var $number = $row.children('.tm-number');
+					var gone = parseInt($number.text(), 10);
 					$row.remove();
+					// The numbers have no gaps: the later keys of the same file move up by one.
+					if (gone) {
+						$table.find('td.tm-number').each(function () {
+							var number = parseInt($(this).text(), 10);
+							if (number > gone && $(this).attr('data-file') === $number.attr('data-file')) {
+								$(this).text(number - 1);
+							}
+						});
+					}
 					$table.trigger('update');
 					return;
 				}
@@ -406,12 +417,90 @@ jQuery(function ($) {
 	}
 
 	$('.tm-grid').not('.tm-single').tablesorter({
+		// A third click on a header shows the rows in the order of the page again.
+		sortReset: true,
 		textExtraction: function (node) {
 			var $text = $(node).find('.tm-text, .tm-key a').first();
 
 			return ($text.length ? $text : $(node)).text();
 		}
 	});
+
+	// An admin drags the rows of a whole file into an order, which is saved at once for everyone.
+	var $ordered = $('.tm-grid[data-order]');
+	if ($ordered.length && window.Sortable) {
+		var body = $ordered.children('tbody')[0];
+
+		var sortable = window.Sortable.create(body, {
+			handle: '.tm-move',
+			animation: 150,
+			// A row held near the top or bottom edge scrolls the page, so it can go far in a long file.
+			scroll: true,
+			forceAutoScrollFallback: true,
+			scrollSensitivity: 80,
+			scrollSpeed: 20,
+			onEnd: function (event) {
+				if (event.oldIndex === event.newIndex) {
+					return;
+				}
+
+				var row = event.item;
+				var back = function (message) {
+					// Where it was: before the row that now holds its old place.
+					body.removeChild(row);
+					body.insertBefore(row, body.children[event.oldIndex] || null);
+					window.alert(message);
+				};
+
+				// One move at a time: a second one would start from an order that may not be saved.
+				sortable.option('disabled', true);
+
+				$.post($ordered.attr('data-order'), { key: $(row).attr('data-k'), after: $(row).prev().attr('data-k') || '' })
+					.always(pause)
+					.done(function (response) {
+						if (response && response.success) {
+							// Every key shows here, so a row's number is its place on the page.
+							$ordered.find('tbody td.tm-number').each(function (index) {
+								$(this).text(index + 1);
+							});
+							// The sorter keeps its own copy of the row order.
+							$ordered.trigger('update');
+							$('.tm-order-reset').prop('hidden', false);
+							return;
+						}
+
+						back(response && response.msg ? response.msg : TM.texts.error);
+					})
+					.fail(function (xhr) {
+						back(failure(xhr, TM.texts.error));
+					});
+			}
+		});
+
+		// Sortable's own "update" event must not reach the sorter, which would take it for its own and sort the row back.
+		body.addEventListener('update', function (event) {
+			event.stopPropagation();
+		});
+
+		// A place between two rows means something only while every key shows, in the saved order.
+		var numberColumn = $ordered.find('thead th.tm-number').index();
+		var pause = function () {
+			var sortList = ($ordered[0].config && $ordered[0].config.sortList) || [];
+			// Sorted by the number column, smallest first, is the saved order itself.
+			var byNumber = sortList.length === 1 && sortList[0][0] === numberColumn && sortList[0][1] === 0;
+			var sorted = sortList.length > 0 && !byNumber;
+			var off = sorted || $('.tm-key-filter').val() !== '';
+
+			sortable.option('disabled', off);
+			$ordered.toggleClass('tm-order-paused', off);
+			$('.tm-order-off').prop('hidden', !off);
+		};
+
+		$ordered.on('sortEnd', pause);
+		$('.tm-key-filter').on('input', pause);
+		// The browser may have put an earlier text back into the key filter box.
+		pause();
+	}
 
 	$('.tm-key-filter').on('input', function () {
 		var query = fold(this.value).text;

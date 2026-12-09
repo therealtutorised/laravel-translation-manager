@@ -24,6 +24,7 @@ class Finder
         protected Access $access,
         protected ContentGroups $contentGroups,
         protected LangFiles $files,
+        protected KeyOrder $order,
     ) {
     }
 
@@ -72,7 +73,8 @@ class Finder
     }
 
     /**
-     * The rows to show, sorted by file and key.
+     * The rows to show, sorted by file, and in a file by the order an admin
+     * saved for its keys, or in the natural order of their names (KeyOrder).
      *
      * @param  string[]  $locales  The languages shown.
      * @param  string[]  $all  Every language the person may see: a key in any of them is listed.
@@ -98,18 +100,19 @@ class Finder
      */
     public function count(array $locales, array $all, array $filters, ?string $file = null): int
     {
-        return count($this->pairs($locales, $all, $filters, $file));
+        return count($this->pairs($locales, $all, $filters, $file, null, false));
     }
 
     /**
      * The file and key of each text that matches, in order, up to $limit.
      * A key is listed when any language the person may see has it, so a
      * hidden language hides no key. The filters on texts look at the shown
-     * languages only.
+     * languages only. With $ordered false the keys of a file come by name:
+     * enough for counting them.
      *
      * @return array<int, array{0: string, 1: string}>
      */
-    protected function pairs(array $locales, array $all, array $filters, ?string $file, ?int $limit = null): array
+    protected function pairs(array $locales, array $all, array $filters, ?string $file, ?int $limit = null, bool $ordered = true): array
     {
         $query = Translation::query()->select('group', 'key')->distinct()->whereIn('locale', $all);
         $this->scope($query, $file);
@@ -134,6 +137,9 @@ class Finder
 
         // No limit here: the access check below drops keys, so a limit in SQL could hide allowed ones.
         $rows = $query->orderBy('group')->orderBy('key')->toBase()->get();
+        if ($ordered) {
+            $rows = $this->order->sort($rows);
+        }
         $missing = $filters['missing'] ? $this->missing($locales, $file) : null;
 
         $pairs = [];

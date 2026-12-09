@@ -38,6 +38,8 @@ class Controller extends BaseController
         $filters = $finder->filters($request);
         $locales = $this->service->gridLocales($filters);
         $rows = $finder->find($locales, $this->service->allLocales(), $filters, $group)['rows'];
+        // Rows are moved only where the file shows every key, so a row's neighbours are the real ones.
+        $canOrder = $this->service->canManage() && !$finder->filtering($filters);
 
         $contentGroups = app(ContentGroups::class);
         $inFile = array_intersect_key($contentGroups->labels(), array_flip($contentGroups->inFile($group)));
@@ -53,6 +55,9 @@ class Controller extends BaseController
             'filters' => $filters,
             'editors' => $finder->editors($group),
             'inFile' => count($inFile) > 1 ? $inFile : [],
+            'canOrder' => $canOrder,
+            'ordered' => $canOrder && app(KeyOrder::class)->ordered($group),
+            'numbers' => app(KeyOrder::class)->numbers([$group]),
         ]));
     }
 

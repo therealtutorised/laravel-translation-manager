@@ -1,4 +1,4 @@
-{{-- The key × language grid: $rows (file => key => locale => row), $locales, $conflicts. $order ([file, key] pairs) overrides the row order. --}}
+{{-- The key × language grid: $rows (file => key => locale => row), $locales, $conflicts. $order ([file, key] pairs) overrides the row order. $canOrder: the rows of the file $group can be dragged. $numbers ("file|key" => number): each key's place in its file, shown in a column of its own. --}}
 @php
 	$access = app(HighSolutions\TranslationManager\Access::class);
 	$service = app(HighSolutions\TranslationManager\Service::class);
@@ -32,15 +32,21 @@
 	// A column covers one file; a search across files fills and confirms by row.
 	$columns = count($rows) === 1;
 	$canDelete = $access->isAdmin();
+	$canOrder ??= false;
+	$numbers ??= null;
 	$order ??= collect($rows)->flatMap(fn ($keys, $file) => array_map(fn ($key) => [(string) $file, (string) $key], array_keys($keys)))->all();
 @endphp
 @if($rows === [])
 	<p class="text-muted">{{ trans('translation-tool::panel.grid.none') }}</p>
 @else
 	<div class="alert alert-info tm-ai-status" role="status" hidden></div>
-	<table class="table table-bordered table-condensed tm-grid">
+	<table class="table table-bordered table-condensed tm-grid" @if($canOrder) data-order="{{ route('translation-manager.order', ['group' => $group]) }}" @endif>
 		<thead>
 			<tr>
+				@if($numbers !== null)
+					{{-- Sorting by it gives the file's own order back; across several files it would mix them. --}}
+					<th class="tm-number @if(!$columns) sorter-false @endif" title="{{ trans('translation-tool::panel.order.number') }}">#</th>
+				@endif
 				<th class="tm-key">{{ trans('translation-tool::panel.grid.key') }}</th>
 				@foreach($locales as $locale)
 					<th data-locale="{{ $locale }}">
@@ -71,7 +77,13 @@
 			@foreach($order as [$file, $key])
 				@php $cells = $rows[$file][$key]; @endphp
 					<tr data-key="{{ $file }}.{{ $key }}" data-k="{{ $key }}" data-edit="{{ route('translation-manager.edit', ['group' => $file]) }}" data-resolve="{{ route('translation-manager.resolve', ['group' => $file]) }}" data-confirm="{{ route('translation-manager.confirm', ['group' => $file]) }}" @if($ai) data-ai="{{ route('translation-manager.ai', ['group' => $file]) }}" @endif>
+						@if($numbers !== null)
+							<td class="tm-number" data-file="{{ $file }}">{{ $numbers[$file . '|' . $key] ?? '' }}</td>
+						@endif
 						<td class="tm-key">
+							@if($canOrder)
+								<span class="tm-move glyphicon glyphicon-menu-hamburger" title="{{ trans('translation-tool::panel.order.move') }}" aria-hidden="true"></span>
+							@endif
 							<a href="{{ route('translation-manager.text', ['group' => $file, 'key' => $key]) }}" title="{{ trans('translation-tool::panel.grid.open') }}">{{ $file }}.<strong>{{ $key }}</strong></a>
 							@if(isset($canFill[$file . '|' . $key]) || isset($canConfirm[$file . '|' . $key]))
 								<span class="tm-ai-buttons">

@@ -53,6 +53,14 @@ body { padding-bottom: 40px; }
 .tm-grants td { vertical-align: top; }
 /* A browser extension may add its own elements to a row; outside a cell they would become an extra column. */
 .tm-grants tr > :not(td, th) { display: none; }
+/* The handle an admin drags a row by, the row while it is dragged, and the button back to the default order. */
+.tm-grid .tm-number { width: 1%; white-space: nowrap; text-align: right; color: #777; }
+.tm-in-panel .tm-grid .tm-number { display: none; }
+.tm-grid .tm-move { margin-right: 6px; color: #999; cursor: grab; }
+.tm-grid .tm-move:hover { color: #333; }
+.tm-grid.tm-order-paused .tm-move, .tm-in-panel .tm-grid .tm-move { display: none; }
+.tm-grid tr.sortable-ghost td { background: #fcf8e3; }
+.tm-tools .tm-order-reset { margin-left: auto; }
 .tm-grid thead th.tablesorter-headerAsc::after { content: " \25B2"; font-size: 10px; }
 .tm-grid thead th.tablesorter-headerDesc::after { content: " \25BC"; font-size: 10px; }
 

@@ -196,6 +196,19 @@ The page `translations/deleted` lists the deleted keys with the texts they had. 
 
 Delete for good (`POST translations/purge/{file}` with `key`) takes a deleted key off that page; it can't be restored after that. The change log keeps the texts it had. Where version control still holds the key, a row with the status `purged` and no text stays until a deploy brings the file without the key, so the key doesn't come back in between. Until then the key can't be added again, and "Waiting for a commit" lists it.
 
+### Order of keys
+
+A file lists its keys in natural order by default: by name, with numbers read as numbers, so `task_2` comes before `task_10`. Capital letters come before small ones. An admin can put a file's keys in another order by hand: on the file's page, drag a row by the handle in front of its key (`POST translations/order/{file}` with `key` and `after`, the key it now follows; no `after` puts it first).
+
+    - The order is saved at once and is the same for everyone. Translators see it and can't change it
+    - It is kept only in the database (`tm_key_order`). The lang files keep their own key order, nothing waits for a commit, and the change log doesn't record it. A deploy and the check of the lang files leave it alone
+    - The file's page and the search (inside each file) show the saved order. A file nobody has ordered stays in natural order
+    - In an ordered file, a key that is added or that a deploy brings goes last; several such keys are in natural order among themselves. A deleted key leaves the list; restored, it is back beside the same neighbour
+    - Rows can be moved only while the page shows all keys of the file in the saved order: not with a filter, the key filter box or a sort by a column header. A click on a column header still sorts the rows for the moment, and a third click shows the saved order again
+    - The first column ("#") shows each key's order number: its place in its file, from 1. Everyone sees the same number for a key, on the file's page and in the search, also when a filter shows only some of the keys (the numbers then have gaps). A translator who sees only part of a file sees gaps too. The numbers follow the order: moving, adding or deleting a key changes the numbers of the keys after it. They are counted on each page load and stored nowhere. A click on "#" on the file's page shows the saved order again
+
+"Restore the default order" on the file's page (`DELETE translations/order/{file}`) removes the file's saved order, so its keys are in natural order again.
+
 ### Access
 
 Admins are your application's users. A gate decides who they are; define it in your application, for example in `AppServiceProvider::boot()`:
@@ -206,7 +219,7 @@ Admins are your application's users. A gate decides who they are; define it in y
 
 Admins can do everything. Translators are not users of your application: they have accounts of the tool's own (`tm_accounts`), which admins create on the page `translations/translators`, and they sign in at `translations/login` through a session guard the package registers (`translation-manager`). So nothing in your application changes for them, and they can't sign in to it.
 
-Each account has a grant (`tm_grants`): the languages it edits, the content groups it edits, and a reference language to read beside the source. A translator sees only those, and can't import, delete or restore keys, or manage accounts. With `Accept: application/json` the translators routes (`GET`, `POST translations/translators`, `PUT`, `DELETE translations/translators/{account}`) answer in JSON.
+Each account has a grant (`tm_grants`): the languages it edits, the content groups it edits, and a reference language to read beside the source. A translator sees only those, and can't import, delete, restore or order keys, or manage accounts. With `Accept: application/json` the translators routes (`GET`, `POST translations/translators`, `PUT`, `DELETE translations/translators/{account}`) answer in JSON.
 
 A signed-in translator comes first: the same browser session may also hold one of your users, for example while the translator looks at the site as a sample user. The change log stores whether each change was made by an application user or a translator account. People with no session get the tool's sign-in page; `app_login_url` links admins from there to your own. Set `browse_view` to show translators a view of yours in the top bar.
 
@@ -318,7 +331,7 @@ The clean command deletes keys that were added in the browser and never got a te
 
 ### Reset command
 
-The reset command deletes this application's rows, so you can start fresh with a new import. Commit the lang files first: after a reset the tool no longer knows which texts were waiting for a commit, and the next deploy would not restore them.
+The reset command deletes this application's rows, so you can start fresh with a new import. Commit the lang files first: after a reset the tool no longer knows which texts were waiting for a commit, and the next deploy would not restore them. The order admins gave the keys by hand is kept: it can't be read back from the lang files. The button "Restore the default order" on a file's page removes it.
 
 ```bash
     php artisan translation-tool:reset
@@ -326,6 +339,17 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.5.0
+* Keys are listed in natural order by default, on the file's page and in the search: by name, with numbers read as numbers, so `task_2` comes before `task_10`. Before, they were listed by their characters (`task_1`, `task_10`, `task_2`)
+* Admins put a file's keys in an order by hand: on the file's page a row is dragged by the handle in front of its key, and the order is saved at once. Everyone sees the same order, on the file's page and in the search; translators can't change it
+* The order is kept only in the database. The lang files, the texts waiting for a commit and the change log are not touched, and a deploy leaves the order alone
+* In an ordered file a new key goes last, also one that a deploy brings. A deleted key leaves the order, and a restored one is back beside the same neighbour. A file nobody has ordered stays in natural order
+* Rows can be moved only while the page shows every key of the file in the saved order. A third click on a column header now returns the rows to the order of the page, in every grid
+* A new first column "#" shows each key's order number in its file, from 1, on the file's page and in the search. It is the same for everyone and follows the order of the keys; a click on it shows the saved order again
+* "Restore the default order" on the file's page removes the file's saved order. `translation-tool:reset` keeps the saved orders
+* New table `tm_key_order`: run `php artisan migrate` when upgrading. New routes `POST /order/{file}` and `DELETE /order/{file}` (admins)
+* New bundled file: SortableJS 1.15.7
 
 4.4.0
 * Admins delete a key with a button at the end of its row, in a file's grid and in the search. The key leaves the lang file of every language at once; a comment above its line stays. Pages whose code still uses the key show the key in place of a text

@@ -100,6 +100,15 @@ return [
 		'button' => 'Delete this key',
 		'confirm' => 'Delete the key :key in every language? Pages that use it will show the key in place of a text. An admin can restore it under Deleted keys.',
 	],
+	'order' => [
+		'move' => 'Drag to move this row',
+		'reset' => 'Restore the default order',
+		'resetConfirm' => 'Restore the default order of this file? The order saved for its keys is removed for everyone.',
+		'resetDone' => 'The default order is restored.',
+		'off' => 'Rows can be moved when the file shows all its keys in the saved order: no filters, and no sorting by a column.',
+		'stale' => 'The order was not saved, because the page is out of date. Reload the page and try again.',
+		'number' => 'Order number of the key in its file',
+	],
 	'deleted' => [
 		'title' => 'Deleted keys',
 		'intro' => 'These keys were deleted in the tool, with the texts they had. Restoring a key writes its texts back into the lang files. A key deleted for good leaves this page and can not be restored.',
