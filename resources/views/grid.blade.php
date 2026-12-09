@@ -1,10 +1,13 @@
-{{-- The key × language grid: $rows (file => key => locale => row), $locales, $conflicts. $order ([file, key] pairs) overrides the row order. $canOrder: the rows of the file $group can be dragged. $numbers ("file|key" => number): each key's place in its file, shown in a column of its own. --}}
+{{-- The key × language grid: $rows (file => key => locale => row), $locales, $conflicts. $order ([file, key] pairs) overrides the row order. $canOrder: the rows of the file $group can be dragged. $numbers ("file|key" => number): each key's place in its file, shown in a column of its own. $groupLabels (content group => label) puts each key's content group on its row. --}}
 @php
 	$access = app(HighSolutions\TranslationManager\Access::class);
 	$service = app(HighSolutions\TranslationManager\Service::class);
 	$source = app(HighSolutions\TranslationManager\Files\LangFiles::class)->sourceLocale();
 	$reference = $access->grant()?->reference_locale;
 	$ai = $service::aiEnabled();
+	// Only a search across files names the content group of each key ("" is the group of keys no group claims).
+	$groupLabels ??= null;
+	$contentGroups = $groupLabels === null ? null : app(HighSolutions\TranslationManager\ContentGroups::class);
 	// The AI fills from the source text; with the source column hidden, the rows don't hold it.
 	$sourced = $ai && $source !== null && !in_array($source, $locales, true) ? app(HighSolutions\TranslationManager\Finder::class)->withText($rows, $source) : null;
 
@@ -94,6 +97,9 @@
 										<button type="button" class="btn btn-xs btn-default tm-ai-confirm" data-scope="row" title="{{ trans('translation-tool::panel.ai.confirmAllTitle') }}">{{ trans('translation-tool::panel.ai.confirmAll') }}</button>
 									@endisset
 								</span>
+							@endif
+							@if($groupLabels !== null && isset($groupLabels[$in = $contentGroups->of($file, $key) ?? '']))
+								<small class="tm-in text-muted" title="{{ trans('translation-tool::panel.filters.in') }}">{{ $groupLabels[$in] }}</small>
 							@endif
 						</td>
 						@foreach($locales as $locale)

@@ -57,6 +57,27 @@ class PagesTest extends TestCase
     }
 
     /**
+     * What: a search result names the content group of its key, also for
+     * a file whose keys sit in several groups, and someone who sees one
+     * group only gets no label.
+     * Where: the search and grid views, ContentGroups::of().
+     * Why: search mixes the content groups, and the group tells where a
+     * text appears; a wrong label would send a translator to the wrong place.
+     */
+    public function test_a_search_result_names_its_content_group()
+    {
+        $label = fn (string $name) => '<small class="tm-in text-muted" title="' . e(trans('translation-tool::panel.filters.in')) . '">' . $name . '</small>';
+
+        $this->actingAs($this->user('admin'))->get('/translations/search?q=mixed.save')
+            ->assertOk()->assertSee($label('Teacher'), false)->assertDontSee($label('Student'), false);
+        $this->get('/translations/search?q=en')
+            ->assertOk()->assertSee($label('Student'), false)->assertSee($label('common'), false);
+
+        $this->actingAsTranslator($this->account);
+        $this->get('/translations/search?q=en')->assertOk()->assertSee('Save en')->assertDontSee('class="tm-in', false);
+    }
+
+    /**
      * What: a search longer than the server takes comes back with the tool's
      * own error text.
      * Where: Finder::filters().

@@ -22,6 +22,7 @@
 		</div>
 		@include('translation-tool::sheet_upload')
 	@endif
-	@include('translation-tool::grid')
+	{{-- Someone who sees one content group would read the same label on every row. --}}
+	@include('translation-tool::grid', ['groupLabels' => count($menu) > 1 ? array_map(fn ($entry) => $entry['label'], $menu) : null])
 @endif
 @endsection
