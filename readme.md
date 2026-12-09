@@ -259,6 +259,23 @@ With `ai.key` set (`ANTHROPIC_API_KEY`), the grid gets an AI button on each lang
     - Spending caps: `ai.budget.day` and `ai.budget.month` in US dollars (default 5 and 20, null for none). Each answer's cost is worked out from its token counts and `ai.prices`, and added up in `storage_path` for the whole application. When a cap is used up, the button refuses until the next day or month; the last request may go over by one batch
     - Bind your own `HighSolutions\TranslationManager\Ai\TranslationProvider` to use another service
 
+### Spreadsheet
+
+People who would rather work in Excel or Google Sheets download the texts as an `.xlsx` file, fill it in and upload it. Admins and translators both can, each within what they may see and edit. Nothing is saved before the person has checked a preview.
+
+    - Download (`GET translations/sheet`): "Download spreadsheet" on a file page and on the search page gives the rows that match the page's filters; the front page has "Download all texts as a spreadsheet". The key filter of a file page works in the browser only and does not narrow the download
+    - The file has one row per key: File, Key, then a column per language the person has chosen to show, the source language first. A language's header starts with its code (`fi (source)`, `de`). The source language, and for a translator every language outside the grant, is grey and locked. The lock has no password and Google Sheets drops it: it stops accidents, and the upload does not rely on it
+    - Every cell is a text cell, so a text that starts with `=` is no formula and `007` stays as typed. A hidden sheet, `tool-data`, repeats the texts as they were at the download; it tells an upload which cells were changed, and decides nothing about access
+    - Upload (`POST translations/sheet` with the file as `sheet`): "Upload spreadsheet" beside each download button. A file can be uploaded from any of those pages, whatever page it was downloaded from. The file is read and kept, and the answer is the preview (`GET translations/sheet/{token}`)
+    - Cells are matched by the File and Key on their row, so rows can be sorted, filtered or deleted. A column that is no language of the application, such as one for notes, is skipped. Only `.xlsx` is read
+    - Only cells that were changed in the file count: a cell that holds the tool's text, or that still holds the downloaded text while the tool's text has moved on, is left alone. An empty cell never removes a text, and a row with an unknown key adds none
+    - When the cell and the tool's text both changed after the download, the preview shows both and the person chooses, per row or for all such rows at once. A row without a choice keeps the tool's text. In a file without the hidden sheet every cell that differs is such a row
+    - Never saved: the source language, a text outside the person's languages or content groups, a deleted key, a cell that holds a formula, a text with an open conflict (settle it in the tool first) and a text that fails the translator checks above. Those checks hold for an admin's upload too, since someone else may have filled in the file. The preview lists each with the reason, and the rest is still saved
+    - Save (`POST translations/sheet/{token}`): the cells are sorted again against the tool's texts as they are then, so an edit made in the tool after the preview is not overwritten. The texts are written into the lang files like edits in the grid, with the person who uploaded the file in the change log. The result page says what was saved and what was not
+    - A kept upload is a file in `storage_path`. It belongs to the person who uploaded it, and is removed by the save or after an hour
+    - Limits, in `sheet`: `max_kb` for the uploaded file, `max_unzipped_kb` for its size unpacked (an `.xlsx` file is a zip) and `max_rows` for the rows of a sheet. A download of more keys than `max_rows` is refused, so that no file is made that can't be uploaded: open a file or use the filters. PHP's own `upload_max_filesize` (2 MB unless changed) and `post_max_size` must allow `max_kb` as well
+    - Excel can change characters as someone types, such as three dots to `…` or straight quotes to curly ones. Such a cell is a change like any other, unless the checks refuse it
+
 Usage
 ------
 
@@ -268,6 +285,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting;
     - Grid: one row per key with its full name (`file.key`), one column per language; the source language first, then the translator's reference language. Click a text to edit it; under it is who changed it last and when
     - Filters: status, missing texts, AI texts not confirmed, edited by, content group; search across all files by key, by text or by the full key as a page shows it. The search words, and what the key filter of a file matches, are marked in the grid (browsers with the CSS Custom Highlight API)
     - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
+    - Spreadsheet: download the texts a page lists as an `.xlsx` file, and upload a filled-in one. See "Spreadsheet" above
     - One text: every language, the conflict if any, and its history
     - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, and the translators' accounts and grants
     - Right-to-left languages (`ar`, `fa`, `he`, `ur`) are edited right to left
@@ -293,6 +311,7 @@ Configuration
 | exclude_langs       | Exclude specific langs and directories (like vendor and en, etc.)           | ['vendor']                                     |
 | content_groups      | Named sets of texts, by file pattern or by key list per file. See "Access" | []                                             |
 | default_content_group | The group of every key no content group claims. Null: admins only        | null                                           |
+| sheet               | Limits for an uploaded spreadsheet: `max_kb` (the file), `max_unzipped_kb` (the file unpacked) and `max_rows` (rows of a sheet, and keys of a download). See "Spreadsheet" | max_kb 5120, max_unzipped_kb 30720, max_rows 20000 |
 | ai                  | The AI button: `key`, `model`, `timeout`, `batch`, `context` (lines about the application for the prompt), `context_locale` (a language shown beside the source), `language_names` (locale code => name), `budget` (dollars per `day` and `month`), `prices` (the model's dollars per million tokens). See "AI button" | key env('ANTHROPIC_API_KEY'), model env('TRANSLATION_MANAGER_AI_MODEL', 'claude-opus-5-5') |
 
 The web server's user needs write access to the lang files and their folders.
@@ -326,6 +345,14 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.5.0
+* Spreadsheet download: "Download spreadsheet" on a file page and on the search page gives the rows that match the filters as an `.xlsx` file for Excel or Google Sheets, and the front page has "Download all texts as a spreadsheet". A person gets the keys and languages the grid shows them, no more. See "Spreadsheet" above
+* Spreadsheet upload: "Upload spreadsheet" reads a filled-in file and shows a preview; nothing is saved before the person confirms it. Only the cells that were changed in the file are saved. Where the tool's text changed too, the person chooses which text stays
+* An upload never saves the source language, a text outside the person's languages or content groups, a deleted key, a formula or a text with an open conflict, never removes a text and never adds a key. Every uploaded text passes the translator checks, an admin's too; a refused text is listed with the reason and the rest is saved
+* New routes `GET /sheet`, `POST /sheet`, `GET /sheet/{token}` and `POST /sheet/{token}`; the download, the upload and the save are throttled. New setting `sheet` (`max_kb`, `max_unzipped_kb`, `max_rows`). No migration
+* Requires `phpoffice/phpspreadsheet` `^3.0`, which needs the PHP extensions `zip`, `gd`, `fileinfo` and the XML ones. Uploads wait for their confirm as files under `storage_path`, for at most an hour
+* `Saver::saveMany()` takes a `strict` argument that holds an admin's texts to the translator checks. `Finder::texts()` reads the texts of a page as plain strings
 
 4.4.0
 * Admins delete a key with a button at the end of its row, in a file's grid and in the search. The key leaves the lang file of every language at once; a comment above its line stays. Pages whose code still uses the key show the key in place of a text
