@@ -20,6 +20,7 @@
 		<div class="tm-tools">
 			@include('translation-tool::sheet_button', ['file' => null])
 		</div>
+		@include('translation-tool::sheet_upload')
 	@endif
 	@include('translation-tool::grid')
 @endif

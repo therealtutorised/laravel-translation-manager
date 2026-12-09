@@ -37,6 +37,7 @@
 		<button type="submit" class="btn btn-primary">{{ trans('translation-tool::panel.add.submit') }}</button>
 	</form>
 </div>
+@include('translation-tool::sheet_upload')
 
 @include('translation-tool::grid')
 @endsection

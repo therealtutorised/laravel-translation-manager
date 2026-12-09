@@ -49,6 +49,8 @@ body { padding-bottom: 40px; }
 .tm-deleted .tm-deleted-text { margin-bottom: 4px; }
 .tm-deleted .tm-deleted-actions { white-space: nowrap; }
 .tm-deleted .tm-deleted-actions form { display: inline-block; margin-left: 4px; }
+.tm-sheet td { word-break: break-word; vertical-align: top; }
+.tm-sheet td.tm-key { width: 20%; }
 .tm-inline-form { display: inline-block; }
 .tm-grants td { vertical-align: top; }
 /* A browser extension may add its own elements to a row; outside a cell they would become an extra column. */

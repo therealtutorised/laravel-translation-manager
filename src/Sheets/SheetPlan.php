@@ -253,7 +253,7 @@ class SheetPlan
     }
 
     /**
-     * The tool's rows of a file's keys: key => language => [value, status]. A key is known when any language has a row for it.
+     * The tool's rows of a file's keys: key => language => [value, status]. A key is known when any language has a row for it and none is deleted.
      *
      * @param  string[]  $keys
      * @return array<string, array<string, array{value: string|null, status: string}>>
@@ -264,6 +264,11 @@ class SheetPlan
         foreach (array_chunk($keys, 500) as $chunk) {
             foreach (Translation::where('group', $file)->whereIn('key', $chunk)->toBase()->get(['key', 'locale', 'value', 'status']) as $row) {
                 $rows[$row->key][$row->locale] = ['value' => $row->value, 'status' => $row->status];
+            }
+
+            // A deleted key is no key of the tool, also when the delete did not finish in every language.
+            foreach (Translation::withDeleted()->whereIn('status', Translation::GONE)->where('group', $file)->whereIn('key', $chunk)->toBase()->pluck('key') as $key) {
+                unset($rows[$key]);
             }
         }
 

@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager\Tests;
 
+use HighSolutions\TranslationManager\Deleter;
 use HighSolutions\TranslationManager\Importer;
 use HighSolutions\TranslationManager\Models\Change;
 use HighSolutions\TranslationManager\Models\Translation;
@@ -10,6 +11,8 @@ use HighSolutions\TranslationManager\Sheets\SheetExporter;
 use HighSolutions\TranslationManager\Sheets\SheetPlan;
 use HighSolutions\TranslationManager\Sheets\SheetReader;
 use HighSolutions\TranslationManager\Sheets\SheetRejected;
+use HighSolutions\TranslationManager\Sheets\SheetStore;
+use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -281,6 +284,82 @@ class SheetTest extends TestCase
         $whole = $this->edited('/translations/sheet', fn () => null);
         config(['translation-tool.sheet.max_rows' => 3]);
         $this->assertSame(trans('translation-tool::panel.sheet.errors.rows', ['max' => 3]), $refusal($whole));
+    }
+
+    /**
+     * What: an uploaded file changes nothing until its preview is confirmed;
+     * only the person who uploaded it can open or confirm it; the confirm
+     * saves the changes, and of the texts both sides changed the ones the
+     * person chose; after that the upload is gone.
+     * Where: SheetController::upload(), ::preview() and ::confirm(), with SheetStore.
+     * Why: the preview is the person's only chance to see what a file from
+     * outside would overwrite, and a kept upload holds one person's texts
+     * and choices, so no one else may reach it by its address.
+     */
+    public function test_an_upload_is_saved_only_by_its_confirm_and_only_for_the_person_who_uploaded_it()
+    {
+        $this->actingAs($this->user('admin'));
+        $path = $this->edited('/translations/sheet', function ($sheet) {
+            $sheet->setCellValueExplicit($this->at($sheet, 'teacher', 'title', 'en'), 'New title', DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit($this->at($sheet, 'teacher', 'greet', 'en'), 'Hi :name', DataType::TYPE_STRING);
+        });
+        // The tool's text moves on after the download, so this row needs a choice.
+        app(Saver::class)->save('en', 'teacher', 'greet', 'Tool hi :name');
+
+        $response = $this->post('/translations/sheet', ['sheet' => new UploadedFile($path, 'filled.xlsx', SheetExporter::MIME, null, true)]);
+        $response->assertRedirect()->assertSessionHasNoErrors();
+        $preview = $response->headers->get('Location');
+        $token = basename($preview);
+
+        $this->get($preview)->assertOk()->assertSee('New title')->assertSee('Tool hi :name')->assertSee('name="rest"', false);
+        $this->assertSame(['Title en', 'Tool hi :name'], [$this->text('en', 'teacher', 'title'), $this->text('en', 'teacher', 'greet')]);
+
+        // Another admin has the address, but it is not their upload.
+        $this->actingAs($this->user('admin', 2));
+        $this->get($preview)->assertRedirect()->assertSessionHasErrors();
+        $this->post($preview, ['rest' => SheetPlan::MINE])->assertRedirect()->assertSessionHasErrors();
+        $this->assertSame('Title en', $this->text('en', 'teacher', 'title'));
+
+        // The uploader confirms, with the file's text for every listed row that both sides changed.
+        $this->actingAs($this->user('admin'));
+        $both = collect(app(SheetPlan::class)->make(app(SheetStore::class)->get($token))['entries'])->firstWhere('case', SheetPlan::BOTH);
+        $this->post($preview, ['rest' => SheetPlan::MINE, 'seen' => $both['id']])->assertOk()->assertSee(trans_choice('translation-tool::panel.sheet.result.saved', 2));
+        $this->assertSame(['New title', 'Hi :name'], [$this->text('en', 'teacher', 'title'), $this->text('en', 'teacher', 'greet')]);
+        $this->assertStringContainsString("'title' => 'New title'", $this->lang('en', 'teacher'));
+
+        // Confirmed once: the kept file is removed, so a second confirm has nothing to save.
+        $this->assertSame([], glob($this->scratch . '/storage/sheets/*.json'));
+        $this->post($preview)->assertRedirect()->assertSessionHasErrors();
+    }
+
+    /**
+     * What: an uploaded text for a deleted key is left out, also when the
+     * delete stopped halfway and one language still has the key, while
+     * another text of the same lang file is saved.
+     * Where: SheetPlan::rows() and ::apply().
+     * Why: a file can be downloaded before a key is deleted and uploaded
+     * after; it must not bring the key back, and a save for a deleted key
+     * is refused for its whole lang file, which would lose the other texts.
+     */
+    public function test_an_upload_does_not_bring_back_a_deleted_key()
+    {
+        $this->actingAs($this->user('admin'));
+        $upload = $this->upload('/translations/sheet', function ($sheet) {
+            $sheet->setCellValueExplicit($this->at($sheet, 'teacher', 'title', 'en'), 'New title', DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit($this->at($sheet, 'teacher', 'greet', 'en'), 'Hi :name', DataType::TYPE_STRING);
+        });
+
+        // Deleted after the download; in one language the delete is as if it never finished.
+        app(Deleter::class)->delete('teacher', 'title');
+        Translation::withDeleted()->where('locale', 'de')->where('group', 'teacher')->where('key', 'title')->update(['status' => Translation::STATUS_SAVED]);
+
+        $result = app(SheetPlan::class)->apply($upload);
+
+        $this->assertSame(['unknown'], array_values(array_unique(array_column(array_filter($result['plan']['entries'], fn ($entry) => $entry['key'] === 'title'), 'reason'))));
+        $this->assertSame([1, []], [$result['saved'], $result['failed']]);
+        $this->assertSame('Hi :name', $this->text('en', 'teacher', 'greet'));
+        $this->assertSame(Translation::STATUS_DELETED, Translation::withDeleted()->where('locale', 'en')->where('group', 'teacher')->where('key', 'title')->value('status'));
+        $this->assertStringNotContainsString("'title'", $this->lang('en', 'teacher'));
     }
 
     /**

@@ -61,14 +61,18 @@ class SheetReader
             }
 
             $book = $work === null ? null : $reader->setLoadSheetsOnly($wanted)->load($path);
+
+            // In here too: a cell that can't be read makes the file one that can't be read.
+            $sheet = $book?->getSheetByName((string) $work);
+            $rows = $sheet === null ? null : $this->rows($sheet);
+            $data = $book?->getSheetByName(SheetExporter::DATA_SHEET);
+            $exported = $data === null ? null : $this->rows($data);
         } catch (SheetRejected $e) {
             throw $e;
         } catch (Throwable $e) {
             throw new SheetRejected('The spreadsheet could not be read: ' . $e->getMessage(), 'sheet.errors.unreadable');
         }
 
-        $sheet = $book?->getSheetByName((string) $work);
-        $rows = $sheet === null ? null : $this->rows($sheet);
         if ($rows === null) {
             throw new SheetRejected('The spreadsheet has no File and Key columns.', 'sheet.errors.headers');
         }
@@ -87,8 +91,6 @@ class SheetReader
             }
         }
 
-        $data = $book->getSheetByName(SheetExporter::DATA_SHEET);
-        $exported = $data === null ? null : $this->rows($data);
         if ($exported !== null) {
             $result['exported'] = [];
             foreach ($exported['lines'] as [$file, $key, $cells]) {

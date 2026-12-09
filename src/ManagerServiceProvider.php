@@ -19,6 +19,7 @@ use HighSolutions\TranslationManager\Http\FindMode;
 use HighSolutions\TranslationManager\Http\FrameAncestors;
 use HighSolutions\TranslationManager\Http\RestoreTranslations;
 use HighSolutions\TranslationManager\Models\Account;
+use HighSolutions\TranslationManager\Sheets\SheetStore;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Mail\Events\MessageSending;
@@ -128,6 +129,10 @@ class ManagerServiceProvider extends ServiceProvider {
                 $config['exclude_groups'] ?? [],
                 $config['source_locale'] ?: $app['config']['app.locale'],
             );
+        });
+
+        $this->app->singleton(SheetStore::class, function($app) {
+            return new SheetStore($app['config']['translation-tool.storage_path'] . '/sheets');
         });
 
         $this->app->singleton(Importer::class);
@@ -278,6 +283,10 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->post('/languages', 'PageController@languages')->name('translation-manager.languages');
             // A download of every text reads the whole table.
             $router->get('/sheet', 'SheetController@download')->middleware('throttle:20,1')->name('translation-manager.sheet');
+            // An upload is only read and kept; it is saved by the confirm, after the person has seen what it changes.
+            $router->post('/sheet', 'SheetController@upload')->middleware('throttle:20,1')->name('translation-manager.sheet.upload');
+            $router->get('/sheet/{token}', 'SheetController@preview')->where('token', '[a-f0-9]{40}')->name('translation-manager.sheet.preview');
+            $router->post('/sheet/{token}', 'SheetController@confirm')->where('token', '[a-f0-9]{40}')->middleware('throttle:20,1')->name('translation-manager.sheet.confirm');
             $router->get('/waiting', 'PageController@waiting')->middleware($admin)->name('translation-manager.waiting');
             $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
             // A delete takes the key off every page that uses it.
