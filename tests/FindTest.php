@@ -325,6 +325,49 @@ class FindTest extends TestCase
     }
 
     /**
+     * What: an admin who opens a deleted key from a page gets its name, a
+     * line that it was deleted in the tool and a link to the deleted keys;
+     * a key deleted for good is named too, without the link.
+     * Where: FindController::texts() and the find view.
+     * Why: the page shows the bare key, and "not known to the tool yet"
+     * would have the admin wait for a deploy that never brings the key.
+     */
+    public function test_an_admin_is_told_that_a_clicked_key_was_deleted()
+    {
+        $url = '/translations/find/texts?codes=' . KeyCode::number('teacher.title');
+        $link = 'class="tm-file-link" href="' . route('translation-manager.deleted') . '"';
+
+        $this->actingAs($this->user('admin'))->postJson('/translations/delete/teacher', ['key' => 'title'])->assertJson(['success' => true]);
+        $this->get($url)->assertOk()->assertSee('teacher.<strong>title</strong>', false)
+            ->assertSee(trans('translation-tool::panel.find.deleted'))->assertSee($link, false)->assertViewHas('unknown', 0);
+
+        // Deleted for good: nothing is left to restore, so no link.
+        $this->post('/translations/purge/teacher', ['key' => 'title']);
+        $this->get($url)->assertOk()->assertSee('teacher.<strong>title</strong>', false)
+            ->assertSee(trans('translation-tool::panel.find.purged'))->assertDontSee($link, false)->assertViewHas('unknown', 0);
+    }
+
+    /**
+     * What: a translator who opens a deleted key of their own content group
+     * sees no key name and no link, only the count of texts that can't be
+     * shown, the same as for a code that names no key.
+     * Where: FindController::texts() and the find view.
+     * Why: the count must not answer guesses about keys, and a translator
+     * can't restore a key anyway.
+     */
+    public function test_a_translator_learns_nothing_about_a_deleted_key()
+    {
+        $this->actingAs($this->user('admin'))->postJson('/translations/delete/teacher', ['key' => 'title'])->assertJson(['success' => true]);
+
+        $this->actingAsTranslator($this->translator());
+        $this->get('/translations/find/texts?codes=' . KeyCode::number('teacher.title'))->assertOk()
+            ->assertDontSee('<strong>title</strong>', false)->assertDontSee(route('translation-manager.deleted'))
+            ->assertSee(trans_choice('translation-tool::panel.find.hidden', 1, ['count' => 1]))
+            ->assertViewHas('hidden', 1)->assertViewHas('deleted', []);
+        $this->get('/translations/find/texts?codes=123')->assertViewHas('hidden', 1)->assertViewHas('deleted', []);
+    }
+
+    /**
      * What: the tool's pages, the sign-in page too, may be framed only by
      * pages of the same site.
      * Where: FrameAncestors on both route groups.

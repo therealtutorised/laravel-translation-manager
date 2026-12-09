@@ -54,7 +54,7 @@ class FindController extends BaseController
     /**
      * The texts behind a list of code numbers, in the order given: one text
      * opens alone, several as a grid. Keys outside the person's content
-     * groups are counted, not shown.
+     * groups are counted, not shown. Admins get the deleted keys by name.
      */
     public function texts(Request $request, Finder $finder, Access $access)
     {
@@ -63,6 +63,7 @@ class FindController extends BaseController
         $numbers = array_slice($numbers, 0, self::LIMIT);
 
         $found = [];
+        $deleted = [];
         $unknown = 0;
         $hidden = 0;
 
@@ -73,9 +74,10 @@ class FindController extends BaseController
                 $byNumber[KeyCode::number($row->group . '.' . $row->key)][] = [$row->group, $row->key];
             }
 
+            $nameless = [];
             foreach ($numbers as $number) {
                 if (!isset($byNumber[$number])) {
-                    $unknown++;
+                    $nameless[] = $number;
                     continue;
                 }
 
@@ -88,14 +90,16 @@ class FindController extends BaseController
                 }
             }
 
-            // Only admins are told which codes name no key; otherwise the count would answer guesses about other groups' keys.
-            if (!$access->isAdmin()) {
-                $hidden += $unknown;
-                $unknown = 0;
+            // Only admins are told which codes name no key or a deleted one; otherwise the count would answer guesses about other groups' keys.
+            if ($access->isAdmin()) {
+                $deleted = $this->deleted($numbers, $byNumber);
+                $unknown = count(array_diff($nameless, array_column($deleted, 'number')));
+            } else {
+                $hidden += count($nameless);
             }
         }
 
-        if (count($found) === 1 && count($numbers) === 1) {
+        if (count($found) === 1 && count($numbers) === 1 && $deleted === []) {
             return redirect()->route('translation-manager.text', ['group' => $found[0][0], 'key' => $found[0][1]]);
         }
 
@@ -127,9 +131,43 @@ class FindController extends BaseController
             'order' => $order,
             'conflicts' => $finder->conflictTexts($rows),
             'shown' => count($order),
+            'deleted' => $deleted,
             'unknown' => $unknown,
             'hidden' => $hidden,
         ]));
+    }
+
+    /**
+     * The deleted keys behind code numbers, in the order given. A key is
+     * deleted when no language has it as a text any more; it can be restored
+     * while a row keeps its text, as on the deleted keys page.
+     *
+     * @param  int[]  $numbers
+     * @param  array<int, array<int, array{0: string, 1: string}>>  $alive  By code number: the keys that are texts.
+     * @return array<int, array{number: int, file: string, key: string, restorable: bool}>
+     */
+    protected function deleted(array $numbers, array $alive): array
+    {
+        $wanted = array_flip($numbers);
+        $keys = [];
+        $rows = Translation::withDeleted()->whereIn('status', Translation::GONE)->select('group', 'key', 'status')->distinct()->toBase()->get();
+
+        foreach ($rows as $row) {
+            $number = KeyCode::number($row->group . '.' . $row->key);
+
+            // A key that one language still has is a text: the grid shows it.
+            if (!isset($wanted[$number]) || in_array([$row->group, $row->key], $alive[$number] ?? [], true)) {
+                continue;
+            }
+
+            $name = $row->group . '|' . $row->key;
+            $keys[$name] ??= ['number' => $number, 'file' => (string) $row->group, 'key' => (string) $row->key, 'restorable' => false];
+            $keys[$name]['restorable'] = $keys[$name]['restorable'] || $row->status === Translation::STATUS_DELETED;
+        }
+
+        usort($keys, fn ($a, $b) => [$wanted[$a['number']], $a['file'], $a['key']] <=> [$wanted[$b['number']], $b['file'], $b['key']]);
+
+        return $keys;
     }
 
 }
