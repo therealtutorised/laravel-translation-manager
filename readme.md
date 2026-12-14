@@ -360,6 +360,9 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
+4.5.1
+* Dates on the tool's pages read day first: `dd-mm-yyyy hh:mm` under a text in the grid, on "Waiting for a commit", on the deleted keys page and in the change log. Before, they read `yyyy-mm-dd hh:mm`. The name of a spreadsheet download keeps `yyyy-mm-dd`, so the files sort by date
+
 4.5.0
 * Spreadsheet download: "Download spreadsheet" on a file page and on the search page gives the rows that match the filters as an `.xlsx` file for Excel or Google Sheets, and the front page has "Download all texts as a spreadsheet". A person gets the keys and languages the grid shows them, no more. See "Spreadsheet" above
 * Spreadsheet upload: "Upload spreadsheet" reads a filled-in file and shows a preview; nothing is saved before the person confirms it. Only the cells that were changed in the file are saved. Where the tool's text changed too, the person chooses which text stays. The save writes only rows the preview listed

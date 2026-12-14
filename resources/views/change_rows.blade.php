@@ -16,7 +16,7 @@
 	<tbody>
 		@foreach($changes as $change)
 			<tr>
-				<td class="text-nowrap">{{ $change->created_at?->format('Y-m-d H:i') }}</td>
+				<td class="text-nowrap">{{ $change->created_at?->format('d-m-Y H:i') }}</td>
 				<td>{{ $change->user_name ?? ($change->user_id ? '#' . $change->user_id : trans('translation-tool::panel.changes.tool')) }}</td>
 				@if($withKey)
 					<td class="tm-key"><a href="{{ route('translation-manager.text', ['group' => $change->group, 'key' => $change->key]) }}">{{ $change->group }}.<strong>{{ $change->key }}</strong></a></td>

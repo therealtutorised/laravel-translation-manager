@@ -231,7 +231,7 @@ class Service
      */
     public function changedLine($name, $at)
     {
-        return implode(' · ', array_filter([(string) $name, $at ? $at->format('Y-m-d H:i') : ''], 'strlen'));
+        return implode(' · ', array_filter([(string) $name, $at ? $at->format('d-m-Y H:i') : ''], 'strlen'));
     }
 
     /**
