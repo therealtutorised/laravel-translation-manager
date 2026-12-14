@@ -10,8 +10,12 @@
 	<p><a class="text-danger" href="{{ route('translation-manager.search', ['status' => 'conflict']) }}">{{ trans_choice('translation-tool::panel.waiting.conflicts', $conflicts) }}</a></p>
 @endif
 
+@if($unwritten)
+	<p class="text-danger">{{ trans_choice('translation-tool::panel.waiting.unwritten', count($unwritten)) }}</p>
+@endif
+
 @forelse($files as $path => $rows)
-	<div class="panel panel-default">
+	<div class="panel {{ collect($rows)->contains(fn ($row) => isset($unwritten[$row->id])) ? 'panel-danger' : 'panel-default' }}">
 		<div class="panel-heading"><code>lang/{{ $path }}</code> <span class="badge">{{ count($rows) }}</span></div>
 		<table class="table table-condensed">
 			<thead>
@@ -39,6 +43,9 @@
 						</td>
 						<td @if(HighSolutions\TranslationManager\Service::isRtl($row->locale)) dir="rtl" @endif>{!! nl2br(e($row->base_value)) !!}</td>
 						<td @if(HighSolutions\TranslationManager\Service::isRtl($row->locale)) dir="rtl" @endif>
+							@if(isset($unwritten[$row->id]))
+								<span class="label label-danger">{{ trans('translation-tool::panel.waiting.notWritten') }}</span>
+							@endif
 							@if($deleted)
 								<span class="label label-danger">{{ trans('translation-tool::panel.waiting.deleted') }}</span>
 							@else

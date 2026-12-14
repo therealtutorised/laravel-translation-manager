@@ -30,6 +30,7 @@ return [
 		'intro' => 'Choose a file on the left, or search by key or text above.',
 		'conflicts' => ':count key has a conflict.|:count keys have a conflict.',
 		'waiting' => ':count text waits for a commit.|:count texts wait for a commit.',
+		'oldest' => 'The oldest change is from :date.',
 	],
 	'status' => [
 		'saved' => 'Saved',
@@ -167,6 +168,8 @@ return [
 		'now' => 'Now',
 		'conflicts' => ':count text has a conflict and is not written.|:count texts have a conflict and are not written.',
 		'deleted' => 'Deleted',
+		'unwritten' => ':count change is not written to its lang file on this server, so the site does not show it and a copy of the files would miss it. It is marked below.|:count changes are not written to their lang files on this server, so the site does not show them and a copy of the files would miss them. They are marked below.',
+		'notWritten' => 'Not written to the file',
 	],
 	'delete' => [
 		'button' => 'Delete this key',
@@ -335,6 +338,7 @@ return [
 	'import' => [
 		'done' => 'All files checked: :count texts.',
 		'failed' => 'These files could not be read or written, so they were left as they are: :files. The server log has the reason.',
+		'stuck' => 'The tool could not read or write these lang files: :files. Changes that wait in them are not on the site. The tool tries again every minute. The server log has the reason.',
 	],
 	'checks' => [
 		'markup' => 'Use the same tags, links and styles as the source text.',

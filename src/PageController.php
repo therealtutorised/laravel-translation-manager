@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Models\Change;
 use HighSolutions\TranslationManager\Models\Translation;
 use Illuminate\Http\Request;
@@ -69,19 +70,55 @@ class PageController extends BaseController
     }
 
     /**
-     * Texts written and keys deleted on this server that version control doesn't hold yet, by lang file. Admins only.
+     * Texts written and keys deleted on this server that version control
+     * doesn't hold yet, by lang file. Admins only.
+     *
+     * The files are checked first and each change is then looked up in its
+     * file, so the page marks a change that is not written: people copy the
+     * files to version control by this list.
      */
-    public function waiting()
+    public function waiting(Importer $importer, LangFiles $langFiles)
     {
+        $names = Translation::waiting()->toBase()->select('locale', 'group')->distinct()->get()
+            ->map(fn ($row) => $row->locale . '/' . $row->group)->all();
+
+        try {
+            $importer->check($names);
+        } catch (\Throwable $e) {
+            // The list is still worth showing; its marks tell what is not written.
+            report($e);
+        }
+
         $files = [];
+        $unwritten = [];
         $rows = Translation::waiting()->orderBy('locale')->orderBy('group')->orderBy('key')->get();
 
         foreach ($rows as $row) {
             $files[$row->locale . '/' . $row->group . '.php'][] = $row;
         }
 
+        foreach ($files as $fileRows) {
+            try {
+                $texts = $langFiles->read($fileRows[0]->locale, $fileRows[0]->group);
+            } catch (\Throwable $e) {
+                // A file that doesn't load holds none of the changes.
+                $texts = null;
+            }
+
+            foreach ($fileRows as $row) {
+                $inFile = $texts[$row->key] ?? null;
+                // A deleted key is written when the file lacks it, a text when the file holds it.
+                $wanted = in_array($row->status, Translation::GONE, true) ? null : $row->value;
+
+                if ($texts === null || $inFile !== $wanted) {
+                    $unwritten[$row->id] = true;
+                }
+            }
+        }
+
         return view('translation-tool::waiting', $this->service->page([
             'files' => $files,
+            'unwritten' => $unwritten,
             'conflicts' => Translation::where('status', Translation::STATUS_CONFLICT)->count(),
         ]));
     }

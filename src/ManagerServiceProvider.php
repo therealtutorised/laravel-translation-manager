@@ -8,6 +8,7 @@ use HighSolutions\TranslationManager\Ai\TranslationProvider;
 use HighSolutions\TranslationManager\Console\CleanCommand;
 use HighSolutions\TranslationManager\Console\ImportCommand;
 use HighSolutions\TranslationManager\Console\ResetCommand;
+use HighSolutions\TranslationManager\Files\Failures;
 use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Files\LangWriter;
 use HighSolutions\TranslationManager\Files\Signatures;
@@ -112,6 +113,10 @@ class ManagerServiceProvider extends ServiceProvider {
 
         $this->app->singleton(Signatures::class, function($app) {
             return new Signatures($app['config']['translation-tool.storage_path']);
+        });
+
+        $this->app->singleton(Failures::class, function($app) {
+            return new Failures($app['config']['translation-tool.storage_path']);
         });
 
         $this->app->singleton(WriteLock::class, function($app) {

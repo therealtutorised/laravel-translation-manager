@@ -15,7 +15,12 @@
 @if($conflicts)
 	<p><a class="text-danger" href="{{ route('translation-manager.search', ['status' => 'conflict']) }}">{{ trans_choice('translation-tool::panel.index.conflicts', $conflicts) }}</a></p>
 @endif
-@if($waiting)
-	<p><a href="{{ route('translation-manager.waiting') }}">{{ trans_choice('translation-tool::panel.index.waiting', $waiting) }}</a></p>
+@if($pending && $pending['count'])
+	<p>
+		<a href="{{ route('translation-manager.waiting') }}">{{ trans_choice('translation-tool::panel.index.waiting', $pending['count']) }}</a>
+		@if($pending['oldest'])
+			{{ trans('translation-tool::panel.index.oldest', ['date' => $pending['oldest']->format('d-m-Y')]) }}
+		@endif
+	</p>
 @endif
 @endsection

@@ -30,6 +30,7 @@ return [
 		'intro' => 'Valitse tiedosto vasemmalta tai hae avaimella tai tekstillä yläpalkista.',
 		'conflicts' => ':count avaimessa on ristiriita.|:count avaimessa on ristiriita.',
 		'waiting' => ':count teksti odottaa committia.|:count tekstiä odottaa committia.',
+		'oldest' => 'Vanhin muutos on tehty :date.',
 	],
 	'status' => [
 		'saved' => 'Tallennettu',
@@ -167,6 +168,8 @@ return [
 		'now' => 'Nyt',
 		'conflicts' => ':count tekstissä on ristiriita, eikä sitä ole kirjoitettu.|:count tekstissä on ristiriita, eikä niitä ole kirjoitettu.',
 		'deleted' => 'Poistettu',
+		'unwritten' => ':count muutosta ei ole kirjoitettu kielitiedostoon tällä palvelimella, joten sivusto ei näytä sitä eikä se tule mukaan tiedostojen kopioon. Se on merkitty alle.|:count muutosta ei ole kirjoitettu kielitiedostoihin tällä palvelimella, joten sivusto ei näytä niitä eivätkä ne tule mukaan tiedostojen kopioon. Ne on merkitty alle.',
+		'notWritten' => 'Ei kirjoitettu tiedostoon',
 	],
 	'delete' => [
 		'button' => 'Poista tämä avain',
@@ -335,6 +338,7 @@ return [
 	'import' => [
 		'done' => 'Kaikki tiedostot tarkistettu: :count tekstiä.',
 		'failed' => 'Näitä tiedostoja ei voitu lukea tai kirjoittaa, joten ne jäivät ennalleen: :files. Syy löytyy palvelimen lokista.',
+		'stuck' => 'Työkalu ei voinut lukea tai kirjoittaa näitä kielitiedostoja: :files. Niissä odottavat muutokset eivät näy sivustolla. Työkalu yrittää uudelleen minuutin välein. Syy löytyy palvelimen lokista.',
 	],
 	'checks' => [
 		'markup' => 'Käytä samoja tageja, linkkejä ja tyylejä kuin lähdetekstissä.',

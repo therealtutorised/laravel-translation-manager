@@ -28,7 +28,6 @@ class Controller extends BaseController
 
         return view('translation-tool::index', $this->service->page([
             'conflicts' => $conflicts,
-            'waiting' => $this->service->canManage() ? Translation::waiting()->count() : null,
         ]));
     }
 

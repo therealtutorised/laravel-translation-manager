@@ -8,6 +8,7 @@ body { padding-bottom: 40px; }
 .tm-languages .dropdown-menu { min-width: 240px; padding: 10px 15px; }
 .tm-languages .checkbox { display: block; margin: 0 0 6px; }
 .tm-languages.tm-narrowed .badge { background-color: #f0ad4e; }
+.navbar .badge.tm-waiting { background-color: #f0ad4e; }
 
 .tm-menu .panel-heading { font-weight: bold; }
 .tm-menu .list-group-item { padding: 6px 12px; }

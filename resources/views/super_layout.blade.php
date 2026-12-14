@@ -41,9 +41,14 @@
 					<li><a href="{{ route('translation-manager.changes') }}">{{ trans('translation-tool::panel.nav.changes') }}</a></li>
 					@if($isAdmin)
 						<li class="dropdown">
-							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-tool::panel.nav.admin') }} <span class="caret"></span></a>
+							{{-- The number of texts waiting for a commit, so nobody has to open the list to learn there is one. --}}
+							@php
+								$waitingCount = $pending['count'] ?? 0;
+								$waitingTitle = $waitingCount ? trim(trans_choice('translation-tool::panel.index.waiting', $waitingCount) . ' ' . (empty($pending['oldest']) ? '' : trans('translation-tool::panel.index.oldest', ['date' => $pending['oldest']->format('d-m-Y')]))) : '';
+							@endphp
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-tool::panel.nav.admin') }} @if($waitingCount)<span class="badge tm-waiting" title="{{ $waitingTitle }}">{{ $waitingCount }}</span>@endif <span class="caret"></span></a>
 							<ul class="dropdown-menu">
-								<li><a href="{{ route('translation-manager.waiting') }}">{{ trans('translation-tool::panel.nav.waiting') }}</a></li>
+								<li><a href="{{ route('translation-manager.waiting') }}">{{ trans('translation-tool::panel.nav.waiting') }} @if($waitingCount)<span class="badge tm-waiting" title="{{ $waitingTitle }}">{{ $waitingCount }}</span>@endif</a></li>
 								<li><a href="{{ route('translation-manager.deleted') }}">{{ trans('translation-tool::panel.nav.deleted') }}</a></li>
 								<li><a href="{{ route('translation-manager.translators') }}">{{ trans('translation-tool::panel.nav.translators') }}</a></li>
 								<li role="separator" class="divider"></li>
@@ -122,6 +127,10 @@
 					<div>{{ $error }}</div>
 				@endforeach
 			</div>
+		@endif
+		{{-- For admins: files the check on every request could not read or write. --}}
+		@if(!empty($failedFiles))
+			<div class="alert alert-danger">{{ trans('translation-tool::panel.import.stuck', ['files' => implode(', ', $failedFiles)]) }}</div>
 		@endif
 
 		@yield('content')

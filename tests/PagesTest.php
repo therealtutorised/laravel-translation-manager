@@ -4,6 +4,7 @@ namespace HighSolutions\TranslationManager\Tests;
 
 use HighSolutions\TranslationManager\Importer;
 use HighSolutions\TranslationManager\Models\Account;
+use HighSolutions\TranslationManager\Service;
 use HighSolutions\TranslationManager\ShownLocales;
 use Illuminate\Support\Facades\Auth;
 
@@ -107,6 +108,28 @@ class PagesTest extends TestCase
         $this->actingAsTranslator($this->account);
         $this->get('/translations/changes')->assertOk()->assertSee('Heading')->assertDontSee('Exercise');
         $this->get('/translations/waiting')->assertForbidden();
+    }
+
+    /**
+     * What: once a text waits for a commit, an admin sees the number in the
+     * top bar of every page and the date of the oldest change on the front
+     * page; a translator sees neither.
+     * Where: Service::waitingSummary() and ::page(), the layout.
+     * Why: the texts reach production only when someone copies the lang
+     * files to version control, and nothing else tells that a copy is due.
+     */
+    public function test_admins_see_how_many_texts_wait_for_a_commit_on_every_page()
+    {
+        $this->actingAs($this->user('admin'))->get('/translations/changes')->assertOk()->assertDontSee('tm-waiting');
+
+        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => 'Heading'])->assertJson(['success' => true]);
+
+        $this->get('/translations/changes')->assertOk()->assertSee('<span class="badge tm-waiting"', false);
+        $this->get('/translations')->assertSee(trans('translation-tool::panel.index.oldest', ['date' => now()->format('d-m-Y')]));
+        $this->assertSame(1, app(Service::class)->waitingSummary()['count']);
+
+        $this->actingAsTranslator($this->account);
+        $this->get('/translations/changes')->assertOk()->assertDontSee('tm-waiting');
     }
 
     /**

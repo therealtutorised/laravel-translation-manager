@@ -176,6 +176,16 @@ Before every request the tool compares each lang file's modification time, size 
 
 Every change is recorded in the `tm_changes` table: who, when, the old and the new text.
 
+When a file can't be read or written (a permission on the server, a syntax error), it stays as the deploy left it and the reason goes to the log. The tool then tries that file again before a request, at most once a minute, until it works. Until then admins see the file's name at the top of every page of the tool, and "Waiting for a commit" marks each change that is not in its file.
+
+### Getting the texts to version control
+
+Texts reach other servers only when someone copies the lang files from this server to version control. The tool helps in three ways:
+
+    - Admins see the number of changes that wait for a commit in the top bar of every page, and the date of the oldest one on the front page
+    - The page "Waiting for a commit" checks its files when it opens, so what it lists is in the files at that moment. A change that could not be written is marked "Not written to the file"
+    - An application can show the same number beside its own link to the tool: `app(\HighSolutions\TranslationManager\Service::class)->waitingSummary()` gives `count` and `oldest` (a date, or null)
+
 ### Conflicts
 
 Anyone who may edit the text settles a conflict (`POST translations/resolve/{file}` with `name=locale|key` and `keep=file` or `keep=tool`):
@@ -301,7 +311,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting;
     - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
     - Spreadsheet: download the texts a page lists as an `.xlsx` file, and upload a filled-in one. See "Spreadsheet" above
     - One text: every language, the conflict if any, and its history
-    - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, and the translators' accounts and grants
+    - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, with their number in the top bar, and the translators' accounts and grants
     - Right-to-left languages (`ar`, `fa`, `he`, `ur`) are edited right to left
 
 Configuration
@@ -359,6 +369,13 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.6.0
+* A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it
+* Admins see the files that failed at the top of every page of the tool
+* The page "Waiting for a commit" checks its files when it opens, and marks each change that is not written to its file. Before, it listed such a change as written
+* Admins see the number of changes that wait for a commit in the top bar of every page, and the date of the oldest one on the front page. `Service::waitingSummary()` gives both to an application
+* The failed files are kept in `failures.json` in the tool's storage folder. No migration
 
 4.5.1
 * Dates on the tool's pages read day first: `dd-mm-yyyy hh:mm` under a text in the grid, on "Waiting for a commit", on the deleted keys page and in the change log. Before, they read `yyyy-mm-dd hh:mm`. The name of a spreadsheet download keeps `yyyy-mm-dd`, so the files sort by date

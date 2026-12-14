@@ -30,6 +30,7 @@ return [
 		'intro' => 'Välj en fil till vänster, eller sök med nyckel eller text ovan.',
 		'conflicts' => ':count nyckel har en konflikt.|:count nycklar har en konflikt.',
 		'waiting' => ':count text väntar på en commit.|:count texter väntar på en commit.',
+		'oldest' => 'Den äldsta ändringen är från :date.',
 	],
 	'status' => [
 		'saved' => 'Sparad',
@@ -167,6 +168,8 @@ return [
 		'now' => 'Nu',
 		'conflicts' => ':count text har en konflikt och har inte skrivits.|:count texter har en konflikt och har inte skrivits.',
 		'deleted' => 'Raderad',
+		'unwritten' => ':count ändring har inte skrivits i sin språkfil på den här servern, så webbplatsen visar den inte och den kommer inte med i en kopia av filerna. Den är markerad nedan.|:count ändringar har inte skrivits i sina språkfiler på den här servern, så webbplatsen visar dem inte och de kommer inte med i en kopia av filerna. De är markerade nedan.',
+		'notWritten' => 'Inte skriven i filen',
 	],
 	'delete' => [
 		'button' => 'Radera den här nyckeln',
@@ -335,6 +338,7 @@ return [
 	'import' => [
 		'done' => 'Alla filer kontrollerade: :count texter.',
 		'failed' => 'De här filerna kunde inte läsas eller skrivas, så de lämnades som de är: :files. Orsaken finns i serverns logg.',
+		'stuck' => 'Verktyget kunde inte läsa eller skriva de här språkfilerna: :files. Ändringar som väntar i dem syns inte på webbplatsen. Verktyget försöker igen varje minut. Orsaken finns i serverns logg.',
 	],
 	'checks' => [
 		'markup' => 'Använd samma taggar, länkar och stilar som i källtexten.',

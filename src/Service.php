@@ -2,9 +2,11 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Files\Failures;
 use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Manager;
 use HighSolutions\TranslationManager\Models\Translation;
+use Illuminate\Support\Carbon;
 
 class Service
 {
@@ -217,13 +219,32 @@ class Service
     {
         $all = $this->allLocales();
 
+        $admin = $this->canManage();
+
         return $data + [
             'menu' => $data['menu'] ?? $this->menu(),
-            'isAdmin' => $this->canManage(),
+            'isAdmin' => $admin,
+            // For admins, in the top bar of every page: what waits for a commit, and files a check failed on.
+            'pending' => $admin ? $this->waitingSummary() : null,
+            'failedFiles' => $admin ? app(Failures::class)->names() : [],
             'languages' => ['all' => $all, 'shown' => app(ShownLocales::class)->narrow($all)],
             'group' => null,
             'filters' => ['q' => '', 'status' => null, 'missing' => false, 'ai' => false, 'by' => null, 'in' => null],
         ];
+    }
+
+    /**
+     * How many texts and deleted keys wait for a commit, and when the oldest
+     * of them was changed. An application can show this beside its own link
+     * to the tool.
+     *
+     * @return array{count: int, oldest: \Illuminate\Support\Carbon|null}
+     */
+    public function waitingSummary()
+    {
+        $row = Translation::waiting()->toBase()->selectRaw('count(*) as count, min(changed_at) as oldest')->first();
+
+        return ['count' => (int) $row->count, 'oldest' => $row->oldest ? Carbon::parse($row->oldest) : null];
     }
 
     /**

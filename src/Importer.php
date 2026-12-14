@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Files\Failures;
 use HighSolutions\TranslationManager\Files\LangFileException;
 use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Files\Signatures;
@@ -35,6 +36,9 @@ use Illuminate\Support\Facades\Schema;
  * - purged row (deleted for good while version control held the key):
  *   removed from the file again like a deleted row, and dropped when a
  *   deploy brings the file without the key.
+ *
+ * A file that could not be read or written is tried again by the check on
+ * every request, at most once in Failures::RETRY_AFTER seconds, until it works.
  */
 class Importer
 {
@@ -46,6 +50,7 @@ class Importer
         protected LangFiles $files,
         protected Signatures $signatures,
         protected WriteLock $lock,
+        protected Failures $failures,
     ) {
     }
 
@@ -66,6 +71,7 @@ class Importer
     {
         return $this->lock->run(function () {
             $this->signatures->refresh();
+            $this->failures->refresh();
             $current = $this->files->all();
 
             // Files that are gone still have rows to check.
@@ -76,8 +82,29 @@ class Importer
     }
 
     /**
-     * Check only the files that changed since the tool last saw them. Cheap
-     * when nothing changed, so it can run on every request.
+     * Check the given files now, whether they changed or not. For a page that
+     * is about to say what the files hold.
+     *
+     * @param  list<string>  $names  "locale/file" names.
+     */
+    public function check(array $names): int
+    {
+        if ($names === []) {
+            return 0;
+        }
+
+        return $this->lock->run(function () use ($names) {
+            $this->signatures->refresh();
+            $this->failures->refresh();
+
+            return $this->importFiles($names, $this->files->all());
+        });
+    }
+
+    /**
+     * Check only the files that changed since the tool last saw them, and
+     * those an earlier check failed on. Cheap when nothing changed, so it can
+     * run on every request.
      *
      * @param  bool  $deploy  False when the caller knows another tool on the
      *                        server rewrote the files, not a deploy: texts
@@ -86,15 +113,16 @@ class Importer
     public function importChanged(bool $deploy = true): int
     {
         // Before the tables exist there is nothing to do, and no reason to queue for the lock.
-        if ($this->changedNames($this->files->all()) === [] || !$this->tablesExist()) {
+        if ($this->namesToCheck($this->files->all()) === [] || !$this->tablesExist()) {
             return 0;
         }
 
         return $this->lock->run(function () use ($deploy) {
             // Look again under the lock: another request may have done the work.
             $this->signatures->refresh();
+            $this->failures->refresh();
             $current = $this->files->all();
-            $names = $this->changedNames($current);
+            $names = $this->namesToCheck($current);
 
             if ($names === []) {
                 return 0;
@@ -102,6 +130,18 @@ class Importer
 
             return $this->importFiles($names, $current, $deploy);
         });
+    }
+
+    /**
+     * The changed files and the failed ones whose turn it is. A failed file
+     * waits for its turn also when its signature still differs.
+     */
+    protected function namesToCheck(array $current): array
+    {
+        $due = $this->failures->due();
+        $names = array_unique(array_merge($this->changedNames($current), $due));
+
+        return array_values(array_diff($names, array_diff($this->failures->names(), $due)));
     }
 
     protected function changedNames(array $current): array
@@ -139,18 +179,20 @@ class Importer
 
             try {
                 $count += $this->importFile($locale, $group, $rewritten);
+                $this->signatures->set($name, Signatures::of($this->files->path($locale, $group)));
             } catch (\Throwable $e) {
-                // One broken file (a syntax error, say) must not block the others.
+                // One broken file (a syntax error, say) must not block the others. Its
+                // signature stays, so the next try still knows whether a deploy rewrote it.
                 report($e);
                 $this->failed[$name] = true;
             }
 
-            // A failure leaves the file as it was; its signature is saved all
-            // the same, so the next full import retries, not every request.
-            $this->signatures->set($name, Signatures::of($this->files->path($locale, $group)));
+            // A failed file is left as it was, and remembered for a later try.
+            $this->failures->set($name, isset($this->failed[$name]));
         }
 
         $this->signatures->save();
+        $this->failures->save();
 
         return $count;
     }
