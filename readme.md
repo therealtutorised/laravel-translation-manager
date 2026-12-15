@@ -370,6 +370,14 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
+4.7.0
+* The page "Waiting for a commit" has a new layout. Each change shows the text version control holds above the text of now, and the changed words are marked; in a word that changed only a little (a quote mark, an ending), the changed letters are marked. Before, the two texts stood side by side in columns whose widths differed from file to file
+* Every file on that page has the same columns, the page keeps a readable width in a wide window, and the files are grouped by language
+* A summary at the top of that page tells how many texts in how many files wait, and lists the files with a link to each. "Copy the file list" copies the file names, one per line
+* A box on that page filters the list by key or by file name
+* A text that version control does not have yet is labelled "New text"
+* No migration, no new setting
+
 4.6.0
 * A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it
 * Admins see the files that failed at the top of every page of the tool

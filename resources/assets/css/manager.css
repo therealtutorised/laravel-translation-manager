@@ -89,3 +89,55 @@ body { padding-bottom: 40px; }
 .tm-in-panel .tm-grid td.tm-key { width: 28%; }
 .tm-page-note { margin-bottom: 10px; padding: 8px 12px; }
 .tm-find-form { margin-right: 0; }
+
+/* Waiting for a commit: a summary with the files to copy, then each file's changes, the old text over the new one. */
+.tm-wait { max-width: 1180px; }
+.tm-wait [hidden] { display: none !important; }
+.tm-wait-intro { max-width: 75ch; }
+.tm-wait-summary { padding: 12px 15px; }
+.tm-wait-count { font-size: 16px; }
+.tm-wait-files { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+.tm-wait-files dd { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.tm-wait-files a { font-family: Menlo, Monaco, Consolas, "Courier New", monospace; font-size: 12px; word-break: break-word; }
+.tm-wait-summary .tm-tools { margin-bottom: 0; }
+.tm-wait-filter { max-width: 320px; }
+.tm-wait-legend { color: #777; font-size: 12px; }
+.tm-wait-legend b { margin-left: 8px; font-family: Menlo, Monaco, Consolas, monospace; }
+.tm-wait-legend b:first-child { margin-left: 0; }
+.tm-wait .tm-minus, .tm-was::before { color: #a94442; }
+.tm-wait .tm-plus, .tm-now::before { color: #3c763d; }
+.tm-wait-locale-title { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #ddd; }
+.tm-wait-locale-title h4 { margin: 0; font-weight: bold; }
+.tm-wait-locale-title span { color: #777; }
+/* Every file has the same columns, so the texts line up down the page. */
+.tm-wait-file table { table-layout: fixed; margin-bottom: 0; }
+.tm-wait-file col.tm-wait-key { width: 270px; }
+/* Bootstrap's own cell rule is this specific. */
+.tm-wait-file .table > tbody > tr > td { padding: 8px 10px; vertical-align: top; word-break: break-word; }
+.tm-wait-file .table > tbody > tr:first-child > td { border-top: 0; }
+.tm-wait-file tr.tm-unwritten td.tm-key { box-shadow: inset 4px 0 0 #a94442; }
+.tm-wait-labels { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
+.tm-was, .tm-now { position: relative; max-width: 95ch; padding: 4px 10px 4px 28px; line-height: 1.55; }
+[dir="rtl"] > .tm-was, [dir="rtl"] > .tm-now { padding: 4px 28px 4px 10px; }
+.tm-was { background: #fdf1f0; color: #555; }
+.tm-now { background: #eff8ef; }
+.tm-was::before, .tm-now::before { position: absolute; left: 9px; font-family: Menlo, Monaco, Consolas, monospace; font-weight: bold; }
+[dir="rtl"] > .tm-was::before, [dir="rtl"] > .tm-now::before { left: auto; right: 9px; }
+.tm-was::before { content: "\2212"; }
+.tm-now::before { content: "+"; }
+/* What changed: the word, and in a word that changed a little, the letters (TextDiff). */
+.tm-was .tm-word { background: #f9d3cf; border-radius: 2px; }
+.tm-was .tm-char { background: #f0a7a0; border-radius: 2px; }
+.tm-now .tm-word { background: #cfeccf; border-radius: 2px; }
+.tm-now .tm-char { background: #98d698; border-radius: 2px; }
+@media (max-width: 700px) {
+	.tm-wait-file table, .tm-wait-file tbody, .tm-wait-file tr, .tm-wait-file td { display: block; }
+	.tm-wait-file colgroup { display: none; }
+	.tm-wait-file .table > tbody > tr > td + td { border-top: 0; padding-top: 0; }
+	.tm-wait-file .table > tbody > tr + tr > td.tm-key { border-top: 2px solid #ddd; }
+	.tm-wait-files { grid-template-columns: 1fr; }
+}
+/* The side panel is narrow at any window width. */
+.tm-in-panel .tm-wait-file table, .tm-in-panel .tm-wait-file tbody, .tm-in-panel .tm-wait-file tr, .tm-in-panel .tm-wait-file td { display: block; }
+.tm-in-panel .tm-wait-file colgroup { display: none; }
+.tm-in-panel .tm-wait-file .table > tbody > tr > td + td { border-top: 0; padding-top: 0; }

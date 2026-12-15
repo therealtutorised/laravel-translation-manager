@@ -111,6 +111,28 @@ class PagesTest extends TestCase
     }
 
     /**
+     * What: the waiting list shows a changed text as the old text over the
+     * new one with the changed word marked, and names a text that version
+     * control lacks as new.
+     * Where: PageController::waiting(), the waiting view and TextDiff.
+     * Why: the person who commits the lang files reads this list to see
+     * what the commit will change.
+     */
+    public function test_the_waiting_list_marks_what_changed()
+    {
+        $this->actingAs($this->user('admin'));
+        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => 'Heading en'])->assertJson(['success' => true]);
+        $this->post('/translations/add/mixed', ['keys' => 'task_two']);
+        $this->post('/translations/edit/mixed', ['name' => 'en|task_two', 'value' => 'Second'])->assertJson(['success' => true]);
+
+        $this->get('/translations/waiting')->assertOk()
+            ->assertSee('<div class="tm-was"><span class="tm-word">Title</span> en</div>', false)
+            ->assertSee('<div class="tm-now"><span class="tm-word">Heading</span> en</div>', false)
+            ->assertSee(trans('translation-tool::panel.waiting.new'))
+            ->assertSee('<div class="tm-now">Second</div>', false);
+    }
+
+    /**
      * What: once a text waits for a commit, an admin sees the number in the
      * top bar of every page and the date of the oldest change on the front
      * page; a translator sees neither.

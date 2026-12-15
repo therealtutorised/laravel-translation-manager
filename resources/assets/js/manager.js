@@ -1,4 +1,4 @@
-/* The translation grid: in-place editing, conflicts, sorting and the key filter. */
+/* The translation grid: in-place editing, conflicts, sorting and the key filter; the filter of the waiting list. */
 jQuery(function ($) {
 	'use strict';
 
@@ -512,6 +512,46 @@ jQuery(function ($) {
 
 		mark('tm-filter', '.tm-grid .tm-key a', this.value);
 	});
+
+	// Waiting for a commit: a row stays when its key matches, a whole file when its name does.
+	$('.tm-wait-filter').on('input', function () {
+		var query = fold(this.value).text;
+
+		$('.tm-wait-file').each(function () {
+			var whole = !query || fold($(this).attr('data-file') || '').text.indexOf(query) !== -1;
+			var shown = 0;
+
+			$(this).find('tbody tr').each(function () {
+				var match = whole || fold($(this).attr('data-key') || '').text.indexOf(query) !== -1;
+				$(this).prop('hidden', !match);
+				shown += match ? 1 : 0;
+			});
+			$(this).prop('hidden', !shown);
+		});
+
+		$('.tm-wait-locale').each(function () {
+			$(this).prop('hidden', !$(this).find('.tm-wait-file:not([hidden])').length);
+		});
+		$('.tm-wait-none').prop('hidden', $('.tm-wait-file:not([hidden])').length > 0);
+
+		mark('tm-filter', '.tm-wait-file .tm-key strong, .tm-wait-file .panel-heading code', this.value);
+	});
+	// The browser may have put an earlier text back into the filter box.
+	$('.tm-wait-filter').filter(function () { return this.value !== ''; }).trigger('input');
+
+	// The file names, one per line, for a copy command or a commit.
+	if (navigator.clipboard && navigator.clipboard.writeText) {
+		$('.tm-wait-copy').prop('hidden', false).on('click', function () {
+			var $button = $(this);
+			var label = $button.text();
+			var names = $('.tm-wait-file').map(function () { return $(this).attr('data-file'); }).get();
+
+			navigator.clipboard.writeText(names.join('\n')).then(function () {
+				$button.text($button.attr('data-done'));
+				window.setTimeout(function () { $button.text(label); }, 2000);
+			}, function () {});
+		});
+	}
 
 	markSearch();
 
