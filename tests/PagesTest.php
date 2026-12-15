@@ -239,6 +239,33 @@ class PagesTest extends TestCase
     }
 
     /**
+     * What: `lang` narrows the history on a text's page to one language,
+     * and a language the person has hidden is not given: the page then
+     * lists the history of the shown languages.
+     * Where: PageController::text() and the text view.
+     * Why: the history shows old and new texts and the value comes from
+     * the URL, so it may only narrow what the page would list anyway.
+     */
+    public function test_a_texts_history_narrows_to_one_shown_language()
+    {
+        $this->actingAs($this->user('admin'));
+
+        // Two edits per language: the first text of each is then in the history only.
+        foreach (['fi|title' => ['Otsikko', 'Otsake'], 'en|title' => ['Heading', 'Header']] as $name => $values) {
+            foreach ($values as $value) {
+                $this->post('/translations/edit/teacher', ['name' => $name, 'value' => $value])->assertJson(['success' => true]);
+            }
+        }
+
+        $this->get('/translations/text/teacher?key=title')->assertOk()->assertSee('Otsikko')->assertSee('Heading');
+        $this->get('/translations/text/teacher?key=title&lang=fi')->assertOk()
+            ->assertSee('<option value="fi" selected', false)->assertSee('Otsikko')->assertDontSee('Heading');
+
+        $this->choose(['fi']);
+        $this->get('/translations/text/teacher?key=title&lang=en')->assertOk()->assertSee('Otsikko')->assertDontSee('Heading');
+    }
+
+    /**
      * Save a choice of shown languages as the signed-in person, and keep
      * the cookie for the next requests, as a browser would.
      */

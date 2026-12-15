@@ -370,6 +370,9 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
+4.6.1
+* The history on a text's page can be narrowed to one language with the menu above it. The page then lists the newest 200 changes of that language. Before, the changes of every shown language were listed together
+
 4.6.0
 * A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it
 * Admins see the files that failed at the top of every page of the tool
