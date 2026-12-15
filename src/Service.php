@@ -252,7 +252,23 @@ class Service
      */
     public function changedLine($name, $at)
     {
-        return implode(' · ', array_filter([(string) $name, $at ? $at->format('d-m-Y H:i') : ''], 'strlen'));
+        return implode(' · ', array_filter([(string) $name, static::time($at)], 'strlen'));
+    }
+
+    /**
+     * A time as the pages show it: in the time zone of the `timezone`
+     * setting, or the application's without one. The database keeps the
+     * application's time.
+     *
+     * @param  \DateTimeInterface|string|null  $at
+     */
+    public static function time($at, $format = 'd-m-Y H:i')
+    {
+        if (!$at) {
+            return '';
+        }
+
+        return Carbon::parse($at)->setTimezone(config('translation-tool.timezone') ?: config('app.timezone'))->format($format);
     }
 
     /**

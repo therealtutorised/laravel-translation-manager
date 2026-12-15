@@ -35,9 +35,17 @@
 </table>
 
 <h4>{{ trans('translation-tool::panel.text.history') }}</h4>
-@if($history->isEmpty())
+@if($history->isEmpty() && !$toolLines)
 	<p class="text-muted">{{ trans('translation-tool::panel.text.noHistory') }}</p>
 @else
-	@include('translation-tool::change_rows', ['changes' => $history, 'withKey' => false])
+	{{-- What the tool did after deploys is left out until asked for: those lines change no text. --}}
+	@if($all)
+		<p><a class="tm-tool-lines" href="{{ request()->fullUrlWithoutQuery(['all']) }}">{{ trans('translation-tool::panel.text.hideTool') }}</a></p>
+	@elseif($toolLines)
+		<p><a class="tm-tool-lines" href="{{ request()->fullUrlWithQuery(['all' => 1]) }}">{{ trans('translation-tool::panel.text.showTool', ['count' => $toolLines]) }}</a></p>
+	@endif
+	@if($history->isNotEmpty())
+		@include('translation-tool::change_rows', ['changes' => $history, 'withKey' => false])
+	@endif
 @endif
 @endsection

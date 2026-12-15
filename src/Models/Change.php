@@ -55,6 +55,9 @@ class Change extends Model
     /** Actions that put a text of the tool into a lang file. */
     const WRITES = [self::ACTION_EDIT, self::ACTION_RESOLVE, self::ACTION_AI];
 
+    /** Actions of the tool that leave a text as it was: they say where it is kept, not what it says. */
+    const BOOKKEEPING = [self::ACTION_RESTORE, self::ACTION_COMMITTED, self::ACTION_REMOVE];
+
     const UPDATED_AT = null;
 
     protected $table = 'tm_changes';

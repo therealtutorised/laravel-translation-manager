@@ -158,6 +158,8 @@ return [
 	'text' => [
 		'back' => 'Takaisin tiedostoon',
 		'history' => 'Historia',
+		'showTool' => 'Näytä myös työkalun omat merkinnät (:count)',
+		'hideTool' => 'Piilota työkalun omat merkinnät',
 		'noHistory' => 'Ei muutoksia työkalun asennuksen jälkeen. Vanhempi historia on versionhallinnassa.',
 	],
 	'waiting' => [
@@ -216,10 +218,10 @@ return [
 	'actions' => [
 		'edit' => 'Muokattu',
 		'add' => 'Avain lisätty',
-		'restore' => 'Kirjoitettu takaisin julkaisun jälkeen',
+		'restore' => 'Palautettu tiedostoon päivityksen jälkeen',
 		'conflict' => 'Ristiriita havaittu',
-		'committed' => 'Versionhallinnassa',
-		'committedRemoval' => 'Poisto versionhallinnassa',
+		'committed' => 'Tallennettu pysyvästi',
+		'committedRemoval' => 'Poisto tallennettu pysyvästi',
 		'resolve' => 'Ristiriita: tämä teksti pidetty',
 		'keep' => 'Ristiriita: tiedoston teksti pidetty',
 		'ai' => 'Täytetty AI:lla',
@@ -227,7 +229,7 @@ return [
 		'delete' => 'Avain poistettu',
 		'undelete' => 'Poistettu avain palautettu',
 		'purge' => 'Poistettu pysyvästi',
-		'remove' => 'Poistettu uudelleen julkaisun jälkeen',
+		'remove' => 'Poistettu tiedostosta uudelleen päivityksen jälkeen',
 	],
 	'translators' => [
 		'title' => 'Kääntäjät',

@@ -59,13 +59,19 @@ class PageController extends BaseController
 
         $rows = [$group => [$key => array_intersect_key($cells, array_flip($locales))]];
 
+        // The tool's own lines don't change a text, and there is one per deploy: shown only when asked for.
+        $all = $request->boolean('all');
+        $history = Change::where('group', $group)->where('key', $key)->whereIn('locale', $locales);
+
         return view('translation-tool::text', $this->service->page([
             'group' => $group,
             'key' => $key,
             'locales' => $locales,
             'rows' => $rows,
             'conflicts' => $finder->conflictTexts($rows),
-            'history' => Change::where('group', $group)->where('key', $key)->whereIn('locale', $locales)->orderByDesc('id')->limit(200)->get(),
+            'history' => (clone $history)->when(!$all, fn ($query) => $query->whereNotIn('action', Change::BOOKKEEPING))->orderByDesc('id')->limit(200)->get(),
+            'toolLines' => $history->whereIn('action', Change::BOOKKEEPING)->count(),
+            'all' => $all,
         ]));
     }
 
