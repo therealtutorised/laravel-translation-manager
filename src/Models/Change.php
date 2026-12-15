@@ -65,6 +65,17 @@ class Change extends Model
         return config('translation-tool.connection');
     }
 
+    /**
+     * The name of the label the pages show for this line, under
+     * `panel.actions`. A removal that reached version control has a label of
+     * its own: the line is logged as `committed` with no new text, and under
+     * the label of a committed text it reads as a text that was emptied.
+     */
+    public function labelKey(): string
+    {
+        return $this->action === self::ACTION_COMMITTED && $this->new_value === null ? 'committedRemoval' : $this->action;
+    }
+
     protected static function booted()
     {
         static::addGlobalScope('app', function (Builder $query) {

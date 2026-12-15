@@ -370,6 +370,9 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
+4.6.1
+* The change log names the line of a deleted key whose removal a deploy brought "Removal in version control". Before, it read "In version control" with an empty new text, like a text that had been emptied. The lines already in the log get the new name too: the stored action is still `committed`, and `Change::labelKey()` picks the label
+
 4.6.0
 * A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it
 * Admins see the files that failed at the top of every page of the tool

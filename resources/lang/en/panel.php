@@ -219,6 +219,7 @@ return [
 		'restore' => 'Written back after a deploy',
 		'conflict' => 'Conflict found',
 		'committed' => 'In version control',
+		'committedRemoval' => 'Removal in version control',
 		'resolve' => 'Conflict: this text kept',
 		'keep' => 'Conflict: file text kept',
 		'ai' => 'Filled by AI',

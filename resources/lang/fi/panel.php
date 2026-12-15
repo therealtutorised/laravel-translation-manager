@@ -219,6 +219,7 @@ return [
 		'restore' => 'Kirjoitettu takaisin julkaisun jälkeen',
 		'conflict' => 'Ristiriita havaittu',
 		'committed' => 'Versionhallinnassa',
+		'committedRemoval' => 'Poisto versionhallinnassa',
 		'resolve' => 'Ristiriita: tämä teksti pidetty',
 		'keep' => 'Ristiriita: tiedoston teksti pidetty',
 		'ai' => 'Täytetty AI:lla',

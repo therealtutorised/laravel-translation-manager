@@ -22,7 +22,7 @@
 					<td class="tm-key"><a href="{{ route('translation-manager.text', ['group' => $change->group, 'key' => $change->key]) }}">{{ $change->group }}.<strong>{{ $change->key }}</strong></a></td>
 				@endif
 				<td>{{ $change->locale }}</td>
-				<td>{{ trans()->has('translation-tool::panel.actions.' . $change->action) ? trans('translation-tool::panel.actions.' . $change->action) : $change->action }}</td>
+				<td>{{ trans()->has('translation-tool::panel.actions.' . $change->labelKey()) ? trans('translation-tool::panel.actions.' . $change->labelKey()) : $change->action }}</td>
 				<td @if(HighSolutions\TranslationManager\Service::isRtl($change->locale)) dir="rtl" @endif>{!! nl2br(e($change->old_value)) !!}</td>
 				<td @if(HighSolutions\TranslationManager\Service::isRtl($change->locale)) dir="rtl" @endif>{!! nl2br(e($change->new_value)) !!}</td>
 			</tr>

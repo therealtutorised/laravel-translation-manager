@@ -86,6 +86,30 @@ class DeleteTest extends TestCase
     }
 
     /**
+     * What: when a deploy brings a file without a deleted key, the change
+     * log calls the line a removal in version control; a text that reached
+     * version control keeps its own label.
+     * Where: Change::labelKey() and the change log rows.
+     * Why: the removal is logged with no new text, so under the label of a
+     * committed text it reads as a text that the tool emptied.
+     */
+    public function test_the_change_log_names_a_removal_that_reached_version_control()
+    {
+        app(Deleter::class)->delete('app', 'hello');
+
+        // A deploy brings the Finnish file without the key.
+        $this->putLang('fi', 'app', $this->without(self::FI));
+        $this->actingAs($this->user('admin'))->get('/translations');
+
+        $removal = Change::where('action', Change::ACTION_COMMITTED)->sole();
+        $this->assertSame(['fi', 'Hei', null], [$removal->locale, $removal->old_value, $removal->new_value]);
+        $this->assertSame('committedRemoval', $removal->labelKey());
+        $this->assertSame('committed', (new Change(['action' => Change::ACTION_COMMITTED, 'old_value' => 'Hei', 'new_value' => 'Hei']))->labelKey());
+
+        $this->get('/translations/changes')->assertOk()->assertSee(trans('translation-tool::panel.actions.committedRemoval'));
+    }
+
+    /**
      * What: a restored key gets its text back in every language's file; a
      * text that waited for a commit waits again, an untouched one is saved.
      * Where: Deleter::restore().

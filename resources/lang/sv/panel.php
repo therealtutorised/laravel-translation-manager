@@ -219,6 +219,7 @@ return [
 		'restore' => 'Återskriven efter en publicering',
 		'conflict' => 'Konflikt upptäckt',
 		'committed' => 'I versionshanteringen',
+		'committedRemoval' => 'Radering i versionshanteringen',
 		'resolve' => 'Konflikt: den här texten behölls',
 		'keep' => 'Konflikt: filens text behölls',
 		'ai' => 'Ifylld av AI',
