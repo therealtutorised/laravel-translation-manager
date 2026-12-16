@@ -176,6 +176,7 @@ return [
 		'marked' => 'De ändrade orden är markerade.',
 		'filter' => 'Filtrera på nyckel eller fil',
 		'noMatch' => 'Ingen väntande text matchar filtret.',
+		'shown' => 'visas :count',
 		'copy' => 'Kopiera fillistan',
 		'copied' => 'Kopierat',
 	],

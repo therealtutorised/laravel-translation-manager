@@ -176,6 +176,7 @@ return [
 		'marked' => 'Muuttuneet sanat on korostettu.',
 		'filter' => 'Suodata avaimella tai tiedostolla',
 		'noMatch' => 'Mikään odottava teksti ei vastaa suodatinta.',
+		'shown' => 'näkyvissä :count',
 		'copy' => 'Kopioi tiedostolista',
 		'copied' => 'Kopioitu',
 	],

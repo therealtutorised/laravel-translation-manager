@@ -519,18 +519,26 @@ jQuery(function ($) {
 
 		$('.tm-wait-file').each(function () {
 			var whole = !query || fold($(this).attr('data-file') || '').text.indexOf(query) !== -1;
+			var $rows = $(this).find('tbody tr');
 			var shown = 0;
 
-			$(this).find('tbody tr').each(function () {
+			$rows.each(function () {
 				var match = whole || fold($(this).attr('data-key') || '').text.indexOf(query) !== -1;
 				$(this).prop('hidden', !match);
 				shown += match ? 1 : 0;
 			});
+			// "1/3" while the filter hides some of the file's texts.
+			$(this).find('.panel-heading .badge').text(shown === $rows.length ? shown : shown + '/' + $rows.length);
 			$(this).prop('hidden', !shown);
 		});
 
 		$('.tm-wait-locale').each(function () {
-			$(this).prop('hidden', !$(this).find('.tm-wait-file:not([hidden])').length);
+			var shown = $(this).find('tbody tr:not([hidden])').length;
+			var $shown = $(this).find('.tm-wait-shown');
+
+			$(this).prop('hidden', !shown);
+			// The heading keeps its totals; this tells how many of them show.
+			$shown.text(($shown.attr('data-text') || '').replace(':count', shown)).prop('hidden', shown === $(this).find('tbody tr').length);
 		});
 		$('.tm-wait-none').prop('hidden', $('.tm-wait-file:not([hidden])').length > 0);
 

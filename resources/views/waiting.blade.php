@@ -66,6 +66,8 @@
 		<div class="tm-wait-locale-title">
 			<h4>{{ $locale }}</h4>
 			<span>{{ $amount($localeFiles->sum(fn ($rows) => count($rows)), count($localeFiles)) }}</span>
+			{{-- Filled by manager.js while the filter hides some of the language's texts. --}}
+			<span class="tm-wait-shown" data-text="{{ trans('translation-tool::panel.waiting.shown') }}" hidden></span>
 		</div>
 
 		@foreach($localeFiles as $path => $rows)

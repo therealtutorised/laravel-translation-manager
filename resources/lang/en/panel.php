@@ -176,6 +176,7 @@ return [
 		'marked' => 'The changed words are marked.',
 		'filter' => 'Filter by key or file',
 		'noMatch' => 'No waiting text matches the filter.',
+		'shown' => 'showing :count',
 		'copy' => 'Copy the file list',
 		'copied' => 'Copied',
 	],
