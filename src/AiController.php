@@ -37,7 +37,7 @@ class AiController extends BaseController
             'keys.*' => ['string', 'max:255'],
             'skip' => ['nullable', 'array', 'max:5000'],
             'skip.*' => ['string', 'max:300'],
-        ]);
+        ], $this->messages());
 
         // A batch waits for the model, and the provider may try twice.
         $timeout = (int) config('translation-tool.ai.timeout');
@@ -79,7 +79,7 @@ class AiController extends BaseController
         $data = $request->validate([
             'names' => ['required', 'array', 'max:5000'],
             'names.*' => ['string', 'max:300'],
-        ]);
+        ], $this->messages());
 
         $access = app(Access::class);
         $texts = [];
@@ -90,6 +90,17 @@ class AiController extends BaseController
         }
 
         return ['success' => true, 'confirmed' => app(Saver::class)->confirm($group, $texts)];
+    }
+
+    /**
+     * One text of the tool's own for a request the page's script can't
+     * send, so no answer depends on the application's validation lang file.
+     *
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return array_fill_keys(['required', 'array', 'string', 'max'], trans('translation-tool::panel.grid.error'));
     }
 
 }

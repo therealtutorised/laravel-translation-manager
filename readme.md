@@ -341,7 +341,7 @@ Configuration
 | storage_path        | Folder for the tool's own files. It must survive deploys                    | storage_path('app/translation-manager')        |
 | user_name_attribute | Attribute of the signed-in user that the change log stores as the name      | 'name'                                         |
 | timezone            | Time zone of the dates and times on the tool's pages, for example 'Europe/Helsinki'. The database keeps the application's time | env('TRANSLATION_MANAGER_TIMEZONE'), the application's time zone |
-| page_language       | The language of the tool's own pages: `default` (used until a person picks one; null uses the language the application set for the request) and `choices` (the languages offered, code => the name in the menu). List the codes the application uses, for example `se` in place of `sv`: its own texts on these pages, such as validation messages, follow the choice | default 'en', choices en, fi, sv |
+| page_language       | The language of the tool's own pages: `default` (used until a person picks one; null uses the language the application set for the request) and `choices` (the languages offered, code => the name in the menu). List the codes the application uses, for example `se` in place of `sv`: its own texts on these pages (the `browse_view`, its error pages) follow the choice | default 'en', choices en, fi, sv |
 | file_labels         | Readable names for lang files in the menu, by file name                     | []                                             |
 | back_url            | A link to the application in the top bar, for admins; opens in the application's tab, see "Tabs". Null hides it | null                              |
 | logout_url          | The application's logout URL for admins, sent as a POST with the CSRF token. Translators log out of the tool. Null hides the button | null |
@@ -408,6 +408,7 @@ Changelog
 * Everyone picks the language of the tool's own pages: a menu in the top bar, named after the language in use, and a row of languages on the sign-in page. The browser keeps the choice for a year
 * The pages are in English until a language is picked. Before, they were in the language the application had set for the request, and in a language the tool has no texts for they showed keys in place of texts. To keep the old behaviour, set `page_language.default` to null
 * New setting `page_language` (`default`, `choices`). An application that calls Swedish `se` lists that code in `choices` in place of `sv`
+* A request to the AI button that is not valid is answered with the tool's own text. With that, no page of the tool takes a message from the application's `validation` lang file
 
 4.6.0
 * A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it

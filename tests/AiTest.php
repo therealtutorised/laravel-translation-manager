@@ -127,6 +127,23 @@ class AiTest extends TestCase
     }
 
     /**
+     * What: an AI request and a confirm that lack their lists are refused
+     * with the tool's own text, in the language of the pages.
+     * Where: AiController::fill(), ::confirm() and ::messages().
+     * Why: the application may have no validation lang file in that
+     * language; the answer would then be a key such as
+     * "validation.required".
+     */
+    public function test_a_bad_ai_request_is_answered_in_the_tools_own_words()
+    {
+        $this->actingAs($this->user('admin'));
+        $text = trans('translation-tool::panel.grid.error');
+
+        $this->postJson('/translations/ai/app', ['locales' => 'de'])->assertStatus(422)->assertJsonPath('errors.locales.0', $text);
+        $this->postJson('/translations/confirm/app', [])->assertStatus(422)->assertJsonPath('errors.names.0', $text);
+    }
+
+    /**
      * What: a translator's AI run fills only their languages and content
      * groups, and they can't confirm outside them.
      * Where: AiFiller::pending() through Access::canEdit(), and AiController::confirm().

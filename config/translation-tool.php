@@ -70,7 +70,8 @@ return array(
      * `choices`: the languages offered: code => the name shown in the menu.
      * The tool has texts in `en`, `fi` and `sv` (the Swedish texts also
      * under `se`). List the codes the application itself uses: its own
-     * texts on these pages, such as validation messages, follow the choice.
+     * texts on these pages (the `browse_view`, its error pages) follow the
+     * choice. The tool's forms have their own error messages.
      */
     'page_language' => [
         'default' => 'en',
