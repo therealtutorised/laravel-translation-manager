@@ -24,6 +24,10 @@
 			@endforeach
 		</select>
 	</div>
+	{{-- What the tool did after deploys is left out until asked for: those lines change no text. --}}
+	<div class="checkbox">
+		<label><input type="checkbox" name="all" value="1" @checked($all)> {{ trans('translation-tool::panel.changes.showTool') }}</label>
+	</div>
 	<button type="submit" class="btn btn-primary">{{ trans('translation-tool::panel.filters.apply') }}</button>
 	<a class="btn btn-link" href="{{ route('translation-manager.changes') }}">{{ trans('translation-tool::panel.filters.clear') }}</a>
 </form>

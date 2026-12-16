@@ -106,7 +106,8 @@ class DeleteTest extends TestCase
         $this->assertSame('committedRemoval', $removal->labelKey());
         $this->assertSame('committed', (new Change(['action' => Change::ACTION_COMMITTED, 'old_value' => 'Hei', 'new_value' => 'Hei']))->labelKey());
 
-        $this->get('/translations/changes')->assertOk()->assertSee(trans('translation-tool::panel.actions.committedRemoval'));
+        // The tool wrote that line by itself, so the change log lists it when asked.
+        $this->get('/translations/changes?all=1')->assertOk()->assertSee(trans('translation-tool::panel.actions.committedRemoval'));
     }
 
     /**

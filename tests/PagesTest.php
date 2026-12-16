@@ -190,6 +190,35 @@ class PagesTest extends TestCase
     }
 
     /**
+     * What: the change log leaves out what the tool did by itself after a
+     * deploy and lists it when the reader ticks the box; the edits show
+     * either way.
+     * Where: PageController::changes(), Change::BOOKKEEPING and the changes
+     * view.
+     * Why: the tool logs a line per deploy for every waiting text; in the
+     * log of every file they buried the edits people came to read.
+     */
+    public function test_the_change_log_shows_the_tools_own_lines_only_when_asked()
+    {
+        $this->actingAs($this->user('admin'));
+        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => 'Heading'])->assertJson(['success' => true]);
+
+        // A deploy resets the file, and the next request writes the text back.
+        $this->putLang('en', 'teacher', "<?php\n\nreturn ['title' => 'Title en'];\n");
+        $edited = trans('translation-tool::panel.actions.edit');
+        $restored = trans('translation-tool::panel.actions.restore');
+
+        $this->get('/translations/changes')->assertOk()
+            ->assertSee($edited)
+            ->assertDontSee($restored)
+            ->assertDontSee('name="all" value="1" checked', false);
+        $this->get('/translations/changes?all=1')->assertOk()
+            ->assertSee($edited)
+            ->assertSee($restored)
+            ->assertSee('name="all" value="1" checked', false);
+    }
+
+    /**
      * What: with the `timezone` setting, the change log and the line under
      * a text show a time in that time zone; without it, in the
      * application's.

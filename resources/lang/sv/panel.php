@@ -224,6 +224,7 @@ return [
 		'tool' => 'Verktyget',
 		'newest' => 'Nyaste',
 		'older' => 'Äldre',
+		'showTool' => 'Visa även verktygets egna rader',
 	],
 	'actions' => [
 		'edit' => 'Redigerad',

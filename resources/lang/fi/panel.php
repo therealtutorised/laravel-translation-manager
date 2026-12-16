@@ -224,6 +224,7 @@ return [
 		'tool' => 'Työkalu',
 		'newest' => 'Uusimmat',
 		'older' => 'Vanhemmat',
+		'showTool' => 'Näytä myös työkalun omat merkinnät',
 	],
 	'actions' => [
 		'edit' => 'Muokattu',

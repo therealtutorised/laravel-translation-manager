@@ -224,6 +224,7 @@ return [
 		'tool' => 'The tool',
 		'newest' => 'Newest',
 		'older' => 'Older',
+		'showTool' => 'Show also what the tool did by itself',
 	],
 	'actions' => [
 		'edit' => 'Edited',

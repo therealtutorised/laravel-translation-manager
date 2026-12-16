@@ -387,6 +387,9 @@ The reset command deletes this application's rows, so you can start fresh with a
 Changelog
 ---------
 
+4.7.1
+* The change log page leaves out the lines the tool writes by itself after a deploy (a text written back, a text that reached version control, a deleted key removed again), like the history of a text does. The box "Show also what the tool did by itself" beside the filters lists them again, and the "Older" and "Newest" links keep the choice. Before, one such line per deploy and waiting text buried the edits. A conflict the tool finds and a key a deploy brings back are still listed: they need a look
+
 4.7.0
 * The search starts while you type. In the box of the search page the results change after a short pause in the typing, from two characters on. The box of the top bar does the same on every page: the page gives way to the search results, and Back returns to it. Its pause is twice as long, so fewer searches run on the way to a word. Enter still searches at once
 * The filters of the search page and of a file's page (status, missing texts, AI texts, edited by, content group) show their results as soon as one is chosen. The "Apply" button is gone where JavaScript runs. On a file's page the key filter keeps its text over the new rows

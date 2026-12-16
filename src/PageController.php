@@ -166,6 +166,13 @@ class PageController extends BaseController
             $query->where('group', $data['file']);
         }
 
+        // The tool's own lines don't change a text, and there is one per deploy and waiting text: listed only when asked for.
+        $all = $request->boolean('all');
+
+        if (!$all) {
+            $query->whereNotIn('action', Change::BOOKKEEPING);
+        }
+
         // Read newest first until a page is full: a translator's mixed files hold other groups' keys too.
         $changes = $query->lazyByIdDesc(500)
             ->filter(fn ($change) => $access->canUseKey($change->group, $change->key))
@@ -182,11 +189,12 @@ class PageController extends BaseController
             'menu' => $menu,
             'files' => $files,
             'changes' => $changes,
-            'older' => $more ? route('translation-manager.changes', array_filter(['by' => $data['by'] ?? null, 'file' => $data['file'] ?? null, 'before' => $changes->last()->id])) : null,
-            'newest' => empty($data['before']) ? null : route('translation-manager.changes', array_filter(['by' => $data['by'] ?? null, 'file' => $data['file'] ?? null])),
+            'older' => $more ? route('translation-manager.changes', array_filter(['by' => $data['by'] ?? null, 'file' => $data['file'] ?? null, 'all' => $all, 'before' => $changes->last()->id])) : null,
+            'newest' => empty($data['before']) ? null : route('translation-manager.changes', array_filter(['by' => $data['by'] ?? null, 'file' => $data['file'] ?? null, 'all' => $all])),
             'editors' => $editors,
             'by' => $data['by'] ?? null,
             'file' => $data['file'] ?? null,
+            'all' => $all,
         ]));
     }
 
