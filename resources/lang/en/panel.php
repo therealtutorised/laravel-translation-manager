@@ -314,6 +314,8 @@ return [
 		'count' => ':count text.|:count texts.',
 		'hidden' => ':count more can\'t be shown to you.|:count more can\'t be shown to you.',
 		'unknown' => ':count text is not known to the tool yet.|:count texts are not known to the tool yet.',
+		'deleted' => 'This key was deleted in the tool. It can be restored here:',
+		'purged' => 'This key was deleted for good in the tool and can\'t be restored. It can be added again once its removal is in version control.',
 		'nothing' => 'No text to open here.',
 		'nothingWhy' => 'Texts of tests are not opened from pages: find them in the files on the tool\'s front page. Anything else here is written in the code or comes from the database, and a developer has to change it.',
 		'back' => 'Back to the list',

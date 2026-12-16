@@ -257,10 +257,12 @@ Finding a text's key from a page: admins and translators switch find mode on in 
     - While it is on, every text from the lang files that the application shows that person ends in a hidden code naming its key: six supplementary variation selectors (U+E0100..U+E01EF), which browsers draw as nothing and which don't change how Arabic or Urdu letters join. The application's own translator is wrapped for those requests only
     - `find.missing_keys` (off by default): a text that is missing in the page's language is shown as its key; with this on, that key carries its code too, so the missing text can be opened and written. Only keys of the application's own lang files get one, and never keys of the `validation` file: Laravel's validator tells a missing message by getting the key itself back. `Lang::has()` answers as it does without find mode. Before switching it on, look for code of your own that tells a missing text by comparing it with its key (`__($key) === $key`): it would take the coded key for a text, and should ask `Lang::has()` instead
     - HTML pages get a small bar and a script. Alt+click on a text, or "Pick" and a plain click, opens that text in a side panel: the tool's own page in a frame, with the same access rules and checks as the grid. "This page" lists every text the page shows now. "Keys" shows each text's key in its place
+    - A key that was deleted in the tool is shown on pages as itself, and with `find.missing_keys` on it can be clicked like any missing text. The panel then tells an admin the key's name, that it was deleted in the tool, and links to the page "Deleted keys", where it is restored; the link opens in the tool's tab. A key deleted for good is named without the link, for as long as the tool still holds its marker. A translator is told neither: for them a deleted key is counted among the texts that can't be shown, like a code that names no key
     - A save in the panel shows on the page: a plain text is swapped where it stands. A single-page application can set `window.translationToolFind = function (saved) { ... }` to do it itself; it gets `{ key, locale, value, code }`, returns `false` when it shows another language, and may return a promise. A text built from parts, or held somewhere the page doesn't redraw, needs a reload, and the panel says so
     - A single-page application that loads its texts over a route of its own adds the codes there: `if ($mode = FindMode::active()) { $texts = app(Marker::class)->markAll($texts, $mode === FindMode::KEYS); }`, with full keys (`file.key`) as the array keys. `app(Marker::class)->addMissing($texts, $allKeys)` then adds the keys that language has no text for, each as itself with its code, whatever `find.missing_keys` says; `$allKeys` is every key of the lang files, in any language
     - `find.skip_content_groups`: texts of these content groups get no code. Use it for texts the application cuts into letters or compares with what a person types
     - `find.skip_except`: request paths where the skipped groups get codes after all (`*` wildcards, no leading slash). List only pages that show those texts and do nothing else with them; everywhere else they stay plain. It counts for page loads (GET) only
+    - `find.skip_except_keys`: keys of the skipped groups that get codes after all, on every page and every request: lang file => key patterns with `*` wildcards, like a content group's `keys`, for example `['exam' => ['next', 'help_*']]`. List only texts the application shows and does nothing else with, such as a button or an instruction among test texts. Check each key in the code first: a pattern by name alone can match a text that is cut or compared
     - `find.except`: request paths where find mode stays off (`*` wildcards, no leading slash). List every path that makes a file, such as a spreadsheet or a PDF, or the file carries the codes. A download made in find mode is logged as a warning, so a missed path shows up
     - Outgoing mail has its codes removed, and a job that the sync queue runs inside the request gets the application's own translator (`dispatchSync()` raises no queue events and is not covered)
     - The cache is left alone. If a find-mode request puts a text with a code into it, that entry is removed at once and a warning is logged, so nobody else is served it
@@ -270,6 +272,17 @@ Finding a text's key from a page: admins and translators switch find mode on in 
     - Alt+click is taken by the window manager on some Linux desktops; "Pick" does the same with a plain click
     - A spot with no code of its own, such as a name from the database, opens the text that follows it in the same part of the page: a text with markup of its own has its code after its last element, and the two can't be told apart
     - Not covered: text that code cuts or shortens may lose its code; a browser alert, a PDF or a file made in find mode on a path not listed in `find.except` shows or holds the codes; a translated text that a find-mode request writes into the database is stored with its code
+
+### Tabs
+
+The tool and the application each keep one browser tab, so going back and forth opens no pile of tabs.
+
+    - A page of the tool names its tab `translation-tool`, unless the tab already has a name or the page is in the side panel
+    - Link to the tool from your application with `target="translation-tool"` and without `rel="noopener"`: the link comes back to the tool's tab, and opens one only when none is open. A tab opened with `noopener` can't be found by its name again, so such a link opens another tab on every click
+    - The admins' link to the application (`back_url`) opens in the tab named `translation-site`. Give the application's tab that name where a person leaves for the tool, for example `onclick="window.name = window.name || 'translation-site'"` on the link, and they come back to the same tab. Open a view for translators (`browse_view`) with the same target
+    - A `back_url` on another host opens a new tab with `noopener`, as before
+    - A tab that is used again loads the link's page, so the page it showed is gone. A tab the person opened by hand, from a bookmark or a typed address, is found by its name only if it is related to the tab with the link; otherwise the first click opens one more tab
+    - The side panel's link to a text's file opens in the tool's tab too
 
 ### AI button
 
@@ -327,7 +340,7 @@ Configuration
 | user_name_attribute | Attribute of the signed-in user that the change log stores as the name      | 'name'                                         |
 | timezone            | Time zone of the dates and times on the tool's pages, for example 'Europe/Helsinki'. The database keeps the application's time | env('TRANSLATION_MANAGER_TIMEZONE'), the application's time zone |
 | file_labels         | Readable names for lang files in the menu, by file name                     | []                                             |
-| back_url            | A link to the application in the top bar, for admins; opens a new tab. Null hides it | null                                           |
+| back_url            | A link to the application in the top bar, for admins; opens in the application's tab, see "Tabs". Null hides it | null                              |
 | logout_url          | The application's logout URL for admins, sent as a POST with the CSRF token. Translators log out of the tool. Null hides the button | null |
 | app_login_url       | The application's sign-in page, linked from the tool's sign-in page for admins. Null hides the link | null                     |
 | browse_view         | A view of the application shown to translators in the top bar. Null shows nothing | null                                     |
@@ -377,13 +390,15 @@ Changelog
 * A summary at the top of that page tells how many texts in how many files wait, and lists the files with a link to each. "Copy the file list" copies the file names, one per line
 * A box on that page filters the list by key or by file name. While it hides some texts, a file's count reads "1/3" and its language tells how many of its texts show
 * A text that version control does not have yet is labelled "New text"
-* No migration, no new setting
 * The history on a text's page can be narrowed to one language with the menu above it. The page then lists the newest 200 changes of that language. Before, the changes of every shown language were listed together
 * The history of a text leaves out the lines the tool writes by itself after a deploy (a text written back, a text that reached version control, a deleted key removed again) until the reader asks for them. The link above the list says how many there are. Before, one such line per deploy and waiting text buried the edits, and read as texts going missing. The change log page still lists every line
 * Plainer names for those lines, in en, fi and sv: "Saved for good" (was "In version control"), "Put back in the file after a site update" (was "Written back after a deploy") and "Removed from the file again after a site update" (was "Removed again after a deploy")
 * The line of a deleted key whose removal a deploy brought reads "Removal saved for good". Before, it had the name of a text that reached version control, with an empty new text, like a text that had been emptied. The lines already in the log get the new name too: the stored action is still `committed`, and `Change::labelKey()` picks the label
 * New setting `timezone` (`TRANSLATION_MANAGER_TIMEZONE`): the time zone of the dates and times on the tool's pages. Without it they are in the application's time zone, as before. `Service::time()` formats a time that way
-* No migration
+* Find mode: new setting `find.skip_except_keys` lists keys of the skipped content groups that get their codes after all, on every page. A button or an instruction among test texts can now be opened from the page, while the texts the application cuts or compares stay plain
+* One tab for the tool and one for the application: a page of the tool names its tab `translation-tool`, the admins' link to the application (`back_url`) opens in the tab named `translation-site`, and the side panel's link to a file opens in the tool's tab. They no longer open a new tab on every click. See "Tabs" above for the links in your application
+* Find mode: when an admin clicks a key that was deleted in the tool, the panel names the key, says it was deleted and links to "Deleted keys". Before, it said the text was not known to the tool yet. Translators see no change
+* No migration. New settings: `timezone` and `find.skip_except_keys`
 
 4.6.0
 * A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it

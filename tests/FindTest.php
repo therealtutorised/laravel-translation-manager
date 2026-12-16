@@ -25,7 +25,7 @@ class FindTest extends TestCase
             'teacher' => ['label' => 'Teacher', 'files' => ['teacher']],
             'tests' => ['label' => 'Tests', 'files' => ['exam']],
         ]);
-        $app['config']->set('translation-tool.find', ['missing_keys' => true, 'skip_content_groups' => ['tests'], 'skip_except' => ['exams'], 'except' => ['export/*']]);
+        $app['config']->set('translation-tool.find', ['missing_keys' => true, 'skip_content_groups' => ['tests'], 'skip_except' => ['exams'], 'skip_except_keys' => ['exam' => ['next', 'help_*']], 'except' => ['export/*']]);
         $app['config']->set('queue.default', 'sync');
         $app['config']->set('mail.default', 'array');
     }
@@ -44,6 +44,8 @@ class FindTest extends TestCase
             'empty' => __('teacher.empty'),
             'package' => __('translation-tool::panel.title'),
             'exam' => __('exam.word'),
+            'exam button' => __('exam.next'),
+            'exam help' => __('exam.help_1'),
             'active' => FindMode::active(),
         ];
 
@@ -76,7 +78,7 @@ class FindTest extends TestCase
 
         foreach (['fi', 'en'] as $locale) {
             $this->putLang($locale, 'teacher', "<?php\n\nreturn ['title' => 'Title {$locale}', 'pupils' => '{1} :count pupil|[2,*] :count pupils', 'menu' => ['home' => 'Home {$locale}'], 'empty' => ''];\n");
-            $this->putLang($locale, 'exam', "<?php\n\nreturn ['word' => 'Word {$locale}'];\n");
+            $this->putLang($locale, 'exam', "<?php\n\nreturn ['word' => 'Word {$locale}', 'next' => 'Next {$locale}', 'help_1' => 'Help {$locale}'];\n");
         }
         $this->putLang('fi', 'validation', "<?php\n\nreturn ['required' => 'Fill in :attribute'];\n");
         app(Importer::class)->importAll();
@@ -200,6 +202,30 @@ class FindTest extends TestCase
     }
 
     /**
+     * What: a listed key of a skipped group carries its code on every
+     * request, by its name or by a pattern, while the other keys of that
+     * group stay plain.
+     * Where: Marker::skips() with the setting find.skip_except_keys.
+     * Why: a button or an instruction among test texts is only shown, so it
+     * can be opened from the page; the texts beside it are cut or compared
+     * and must never get a code.
+     */
+    public function test_listed_keys_of_a_skipped_group_get_codes_everywhere()
+    {
+        $this->actingAs($this->user('admin'))->postJson('/translations/find/mode', ['mode' => 'texts']);
+
+        $page = $this->get('/texts')->json();
+        $this->assertSame('Next fi' . KeyCode::of('exam.next'), $page['exam button']);
+        $this->assertSame('Help fi' . KeyCode::of('exam.help_1'), $page['exam help']);
+        $this->assertSame('Word fi', $page['exam']);
+
+        // Also where something is sent: a listed key is never cut or compared.
+        $sent = $this->post('/exams')->json();
+        $this->assertSame('Next fi' . KeyCode::of('exam.next'), $sent['exam button']);
+        $this->assertSame('Word fi', $sent['exam']);
+    }
+
+    /**
      * What: only admins and translators can switch find mode on, and a
      * session that carries the switch without that access gets plain texts.
      * Where: the find routes behind Authorize, and FindMode::applies().
@@ -296,6 +322,49 @@ class FindTest extends TestCase
             $this->get('/translations/find/texts?codes=123')->viewData('hidden'),
         );
         $this->get("/translations/find/texts?codes={$title}")->assertRedirect('/translations/text/teacher?key=title');
+    }
+
+    /**
+     * What: an admin who opens a deleted key from a page gets its name, a
+     * line that it was deleted in the tool and a link to the deleted keys;
+     * a key deleted for good is named too, without the link.
+     * Where: FindController::texts() and the find view.
+     * Why: the page shows the bare key, and "not known to the tool yet"
+     * would have the admin wait for a deploy that never brings the key.
+     */
+    public function test_an_admin_is_told_that_a_clicked_key_was_deleted()
+    {
+        $url = '/translations/find/texts?codes=' . KeyCode::number('teacher.title');
+        $link = 'class="tm-file-link" href="' . route('translation-manager.deleted') . '"';
+
+        $this->actingAs($this->user('admin'))->postJson('/translations/delete/teacher', ['key' => 'title'])->assertJson(['success' => true]);
+        $this->get($url)->assertOk()->assertSee('teacher.<strong>title</strong>', false)
+            ->assertSee(trans('translation-tool::panel.find.deleted'))->assertSee($link, false)->assertViewHas('unknown', 0);
+
+        // Deleted for good: nothing is left to restore, so no link.
+        $this->post('/translations/purge/teacher', ['key' => 'title']);
+        $this->get($url)->assertOk()->assertSee('teacher.<strong>title</strong>', false)
+            ->assertSee(trans('translation-tool::panel.find.purged'))->assertDontSee($link, false)->assertViewHas('unknown', 0);
+    }
+
+    /**
+     * What: a translator who opens a deleted key of their own content group
+     * sees no key name and no link, only the count of texts that can't be
+     * shown, the same as for a code that names no key.
+     * Where: FindController::texts() and the find view.
+     * Why: the count must not answer guesses about keys, and a translator
+     * can't restore a key anyway.
+     */
+    public function test_a_translator_learns_nothing_about_a_deleted_key()
+    {
+        $this->actingAs($this->user('admin'))->postJson('/translations/delete/teacher', ['key' => 'title'])->assertJson(['success' => true]);
+
+        $this->actingAsTranslator($this->translator());
+        $this->get('/translations/find/texts?codes=' . KeyCode::number('teacher.title'))->assertOk()
+            ->assertDontSee('<strong>title</strong>', false)->assertDontSee(route('translation-manager.deleted'))
+            ->assertSee(trans_choice('translation-tool::panel.find.hidden', 1, ['count' => 1]))
+            ->assertViewHas('hidden', 1)->assertViewHas('deleted', []);
+        $this->get('/translations/find/texts?codes=123')->assertViewHas('hidden', 1)->assertViewHas('deleted', []);
     }
 
     /**

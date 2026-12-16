@@ -314,6 +314,8 @@ return [
 		'count' => ':count teksti.|:count tekstiä.',
 		'hidden' => ':count muuta ei voida näyttää sinulle.|:count muuta ei voida näyttää sinulle.',
 		'unknown' => ':count teksti ei ole vielä työkalun tiedossa.|:count tekstiä ei ole vielä työkalun tiedossa.',
+		'deleted' => 'Tämä avain on poistettu työkalussa. Sen voi palauttaa täältä:',
+		'purged' => 'Tämä avain on poistettu työkalussa pysyvästi, eikä sitä voi palauttaa. Sen voi lisätä uudelleen, kun poisto on versionhallinnassa.',
 		'nothing' => 'Tässä ei ole avattavaa tekstiä.',
 		'nothingWhy' => 'Testien tekstejä ei avata sivuilta: etsi ne työkalun etusivun tiedostoista. Muu tässä kohdassa on kirjoitettu koodiin tai tulee tietokannasta, ja sen muuttaa kehittäjä.',
 		'back' => 'Takaisin listaan',

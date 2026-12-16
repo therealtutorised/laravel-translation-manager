@@ -5,6 +5,8 @@
 	$access = app(Access::class);
 	$translator = $access->translator();
 	$backUrl = $translator ? null : config('translation-tool.back_url');
+	// A link to this site uses the site's tab again; any other address gets a new tab that can't reach this one.
+	$backHere = is_string($backUrl) && (preg_match('#^/(?![/\\\\])#', $backUrl) || str_starts_with($backUrl, request()->getSchemeAndHttpHost() . '/'));
 	$logoutUrl = $translator ? route('translation-manager.logout') : config('translation-tool.logout_url');
 	$browseView = $translator ? config('translation-tool.browse_view') : null;
 	$findMode = HighSolutions\TranslationManager\Http\FindMode::chosen(request());
@@ -23,7 +25,8 @@
 </head>
 <body>
 	{{-- Inside the side panel of an application page, the page chrome is hidden. --}}
-	<script>if (window.self !== window.top) { document.documentElement.classList.add('tm-in-panel'); }</script>
+	{{-- The tool's tab has a name, so a link with target="translation-tool" comes back to it and opens no new tab. --}}
+	<script>if (window.self !== window.top) { document.documentElement.classList.add('tm-in-panel'); } else if (!window.name) { window.name = 'translation-tool'; }</script>
 
 	<nav class="navbar navbar-default navbar-static-top">
 		<div class="container-fluid">
@@ -100,8 +103,10 @@
 						</form>
 					</li>
 					<li><p class="navbar-text">{{ Actor::current()->name }}</p></li>
-					@if($backUrl)
-						{{-- A new tab: the tool stays open where the person was. --}}
+					@if($backHere)
+						{{-- The site's tab: the tool stays open where the person was, and a second click opens no second tab. --}}
+						<li><a href="{{ $backUrl }}" target="translation-site">{{ trans('translation-tool::panel.nav.back') }}</a></li>
+					@elseif($backUrl)
 						<li><a href="{{ $backUrl }}" target="_blank" rel="noopener">{{ trans('translation-tool::panel.nav.back') }}</a></li>
 					@endif
 					@if($logoutUrl)

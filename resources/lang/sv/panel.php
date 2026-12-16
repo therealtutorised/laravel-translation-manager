@@ -314,6 +314,8 @@ return [
 		'count' => ':count text.|:count texter.',
 		'hidden' => ':count till kan inte visas för dig.|:count till kan inte visas för dig.',
 		'unknown' => ':count text är inte känd för verktyget ännu.|:count texter är inte kända för verktyget ännu.',
+		'deleted' => 'Den här nyckeln har raderats i verktyget. Den kan återställas här:',
+		'purged' => 'Den här nyckeln har raderats för gott i verktyget och kan inte återställas. Den kan läggas till igen när raderingen finns i versionshanteringen.',
 		'nothing' => 'Ingen text att öppna här.',
 		'nothingWhy' => 'Testernas texter öppnas inte från sidorna: leta upp dem bland filerna på verktygets startsida. Annat här är skrivet i koden eller kommer från databasen, och det ändras av en utvecklare.',
 		'back' => 'Tillbaka till listan',

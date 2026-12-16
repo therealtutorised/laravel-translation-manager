@@ -223,6 +223,13 @@ return array(
      * show those texts and do nothing else with them. It counts for page
      * loads (GET) only, never for a request that sends something.
      *
+     * `skip_except_keys`: keys of the skipped groups that get codes after
+     * all, on every page: lang file => key patterns with `*` wildcards,
+     * like a content group's `keys`. List only texts the application shows
+     * and does nothing else with, such as a button or an instruction:
+     *
+     *  'skip_except_keys' => ['exam' => ['next', 'help_*']],
+     *
      * `except`: request paths where find mode stays off, with `*` wildcards
      * and no leading slash. List every path that makes a file (a spreadsheet,
      * a PDF): the file would carry the codes to whoever opens it.
@@ -231,6 +238,7 @@ return array(
         'missing_keys' => false,
         'skip_content_groups' => [],
         'skip_except' => [],
+        'skip_except_keys' => [],
         'except' => [],
     ],
 
