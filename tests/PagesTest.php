@@ -359,6 +359,30 @@ class PagesTest extends TestCase
     }
 
     /**
+     * What: with a language chosen, the history counts and lists only that
+     * language's lines of the tool, and the language menu keeps those lines
+     * shown.
+     * Where: PageController::text() and the text view.
+     * Why: the two filters of the history share one list; a count taken
+     * from every language would promise lines the narrowed list lacks.
+     */
+    public function test_a_texts_history_filters_work_together()
+    {
+        $this->actingAs($this->user('admin'));
+        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => 'Heading'])->assertJson(['success' => true]);
+
+        // A deploy resets the file, and the next request writes the text back: one line of the tool, in English.
+        $this->putLang('en', 'teacher', "<?php\n\nreturn ['title' => 'Title en'];\n");
+        $count = trans('translation-tool::panel.text.showTool', ['count' => 1]);
+
+        $this->get('/translations/text/teacher?key=title&lang=en')->assertOk()->assertSee($count);
+        $this->get('/translations/text/teacher?key=title&lang=fi')->assertOk()->assertDontSee($count);
+        $this->get('/translations/text/teacher?key=title&lang=en&all=1')->assertOk()
+            ->assertSee(trans('translation-tool::panel.actions.restore'))
+            ->assertSee('<input type="hidden" name="all" value="1">', false);
+    }
+
+    /**
      * Save a choice of shown languages as the signed-in person, and keep
      * the cookie for the next requests, as a browser would.
      */
