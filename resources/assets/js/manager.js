@@ -1,4 +1,4 @@
-/* The translation grid: in-place editing, conflicts, sorting and the key filter; the filter of the waiting list. */
+/* The translation grid: in-place editing, conflicts, sorting and the key filter; live search; the filter of the waiting list. */
 jQuery(function ($) {
 	'use strict';
 
@@ -127,7 +127,8 @@ jQuery(function ($) {
 		pressedInBox = false;
 	}, true);
 
-	$('.tm-editable').each(function () {
+	// One text of a grid gets its edit box.
+	function editable() {
 		var $text = $(this);
 
 		$text.editable({
@@ -187,6 +188,9 @@ jQuery(function ($) {
 				editable.input.$input.attr('dir', dir);
 			}
 		}).on('hidden', function (event, reason) {
+			// A search that waited for the edit box runs now.
+			window.setTimeout(resume, 0);
+
 			// After a save, open the same language on the next row.
 			if (reason !== 'save' && reason !== 'nochange') {
 				return;
@@ -205,10 +209,15 @@ jQuery(function ($) {
 			var column = $(this).closest('td').index();
 			var $next = $(this).closest('tr').nextAll(':visible').first().children().eq(column).find('.tm-editable');
 			if ($next.length) {
-				setTimeout(function () { $next.editable('show'); }, 300);
+				setTimeout(function () {
+					// A search may have taken the row away meanwhile.
+					if ($.contains(document.documentElement, $next[0])) {
+						$next.editable('show');
+					}
+				}, 300);
 			}
 		});
-	});
+	}
 
 	$(document).on('click', '.tm-resolve', function (event) {
 		event.preventDefault();
@@ -392,9 +401,6 @@ jQuery(function ($) {
 	});
 
 	if (inPanel) {
-		// The full grid needs the whole window: the tool's own tab, or a new one when none is open.
-		$('.tm-file-link').attr('target', 'translation-tool');
-
 		if (document.referrer.indexOf('/find/texts') !== -1) {
 			$('.tm-panel-back').prop('hidden', false).on('click', function (event) {
 				event.preventDefault();
@@ -416,19 +422,14 @@ jQuery(function ($) {
 		});
 	}
 
-	$('.tm-grid').not('.tm-single').tablesorter({
-		// A third click on a header shows the rows in the order of the page again.
-		sortReset: true,
-		textExtraction: function (node) {
-			var $text = $(node).find('.tm-text, .tm-key a').first();
-
-			return ($text.length ? $text : $(node)).text();
-		}
-	});
-
 	// An admin drags the rows of a whole file into an order, which is saved at once for everyone.
-	var $ordered = $('.tm-grid[data-order]');
-	if ($ordered.length && window.Sortable) {
+	function order($ordered) {
+		// The key filter box tells one grid at a time: a grid that live search took away gets no word.
+		$(document).off('input.tmOrder');
+		if (!$ordered.length || !window.Sortable) {
+			return;
+		}
+
 		var body = $ordered.children('tbody')[0];
 
 		var sortable = window.Sortable.create(body, {
@@ -497,12 +498,39 @@ jQuery(function ($) {
 		};
 
 		$ordered.on('sortEnd', pause);
-		$('.tm-key-filter').on('input', pause);
+		$(document).on('input.tmOrder', '.tm-key-filter', pause);
 		// The browser may have put an earlier text back into the key filter box.
 		pause();
 	}
 
-	$('.tm-key-filter').on('input', function () {
+	// What a grid needs once it is on the page; live search runs this again on the blocks it swaps in.
+	function setup($root) {
+		$root.find('.tm-editable').each(editable);
+
+		$root.find('.tm-grid').not('.tm-single').tablesorter({
+			// A third click on a header shows the rows in the order of the page again.
+			sortReset: true,
+			textExtraction: function (node) {
+				var $text = $(node).find('.tm-text, .tm-key a').first();
+
+				return ($text.length ? $text : $(node)).text();
+			}
+		});
+
+		order($root.find('.tm-grid[data-order]'));
+
+		// The full grid needs the whole window: the tool's own tab, or a new one when none is open.
+		if (inPanel) {
+			$root.find('.tm-file-link').attr('target', 'translation-tool');
+		}
+
+		// The filters apply themselves, so their button is hidden.
+		if (canLive) {
+			$root.find('.tm-live-filters').addClass('tm-live-on');
+		}
+	}
+
+	$(document).on('input', '.tm-key-filter', function () {
 		var query = fold(this.value).text;
 
 		$('.tm-grid tbody tr').each(function () {
@@ -561,6 +589,220 @@ jQuery(function ($) {
 		});
 	}
 
+	// Live search: the results follow the typing and the filters, without a reload of the page.
+	var canLive = !!(window.fetch && window.AbortController && window.DOMParser && window.URL && window.history && window.history.pushState);
+	var live = { timer: null, request: null, url: null, waiting: null };
+	// Thrown for an answer that is no result page: the browser then loads the address itself.
+	var NO_PAGE = {};
+	// The page this document shows now: Back and Forward may ask for another one.
+	var shown = window.location.pathname + window.location.search;
+
+	// New rows would take an open edit box and its text with them.
+	function editing() {
+		return $('.editable-open').length > 0;
+	}
+
+	// The search waits for the edit box to close: the filters have no button to ask again with.
+	function wait(url, whole) {
+		idle();
+		live.waiting = { url: url, whole: whole };
+	}
+
+	function resume() {
+		var waiting = live.waiting;
+		if (waiting && !editing()) {
+			show(waiting.url, waiting.whole, true);
+		}
+	}
+
+	// Something typed or chosen in a form that saves, which a new page body would throw away.
+	function unsaved() {
+		return $('#tm-page form').filter(function () { return (this.getAttribute('method') || '').toLowerCase() === 'post'; })
+			.find('input, textarea, select').filter(function () {
+				if (this.type === 'hidden') {
+					return false;
+				}
+				if (this.type === 'checkbox' || this.type === 'radio') {
+					return this.checked !== this.defaultChecked;
+				}
+				if (this.tagName === 'SELECT') {
+					return $(this).find('option').filter(function () { return this.selected !== this.defaultSelected; }).length > 0;
+				}
+
+				// A file input has no default: any chosen file counts.
+				return this.value !== (this.type === 'file' ? '' : this.defaultValue);
+			}).length > 0;
+	}
+
+	function idle() {
+		$('.tm-loading').removeClass('tm-loading');
+		live.url = null;
+	}
+
+	/**
+	 * Fetches the page of an address and puts its parts in place of this
+	 * page's: the whole page body for the search box of the top bar, the
+	 * "tm-live" blocks for the filters. The address is the one a page load
+	 * would use, so a reload or a copied link shows the same results.
+	 */
+	function show(url, whole, again) {
+		// The same search is on its way or on the page; Enter and the filters may ask again.
+		if (!again && url === live.url) {
+			return;
+		}
+
+		window.clearTimeout(live.timer);
+		if (live.request) {
+			live.request.abort();
+		}
+		live.waiting = null;
+		if (editing()) {
+			wait(url, whole);
+			return;
+		}
+
+		var request = live.request = new window.AbortController();
+		var target = new window.URL(url, window.location.href);
+		var $old = whole ? $('#tm-page') : $('.tm-live');
+		live.url = url;
+		$old.addClass('tm-loading');
+
+		window.fetch(url, { credentials: 'same-origin', signal: request.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+			.then(function (response) {
+				// A sign-in page or an error message is for the browser to show.
+				if (!response.ok || response.redirected) {
+					throw NO_PAGE;
+				}
+
+				return response.text();
+			})
+			.then(function (html) {
+				if (live.request !== request) {
+					return;
+				}
+				if (editing()) {
+					wait(url, whole);
+					return;
+				}
+
+				try {
+					var page = new window.DOMParser().parseFromString(html, 'text/html');
+					var fresh = page.querySelectorAll(whole ? '#tm-page' : '.tm-live');
+					if (!fresh.length || fresh.length !== $old.length) {
+						throw NO_PAGE;
+					}
+
+					var keys = $('.tm-key-filter').val();
+					var typing = $('.tm-key-filter').is(':focus') ? [$('.tm-key-filter')[0].selectionStart, $('.tm-key-filter')[0].selectionEnd] : null;
+					var $new = $(fresh).map(function () { return document.adoptNode(this); });
+					$old.each(function (index) { $(this).replaceWith($new[index]); });
+					setup($new);
+
+					TM.mark = (target.searchParams.get('q') || '').trim();
+					markSearch();
+					document.title = page.title;
+					$('.tm-search').not(':focus').val(TM.mark);
+
+					// The key filter of a file page keeps its text over new rows.
+					var $keys = $('.tm-key-filter');
+					if ($keys.length) {
+						$keys.val(keys || '').trigger('input');
+						// The box was swapped too: someone typing in it goes on where they were.
+						if (typing) {
+							$keys.trigger('focus')[0].setSelectionRange(typing[0], typing[1]);
+						}
+					} else {
+						mark('tm-filter', null, '');
+					}
+
+					// The first search from another page is a step that Back undoes; the next ones take its place.
+					var address = target.pathname + target.search;
+					if (window.location.pathname !== target.pathname) {
+						window.history.pushState(null, '', address);
+					} else {
+						window.history.replaceState(null, '', address);
+					}
+					shown = address;
+				} catch (error) {
+					// A page that is half swapped is of no use either.
+					throw NO_PAGE;
+				}
+			})
+			.catch(function (error) {
+				if (error === NO_PAGE) {
+					window.location.assign(url);
+					return;
+				}
+
+				// A newer search took over, the page is being left, or the network failed: what shows stays.
+				if (live.request === request) {
+					idle();
+				}
+			});
+	}
+
+	// What a submit of the filters would ask for, without the empty fields.
+	function filtersUrl($form) {
+		var fields = $form.serializeArray()
+			.map(function (field) { return { name: field.name, value: field.value.trim() }; })
+			.filter(function (field) { return field.value !== ''; });
+
+		return $form.attr('action') + (fields.length ? '?' + $.param(fields) : '');
+	}
+
+	function searchUrl($form, words) {
+		return $form.attr('action') + (words ? '?' + $.param({ q: words }) : '');
+	}
+
+	if (canLive) {
+		// The search box of the search page.
+		$(document).on('input', '.tm-live-filters input[type=search]', function () {
+			var $form = $(this).closest('form');
+
+			window.clearTimeout(live.timer);
+			// One letter is in nearly every text: the search waits for the second.
+			if (this.value.trim().length !== 1) {
+				live.timer = window.setTimeout(function () { show(filtersUrl($form), false); }, 300);
+			}
+		});
+
+		$(document).on('change', '.tm-live-filters select, .tm-live-filters input[type=checkbox]', function () {
+			show(filtersUrl($(this).closest('form')), false, true);
+		});
+
+		$(document).on('submit', '.tm-live-filters', function (event) {
+			event.preventDefault();
+			show(filtersUrl($(this)), false, true);
+		});
+
+		// The search box of the top bar, on every page. Its pause is longer: fewer searches run on the way to a word.
+		$(document).on('input', '.tm-search', function () {
+			var $form = $(this).closest('form');
+			var words = this.value.trim();
+			var searching = new window.URL($form.attr('action'), window.location.href).pathname === window.location.pathname;
+
+			window.clearTimeout(live.timer);
+			// An emptied box clears a search that shows; any other page stays as it is.
+			// A page with something unsaved in a form stays too: Enter searches, as it always did.
+			if (words.length !== 1 && (words !== '' || searching) && !unsaved()) {
+				live.timer = window.setTimeout(function () { show(searchUrl($form, words), true); }, 600);
+			}
+		});
+
+		$(document).on('submit', 'form[role="search"]', function (event) {
+			event.preventDefault();
+			show(searchUrl($(this), $(this).find('.tm-search').val().trim()), true, true);
+		});
+
+		// Back or Forward to an address whose page a search replaced; a jump inside the page needs nothing.
+		window.addEventListener('popstate', function () {
+			if (window.location.pathname + window.location.search !== shown) {
+				window.location.reload();
+			}
+		});
+	}
+
+	setup($(document));
 	markSearch();
 
 	$(document).on('submit', 'form[data-confirm]', function (event) {

@@ -19,7 +19,7 @@
 	'groupOptions' => $inFile,
 ])
 
-<div class="tm-tools">
+<div class="tm-tools tm-live">
 	<input type="search" class="form-control tm-key-filter" placeholder="{{ trans('translation-tool::panel.filters.keys') }}" aria-label="{{ trans('translation-tool::panel.filters.keys') }}">
 	<button type="button" class="btn btn-default" data-toggle="collapse" data-target="#tm-add" aria-expanded="false" aria-controls="tm-add">
 		<i class="glyphicon glyphicon-plus"></i> {{ trans('translation-tool::panel.add.button') }}
@@ -36,7 +36,7 @@
 </div>
 @if($isAdmin)
 	{{-- Why the rows can't be moved: a filter of the page, or the key filter or a column sort (manager.js). --}}
-	<p class="text-muted tm-order-off" @if($canOrder) hidden @endif>{{ trans('translation-tool::panel.order.off') }}</p>
+	<p class="text-muted tm-order-off tm-live" @if($canOrder) hidden @endif>{{ trans('translation-tool::panel.order.off') }}</p>
 @endif
 
 <div class="collapse" id="tm-add">
@@ -51,5 +51,7 @@
 </div>
 @include('translation-tool::sheet_upload')
 
-@include('translation-tool::grid')
+<div class="tm-live">
+	@include('translation-tool::grid')
+</div>
 @endsection

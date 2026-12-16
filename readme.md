@@ -321,6 +321,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting;
     - Menu: files by content group, with readable names from `file_labels`. A file whose keys sit in several groups shows up under each, with only that group's keys; admins find keys no group claims under "Other files"
     - Grid: one row per key with its full name (`file.key`), one column per language; the source language first, then the translator's reference language. Click a text to edit it; under it is who changed it last and when
     - Filters: status, missing texts, AI texts not confirmed, edited by, content group; search across all files by key, by text or by the full key as a page shows it. A search result names the content group of its key. The search words, and what the key filter of a file matches, are marked in the grid (browsers with the CSS Custom Highlight API)
+    - Live search: the search and the filters show their results while you type or choose, without a reload of the page. The search starts at two characters, after a short pause in the typing (0.3 s in the box of the search page, 0.6 s in the box of the top bar, which works on every page); Enter searches at once, one character too. The address of the page follows, so a reload or a copied link shows the same results. Each pause sends one request to the server. Without JavaScript the forms work as before, with the "Apply" button
     - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
     - Spreadsheet: download the texts a page lists as an `.xlsx` file, and upload a filled-in one. See "Spreadsheet" above
     - One text: every language, the conflict if any, and its history
@@ -385,6 +386,9 @@ Changelog
 ---------
 
 4.7.0
+* The search starts while you type. In the box of the search page the results change after a short pause in the typing, from two characters on. The box of the top bar does the same on every page: the page gives way to the search results, and Back returns to it. Its pause is twice as long, so fewer searches run on the way to a word. Enter still searches at once
+* The filters of the search page and of a file's page (status, missing texts, AI texts, edited by, content group) show their results as soon as one is chosen. The "Apply" button is gone where JavaScript runs. On a file's page the key filter keeps its text over the new rows
+* While results load, the old ones dim. An answer that is not a result page (a sign-in page, an error) is loaded as a page, as before. A search asked for while an edit box is open waits until the box closes. While a form of the page holds something unsaved (new keys, a chosen spreadsheet), the box of the top bar searches on Enter only
 * The page "Waiting for a commit" has a new layout. Each change shows the text version control holds above the text of now, and the changed words are marked; in a word that changed only a little (a quote mark, an ending), the changed letters are marked. Before, the two texts stood side by side in columns whose widths differed from file to file
 * Every file on that page has the same columns, the page keeps a readable width in a wide window, and the files are grouped by language
 * A summary at the top of that page tells how many texts in how many files wait, and lists the files with a link to each. "Copy the file list" copies the file names, one per line

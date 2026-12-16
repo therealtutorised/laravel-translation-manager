@@ -12,17 +12,19 @@
 	'groupOptions' => collect($menu)->mapWithKeys(fn ($entry, $name) => [$name === '' ? HighSolutions\TranslationManager\Finder::NO_GROUP : $name => $entry['label']])->all(),
 ])
 
-@if($searched)
-	@if($more)
-		<p class="alert alert-info">{{ trans('translation-tool::panel.search.more', ['count' => HighSolutions\TranslationManager\Finder::LIMIT]) }}</p>
+<div class="tm-live">
+	@if($searched)
+		@if($more)
+			<p class="alert alert-info">{{ trans('translation-tool::panel.search.more', ['count' => HighSolutions\TranslationManager\Finder::LIMIT]) }}</p>
+		@endif
+		@if($rows !== [])
+			<div class="tm-tools">
+				@include('translation-tool::sheet_button', ['file' => null])
+			</div>
+			@include('translation-tool::sheet_upload')
+		@endif
+		{{-- Someone who sees one content group would read the same label on every row. --}}
+		@include('translation-tool::grid', ['groupLabels' => count($menu) > 1 ? array_map(fn ($entry) => $entry['label'], $menu) : null])
 	@endif
-	@if($rows !== [])
-		<div class="tm-tools">
-			@include('translation-tool::sheet_button', ['file' => null])
-		</div>
-		@include('translation-tool::sheet_upload')
-	@endif
-	{{-- Someone who sees one content group would read the same label on every row. --}}
-	@include('translation-tool::grid', ['groupLabels' => count($menu) > 1 ? array_map(fn ($entry) => $entry['label'], $menu) : null])
-@endif
+</div>
 @endsection

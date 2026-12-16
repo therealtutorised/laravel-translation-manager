@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="row">
-	<nav class="col-sm-4 col-md-3 tm-menu" aria-label="{{ trans('translation-tool::panel.menu.title') }}">
+	<nav class="col-sm-4 col-md-3 tm-menu tm-live" aria-label="{{ trans('translation-tool::panel.menu.title') }}">
 		@forelse($menu as $name => $entry)
 			<div class="panel panel-default">
 				<div class="panel-heading">{{ $entry['label'] }}</div>

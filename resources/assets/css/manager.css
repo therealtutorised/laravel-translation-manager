@@ -20,6 +20,9 @@ body { padding-bottom: 40px; }
 .tm-filters .form-group, .tm-filters .checkbox { margin-right: 10px; margin-bottom: 5px; }
 .tm-tools { display: flex; gap: 10px; margin-bottom: 10px; }
 .tm-tools .tm-key-filter { max-width: 320px; }
+/* Live search: what shows dims while newer results load (not for a quick answer), and the filters need no button. */
+.tm-loading { opacity: .5; transition: opacity .2s .15s; }
+.tm-filters.tm-live-on .btn-primary { display: none; }
 
 /* The header row stays in view; the table must not sit in a scrolling box for this to work. */
 .tm-grid thead th { position: sticky; top: 0; z-index: 2; background: #fff; box-shadow: inset 0 -2px 0 #ddd; cursor: pointer; }

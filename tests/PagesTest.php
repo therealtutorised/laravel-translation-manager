@@ -80,6 +80,38 @@ class PagesTest extends TestCase
     }
 
     /**
+     * What: a page has the same number of "tm-live" blocks whatever its
+     * filters are, for an admin and for a translator; the filters form and
+     * the page body carry the names the page script looks for.
+     * Where: the search, show, filters and layout views.
+     * Why: live search fetches the page of the new filters and swaps the
+     * blocks in by their place. A block that is there for one filter and
+     * not for another would put results in the wrong place, or send every
+     * search back to a full page load.
+     */
+    public function test_a_page_keeps_its_live_blocks_whatever_the_filters()
+    {
+        $blocks = function (string $url) {
+            $html = $this->get($url)->assertOk()->assertSee('id="tm-page"', false)->assertSee('tm-live-filters', false)->getContent();
+
+            return preg_match_all('/class="[^"]*(?<![\w-])tm-live(?![\w-])[^"]*"/', $html);
+        };
+        $same = function (array $urls) use ($blocks) {
+            $counts = array_map($blocks, $urls);
+            $this->assertGreaterThan(1, $counts[0]);
+            $this->assertCount(1, array_unique($counts), implode(' ', $urls));
+        };
+
+        $this->actingAs($this->user('admin'));
+        $same(['/translations/search', '/translations/search?q=en', '/translations/search?q=nothing-has-this', '/translations/search?status=conflict&missing=1']);
+        $same(['/translations/view/mixed', '/translations/view/mixed?in=student', '/translations/view/mixed?status=conflict', '/translations/view/mixed?by=user:99']);
+
+        $this->actingAsTranslator($this->account);
+        $same(['/translations/search', '/translations/search?q=en', '/translations/search?q=nothing-has-this']);
+        $same(['/translations/view/teacher', '/translations/view/teacher?missing=1', '/translations/view/teacher?status=conflict']);
+    }
+
+    /**
      * What: a search longer than the server takes comes back with the tool's
      * own error text.
      * Where: Finder::filters().

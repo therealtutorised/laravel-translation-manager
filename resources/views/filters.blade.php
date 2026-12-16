@@ -1,5 +1,6 @@
 {{-- The grid's filters: $action, $withQuery, $groupOptions (name => label), $editors, $filters. --}}
-<form class="form-inline tm-filters" method="GET" action="{{ $action }}">
+{{-- A change here shows its results at once (manager.js): what depends on the filters sits in a "tm-live" block, the same number of them whatever the filters are. --}}
+<form class="form-inline tm-filters tm-live-filters" method="GET" action="{{ $action }}">
 	@if($withQuery)
 		<div class="form-group">
 			<label class="sr-only" for="tm-q">{{ trans('translation-tool::panel.filters.search') }}</label>
@@ -46,6 +47,8 @@
 	<button type="submit" class="btn btn-primary">{{ trans('translation-tool::panel.filters.apply') }}</button>
 	<a class="btn btn-link" href="{{ $action }}">{{ trans('translation-tool::panel.filters.clear') }}</a>
 </form>
-@if($filters['status'] === 'conflict' && count($languages['shown']) < count($languages['all']))
-	<p class="text-muted">{{ trans('translation-tool::panel.languages.conflicts') }}</p>
-@endif
+<div class="tm-live">
+	@if($filters['status'] === 'conflict' && count($languages['shown']) < count($languages['all']))
+		<p class="text-muted">{{ trans('translation-tool::panel.languages.conflicts') }}</p>
+	@endif
+</div>

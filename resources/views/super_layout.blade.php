@@ -122,7 +122,8 @@
 		</div>
 	</nav>
 
-	<div class="container-fluid">
+	{{-- The search box above swaps this whole block for the search page's (manager.js). --}}
+	<div class="container-fluid" id="tm-page">
 		@if(session('translation-manager.status'))
 			<div class="alert alert-success">{{ session('translation-manager.status') }}</div>
 		@endif
