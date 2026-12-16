@@ -35,9 +35,13 @@
 </table>
 
 <h4 id="tm-history">{{ trans('translation-tool::panel.text.history') }}</h4>
-@if(count($locales) > 1 && ($historyLocale !== null || !$history->isEmpty()))
+@if(count($locales) > 1 && ($historyLocale !== null || !$history->isEmpty() || $toolLines))
 	<form class="form-inline tm-filters" method="GET" action="{{ route('translation-manager.text', ['group' => $group]) }}#tm-history">
 		<input type="hidden" name="key" value="{{ $key }}">
+		{{-- Choosing a language keeps the tool's own lines shown. --}}
+		@if($all)
+			<input type="hidden" name="all" value="1">
+		@endif
 		<div class="form-group">
 			<label for="tm-history-lang">{{ trans('translation-tool::panel.changes.language') }}</label>
 			<select class="form-control" id="tm-history-lang" name="lang">
@@ -50,9 +54,17 @@
 		<button type="submit" class="btn btn-primary">{{ trans('translation-tool::panel.filters.apply') }}</button>
 	</form>
 @endif
-@if($history->isEmpty())
+@if($history->isEmpty() && !$toolLines)
 	<p class="text-muted">{{ trans($historyLocale === null ? 'translation-tool::panel.text.noHistory' : 'translation-tool::panel.changes.none') }}</p>
 @else
-	@include('translation-tool::change_rows', ['changes' => $history, 'withKey' => false])
+	{{-- What the tool did after deploys is left out until asked for: those lines change no text. --}}
+	@if($all)
+		<p><a class="tm-tool-lines" href="{{ request()->fullUrlWithoutQuery(['all']) }}">{{ trans('translation-tool::panel.text.hideTool') }}</a></p>
+	@elseif($toolLines)
+		<p><a class="tm-tool-lines" href="{{ request()->fullUrlWithQuery(['all' => 1]) }}">{{ trans('translation-tool::panel.text.showTool', ['count' => $toolLines]) }}</a></p>
+	@endif
+	@if($history->isNotEmpty())
+		@include('translation-tool::change_rows', ['changes' => $history, 'withKey' => false])
+	@endif
 @endif
 @endsection

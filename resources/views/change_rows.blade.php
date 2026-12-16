@@ -16,13 +16,13 @@
 	<tbody>
 		@foreach($changes as $change)
 			<tr>
-				<td class="text-nowrap">{{ $change->created_at?->format('d-m-Y H:i') }}</td>
+				<td class="text-nowrap">{{ HighSolutions\TranslationManager\Service::time($change->created_at) }}</td>
 				<td>{{ $change->user_name ?? ($change->user_id ? '#' . $change->user_id : trans('translation-tool::panel.changes.tool')) }}</td>
 				@if($withKey)
 					<td class="tm-key"><a href="{{ route('translation-manager.text', ['group' => $change->group, 'key' => $change->key]) }}">{{ $change->group }}.<strong>{{ $change->key }}</strong></a></td>
 				@endif
 				<td>{{ $change->locale }}</td>
-				<td>{{ trans()->has('translation-tool::panel.actions.' . $change->action) ? trans('translation-tool::panel.actions.' . $change->action) : $change->action }}</td>
+				<td>{{ trans()->has('translation-tool::panel.actions.' . $change->labelKey()) ? trans('translation-tool::panel.actions.' . $change->labelKey()) : $change->action }}</td>
 				<td @if(HighSolutions\TranslationManager\Service::isRtl($change->locale)) dir="rtl" @endif>{!! nl2br(e($change->old_value)) !!}</td>
 				<td @if(HighSolutions\TranslationManager\Service::isRtl($change->locale)) dir="rtl" @endif>{!! nl2br(e($change->new_value)) !!}</td>
 			</tr>

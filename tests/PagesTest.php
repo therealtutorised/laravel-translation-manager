@@ -6,6 +6,7 @@ use HighSolutions\TranslationManager\Importer;
 use HighSolutions\TranslationManager\Models\Account;
 use HighSolutions\TranslationManager\Service;
 use HighSolutions\TranslationManager\ShownLocales;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class PagesTest extends TestCase
@@ -130,6 +131,52 @@ class PagesTest extends TestCase
             ->assertSee('<div class="tm-now"><span class="tm-word">Heading</span> en</div>', false)
             ->assertSee(trans('translation-tool::panel.waiting.new'))
             ->assertSee('<div class="tm-now">Second</div>', false);
+    }
+
+    /**
+     * What: the history of a text leaves out what the tool did by itself
+     * after a deploy, says how many lines that is, and lists them when the
+     * reader asks.
+     * Where: PageController::text(), Change::BOOKKEEPING and the text view.
+     * Why: the tool logs a line per deploy for every waiting text; in the
+     * history they buried the edits and read as texts going missing.
+     */
+    public function test_a_texts_history_shows_the_tools_own_lines_only_when_asked()
+    {
+        $this->actingAs($this->user('admin'));
+        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => 'Heading'])->assertJson(['success' => true]);
+
+        // A deploy resets the file, and the next request writes the text back.
+        $this->putLang('en', 'teacher', "<?php\n\nreturn ['title' => 'Title en'];\n");
+        $restored = trans('translation-tool::panel.actions.restore');
+
+        $this->get('/translations/text/teacher?key=title')->assertOk()
+            ->assertSee(trans('translation-tool::panel.actions.edit'))
+            ->assertDontSee($restored)
+            ->assertSee(trans('translation-tool::panel.text.showTool', ['count' => 1]));
+        $this->get('/translations/text/teacher?key=title&all=1')->assertOk()->assertSee($restored);
+    }
+
+    /**
+     * What: with the `timezone` setting, the change log and the line under
+     * a text show a time in that time zone; without it, in the
+     * application's.
+     * Where: Service::time(), the change log rows and Service::changedLine().
+     * Why: an application may keep UTC, and a time that is hours off makes
+     * people doubt which edit they are looking at.
+     */
+    public function test_times_on_the_pages_follow_the_timezone_setting()
+    {
+        $this->travelTo(Carbon::parse('2026-01-10 23:30:00'));
+        $this->actingAs($this->user('admin'));
+        $this->post('/translations/edit/teacher', ['name' => 'en|title', 'value' => 'Heading'])->assertJson(['success' => true]);
+
+        $this->get('/translations/changes')->assertOk()->assertSee('10-01-2026 23:30');
+
+        config(['translation-tool.timezone' => 'Europe/Helsinki']);
+
+        $this->get('/translations/changes')->assertOk()->assertSee('11-01-2026 01:30')->assertDontSee('10-01-2026 23:30');
+        $this->assertSame('Admin · 11-01-2026 01:30', app(Service::class)->changedLine('Admin', now()));
     }
 
     /**

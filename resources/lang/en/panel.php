@@ -158,6 +158,8 @@ return [
 	'text' => [
 		'back' => 'Back to the file',
 		'history' => 'History',
+		'showTool' => 'Show also what the tool did by itself (:count)',
+		'hideTool' => 'Hide what the tool did by itself',
 		'noHistory' => 'No changes since the tool was installed. Older history is in version control.',
 	],
 	'waiting' => [
@@ -225,9 +227,10 @@ return [
 	'actions' => [
 		'edit' => 'Edited',
 		'add' => 'Key added',
-		'restore' => 'Written back after a deploy',
+		'restore' => 'Put back in the file after a site update',
 		'conflict' => 'Conflict found',
-		'committed' => 'In version control',
+		'committed' => 'Saved for good',
+		'committedRemoval' => 'Removal saved for good',
 		'resolve' => 'Conflict: this text kept',
 		'keep' => 'Conflict: file text kept',
 		'ai' => 'Filled by AI',
@@ -235,7 +238,7 @@ return [
 		'delete' => 'Key deleted',
 		'undelete' => 'Deleted key restored',
 		'purge' => 'Deleted for good',
-		'remove' => 'Removed again after a deploy',
+		'remove' => 'Removed from the file again after a site update',
 	],
 	'translators' => [
 		'title' => 'Translators',

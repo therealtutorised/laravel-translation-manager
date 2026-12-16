@@ -55,6 +55,9 @@ class Change extends Model
     /** Actions that put a text of the tool into a lang file. */
     const WRITES = [self::ACTION_EDIT, self::ACTION_RESOLVE, self::ACTION_AI];
 
+    /** Actions of the tool that leave a text as it was: they say where it is kept, not what it says. */
+    const BOOKKEEPING = [self::ACTION_RESTORE, self::ACTION_COMMITTED, self::ACTION_REMOVE];
+
     const UPDATED_AT = null;
 
     protected $table = 'tm_changes';
@@ -63,6 +66,17 @@ class Change extends Model
     public function getConnectionName()
     {
         return config('translation-tool.connection');
+    }
+
+    /**
+     * The name of the label the pages show for this line, under
+     * `panel.actions`. A removal that reached version control has a label of
+     * its own: the line is logged as `committed` with no new text, and under
+     * the label of a committed text it reads as a text that was emptied.
+     */
+    public function labelKey(): string
+    {
+        return $this->action === self::ACTION_COMMITTED && $this->new_value === null ? 'committedRemoval' : $this->action;
     }
 
     protected static function booted()

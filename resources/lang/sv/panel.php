@@ -158,6 +158,8 @@ return [
 	'text' => [
 		'back' => 'Tillbaka till filen',
 		'history' => 'Historik',
+		'showTool' => 'Visa även verktygets egna rader (:count)',
+		'hideTool' => 'Dölj verktygets egna rader',
 		'noHistory' => 'Inga ändringar sedan verktyget installerades. Äldre historik finns i versionshanteringen.',
 	],
 	'waiting' => [
@@ -225,9 +227,10 @@ return [
 	'actions' => [
 		'edit' => 'Redigerad',
 		'add' => 'Nyckel tillagd',
-		'restore' => 'Återskriven efter en publicering',
+		'restore' => 'Återställd i filen efter en uppdatering',
 		'conflict' => 'Konflikt upptäckt',
-		'committed' => 'I versionshanteringen',
+		'committed' => 'Sparad för gott',
+		'committedRemoval' => 'Raderingen sparad för gott',
 		'resolve' => 'Konflikt: den här texten behölls',
 		'keep' => 'Konflikt: filens text behölls',
 		'ai' => 'Ifylld av AI',
@@ -235,7 +238,7 @@ return [
 		'delete' => 'Nyckel raderad',
 		'undelete' => 'Raderad nyckel återställd',
 		'purge' => 'Raderad för gott',
-		'remove' => 'Borttagen igen efter en publicering',
+		'remove' => 'Borttagen ur filen igen efter en uppdatering',
 	],
 	'translators' => [
 		'title' => 'Översättare',

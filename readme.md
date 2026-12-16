@@ -325,6 +325,7 @@ Configuration
 | source_locale       | The language texts are written in first. New keys in other languages are placed as in this language's file | env('TRANSLATION_MANAGER_SOURCE_LOCALE'), the application's locale |
 | storage_path        | Folder for the tool's own files. It must survive deploys                    | storage_path('app/translation-manager')        |
 | user_name_attribute | Attribute of the signed-in user that the change log stores as the name      | 'name'                                         |
+| timezone            | Time zone of the dates and times on the tool's pages, for example 'Europe/Helsinki'. The database keeps the application's time | env('TRANSLATION_MANAGER_TIMEZONE'), the application's time zone |
 | file_labels         | Readable names for lang files in the menu, by file name                     | []                                             |
 | back_url            | A link to the application in the top bar, for admins; opens a new tab. Null hides it | null                                           |
 | logout_url          | The application's logout URL for admins, sent as a POST with the CSRF token. Translators log out of the tool. Null hides the button | null |
@@ -378,6 +379,11 @@ Changelog
 * A text that version control does not have yet is labelled "New text"
 * No migration, no new setting
 * The history on a text's page can be narrowed to one language with the menu above it. The page then lists the newest 200 changes of that language. Before, the changes of every shown language were listed together
+* The history of a text leaves out the lines the tool writes by itself after a deploy (a text written back, a text that reached version control, a deleted key removed again) until the reader asks for them. The link above the list says how many there are. Before, one such line per deploy and waiting text buried the edits, and read as texts going missing. The change log page still lists every line
+* Plainer names for those lines, in en, fi and sv: "Saved for good" (was "In version control"), "Put back in the file after a site update" (was "Written back after a deploy") and "Removed from the file again after a site update" (was "Removed again after a deploy")
+* The line of a deleted key whose removal a deploy brought reads "Removal saved for good". Before, it had the name of a text that reached version control, with an empty new text, like a text that had been emptied. The lines already in the log get the new name too: the stored action is still `committed`, and `Change::labelKey()` picks the label
+* New setting `timezone` (`TRANSLATION_MANAGER_TIMEZONE`): the time zone of the dates and times on the tool's pages. Without it they are in the application's time zone, as before. `Service::time()` formats a time that way
+* No migration
 
 4.6.0
 * A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it

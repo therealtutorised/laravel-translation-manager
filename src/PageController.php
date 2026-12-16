@@ -63,6 +63,10 @@ class PageController extends BaseController
         $historyLocale = $request->query('lang');
         $historyLocale = is_string($historyLocale) && in_array($historyLocale, $locales, true) ? $historyLocale : null;
 
+        // The tool's own lines don't change a text, and there is one per deploy: shown only when asked for.
+        $all = $request->boolean('all');
+        $history = Change::where('group', $group)->where('key', $key)->whereIn('locale', $historyLocale === null ? $locales : [$historyLocale]);
+
         return view('translation-tool::text', $this->service->page([
             'group' => $group,
             'key' => $key,
@@ -70,7 +74,9 @@ class PageController extends BaseController
             'rows' => $rows,
             'conflicts' => $finder->conflictTexts($rows),
             'historyLocale' => $historyLocale,
-            'history' => Change::where('group', $group)->where('key', $key)->whereIn('locale', $historyLocale === null ? $locales : [$historyLocale])->orderByDesc('id')->limit(200)->get(),
+            'history' => (clone $history)->when(!$all, fn ($query) => $query->whereNotIn('action', Change::BOOKKEEPING))->orderByDesc('id')->limit(200)->get(),
+            'toolLines' => $history->whereIn('action', Change::BOOKKEEPING)->count(),
+            'all' => $all,
         ]));
     }
 

@@ -51,6 +51,16 @@ return array(
     'user_name_attribute' => 'name',
 
     /**
+     * Time zone of the dates and times on the tool's pages, for example
+     * 'Europe/Helsinki'. Null shows them in the application's time zone
+     * (`app.timezone`). Only what the pages show changes: the database keeps
+     * the application's time.
+     *
+     * @type string|null
+     */
+    'timezone' => env('TRANSLATION_MANAGER_TIMEZONE'),
+
+    /**
      * Content groups: named sets of texts, usually by the part of the site
      * that shows them. They tell people where a text appears, and translators
      * are granted access by them.

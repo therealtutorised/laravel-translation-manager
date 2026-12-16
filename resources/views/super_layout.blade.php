@@ -44,7 +44,7 @@
 							{{-- The number of texts waiting for a commit, so nobody has to open the list to learn there is one. --}}
 							@php
 								$waitingCount = $pending['count'] ?? 0;
-								$waitingTitle = $waitingCount ? trim(trans_choice('translation-tool::panel.index.waiting', $waitingCount) . ' ' . (empty($pending['oldest']) ? '' : trans('translation-tool::panel.index.oldest', ['date' => $pending['oldest']->format('d-m-Y')]))) : '';
+								$waitingTitle = $waitingCount ? trim(trans_choice('translation-tool::panel.index.waiting', $waitingCount) . ' ' . (empty($pending['oldest']) ? '' : trans('translation-tool::panel.index.oldest', ['date' => HighSolutions\TranslationManager\Service::time($pending['oldest'], 'd-m-Y')]))) : '';
 							@endphp
 							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-tool::panel.nav.admin') }} @if($waitingCount)<span class="badge tm-waiting" title="{{ $waitingTitle }}">{{ $waitingCount }}</span>@endif <span class="caret"></span></a>
 							<ul class="dropdown-menu">

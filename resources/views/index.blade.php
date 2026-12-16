@@ -19,7 +19,7 @@
 	<p>
 		<a href="{{ route('translation-manager.waiting') }}">{{ trans_choice('translation-tool::panel.index.waiting', $pending['count']) }}</a>
 		@if($pending['oldest'])
-			{{ trans('translation-tool::panel.index.oldest', ['date' => $pending['oldest']->format('d-m-Y')]) }}
+			{{ trans('translation-tool::panel.index.oldest', ['date' => HighSolutions\TranslationManager\Service::time($pending['oldest'], 'd-m-Y')]) }}
 		@endif
 	</p>
 @endif
