@@ -316,7 +316,7 @@ People who would rather work in Excel or Google Sheets download the texts as an 
 Usage
 ------
 
-The page is at `http://yourdomain.com/translations` (the `route.prefix` setting; pick another prefix when barryvdh/laravel-translation-manager is installed too, since it uses the same one). It brings its own scripts and styles (jQuery 3.7, Bootstrap 3.4, X-editable 1.5, tablesorter 2.31; see `resources/assets/README.md`), served by the package, so nothing loads from a CDN and an update needs no `vendor:publish`. Its own texts are in English, Finnish (`fi`) and Swedish (`sv`, also under `se`), by the application's locale.
+The page is at `http://yourdomain.com/translations` (the `route.prefix` setting; pick another prefix when barryvdh/laravel-translation-manager is installed too, since it uses the same one). It brings its own scripts and styles (jQuery 3.7, Bootstrap 3.4, X-editable 1.5, tablesorter 2.31; see `resources/assets/README.md`), served by the package, so nothing loads from a CDN and an update needs no `vendor:publish`. Its own texts are in English, Finnish (`fi`) and Swedish (`sv`, also under `se`). The pages are in English until a person picks another language in the top bar or on the sign-in page; see the `page_language` setting.
 
     - Menu: files by content group, with readable names from `file_labels`. A file whose keys sit in several groups shows up under each, with only that group's keys; admins find keys no group claims under "Other files"
     - Grid: one row per key with its full name (`file.key`), one column per language; the source language first, then the translator's reference language. Click a text to edit it; under it is who changed it last and when
@@ -327,6 +327,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting;
     - One text: every language, the conflict if any, and its history
     - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, with their number in the top bar, and the translators' accounts and grants
     - Right-to-left languages (`ar`, `fa`, `he`, `ur`) are edited right to left
+    - Language of the pages: everyone picks the language of the tool's own texts in the top bar, and on the sign-in page before signing in. The browser keeps the choice for a year. It changes nothing in the application: its pages keep their language, and so do the source language and the languages the tool lists
 
 Configuration
 -------------
@@ -340,6 +341,7 @@ Configuration
 | storage_path        | Folder for the tool's own files. It must survive deploys                    | storage_path('app/translation-manager')        |
 | user_name_attribute | Attribute of the signed-in user that the change log stores as the name      | 'name'                                         |
 | timezone            | Time zone of the dates and times on the tool's pages, for example 'Europe/Helsinki'. The database keeps the application's time | env('TRANSLATION_MANAGER_TIMEZONE'), the application's time zone |
+| page_language       | The language of the tool's own pages: `default` (used until a person picks one; null uses the language the application set for the request) and `choices` (the languages offered, code => the name in the menu). List the codes the application uses, for example `se` in place of `sv`: its own texts on these pages, such as validation messages, follow the choice | default 'en', choices en, fi, sv |
 | file_labels         | Readable names for lang files in the menu, by file name                     | []                                             |
 | back_url            | A link to the application in the top bar, for admins; opens in the application's tab, see "Tabs". Null hides it | null                              |
 | logout_url          | The application's logout URL for admins, sent as a POST with the CSRF token. Translators log out of the tool. Null hides the button | null |
@@ -403,6 +405,9 @@ Changelog
 * One tab for the tool and one for the application: a page of the tool names its tab `translation-tool`, the admins' link to the application (`back_url`) opens in the tab named `translation-site`, and the side panel's link to a file opens in the tool's tab. They no longer open a new tab on every click. See "Tabs" above for the links in your application
 * Find mode: when an admin clicks a key that was deleted in the tool, the panel names the key, says it was deleted and links to "Deleted keys". Before, it said the text was not known to the tool yet. Translators see no change
 * No migration. New settings: `timezone` and `find.skip_except_keys`
+* Everyone picks the language of the tool's own pages: a menu in the top bar, named after the language in use, and a row of languages on the sign-in page. The browser keeps the choice for a year
+* The pages are in English until a language is picked. Before, they were in the language the application had set for the request, and in a language the tool has no texts for they showed keys in place of texts. To keep the old behaviour, set `page_language.default` to null
+* New setting `page_language` (`default`, `choices`). An application that calls Swedish `se` lists that code in `choices` in place of `sv`
 
 4.6.0
 * A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it

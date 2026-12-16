@@ -12,9 +12,11 @@
 	$findMode = HighSolutions\TranslationManager\Http\FindMode::chosen(request());
 	$sourceLocale = app(HighSolutions\TranslationManager\Files\LangFiles::class)->sourceLocale();
 	$referenceLocale = $access->grant()?->reference_locale;
+	$pageChoices = HighSolutions\TranslationManager\Http\PageLanguage::choices();
+	$pageLanguage = app('translator')->getLocale();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html lang="{{ $pageLanguage }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -102,6 +104,23 @@
 							<button type="submit" class="btn btn-default tm-find-switch{{ $findMode ? ' active' : '' }}" aria-pressed="{{ $findMode ? 'true' : 'false' }}" title="{{ trans('translation-tool::panel.find.switchTitle') }}">{{ trans('translation-tool::panel.find.' . ($findMode ? 'switchOn' : 'switchOff')) }}</button>
 						</form>
 					</li>
+					@if(count($pageChoices) > 1)
+						{{-- The language of these pages. Each language stands under its own name, so it is found from any language. --}}
+						<li class="dropdown tm-page-language">
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" title="{{ trans('translation-tool::panel.nav.pageLanguage') }}">{{ $pageChoices[$pageLanguage] ?? $pageLanguage }} <span class="caret"></span></a>
+							<ul class="dropdown-menu">
+								<li class="dropdown-header">{{ trans('translation-tool::panel.nav.pageLanguage') }}</li>
+								@foreach($pageChoices as $code => $name)
+									<li>
+										<form method="POST" action="{{ route('translation-manager.page-language') }}" class="tm-menu-form">
+											@csrf
+											<button type="submit" name="language" value="{{ $code }}" class="btn btn-link{{ $code === $pageLanguage ? ' tm-current' : '' }}" @if($code === $pageLanguage) aria-current="true" @endif>{{ $name }}</button>
+										</form>
+									</li>
+								@endforeach
+							</ul>
+						</li>
+					@endif
 					<li><p class="navbar-text">{{ Actor::current()->name }}</p></li>
 					@if($backHere)
 						{{-- The site's tab: the tool stays open where the person was, and a second click opens no second tab. --}}

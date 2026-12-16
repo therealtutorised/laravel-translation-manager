@@ -1,8 +1,10 @@
 @php
 	use HighSolutions\TranslationManager\AssetController as Asset;
+	$pageChoices = HighSolutions\TranslationManager\Http\PageLanguage::choices();
+	$pageLanguage = app('translator')->getLocale();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html lang="{{ $pageLanguage }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,6 +41,15 @@
 		</div>
 		@if($appLoginUrl)
 			<p><a href="{{ $appLoginUrl }}">{{ trans('translation-tool::panel.login.admins') }}</a></p>
+		@endif
+		@if(count($pageChoices) > 1)
+			{{-- The language of these pages, before anyone has signed in. --}}
+			<form method="POST" action="{{ route('translation-manager.page-language') }}" class="tm-page-language" aria-label="{{ trans('translation-tool::panel.nav.pageLanguage') }}">
+				@csrf
+				@foreach($pageChoices as $code => $name)
+					<button type="submit" name="language" value="{{ $code }}" class="btn btn-link{{ $code === $pageLanguage ? ' tm-current' : '' }}" @if($code === $pageLanguage) aria-current="true" @endif>{{ $name }}</button>
+				@endforeach
+			</form>
 		@endif
 	</div>
 </body>

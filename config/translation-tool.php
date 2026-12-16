@@ -61,6 +61,27 @@ return array(
     'timezone' => env('TRANSLATION_MANAGER_TIMEZONE'),
 
     /**
+     * The language of the tool's own pages. Everyone picks theirs in the top
+     * bar or on the sign-in page; the browser keeps the choice.
+     *
+     * `default`: the language until a person picks one. Null uses the
+     * language the application set for the request.
+     *
+     * `choices`: the languages offered: code => the name shown in the menu.
+     * The tool has texts in `en`, `fi` and `sv` (the Swedish texts also
+     * under `se`). List the codes the application itself uses: its own
+     * texts on these pages, such as validation messages, follow the choice.
+     */
+    'page_language' => [
+        'default' => 'en',
+        'choices' => [
+            'en' => 'English',
+            'fi' => 'Suomi',
+            'sv' => 'Svenska',
+        ],
+    ],
+
+    /**
      * Content groups: named sets of texts, usually by the part of the site
      * that shows them. They tell people where a text appears, and translators
      * are granted access by them.

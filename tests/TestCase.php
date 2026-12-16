@@ -37,6 +37,8 @@ abstract class TestCase extends BaseTestCase
 
         $app->useLangPath($this->scratch . '/lang');
         $app['config']->set('app.locale', 'fi');
+        // The pages follow the application's language, like the tests' own trans() calls.
+        $app['config']->set('translation-tool.page_language.default', null);
         $app['config']->set('translation-tool.enabled', true);
         $app['config']->set('translation-tool.storage_path', $this->scratch . '/storage');
     }

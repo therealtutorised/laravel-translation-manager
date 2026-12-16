@@ -13,6 +13,7 @@ return [
 		'import' => 'Check all files for changes',
 		'back' => 'Back to the site',
 		'logout' => 'Log out',
+		'pageLanguage' => 'Language of these pages',
 	],
 	'languages' => [
 		'title' => 'Languages',

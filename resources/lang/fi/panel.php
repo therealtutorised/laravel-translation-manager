@@ -13,6 +13,7 @@ return [
 		'import' => 'Tarkista kaikki tiedostot',
 		'back' => 'Takaisin sivustolle',
 		'logout' => 'Kirjaudu ulos',
+		'pageLanguage' => 'Näiden sivujen kieli',
 	],
 	'languages' => [
 		'title' => 'Kielet',

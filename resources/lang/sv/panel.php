@@ -13,6 +13,7 @@ return [
 		'import' => 'Kontrollera alla filer',
 		'back' => 'Tillbaka till webbplatsen',
 		'logout' => 'Logga ut',
+		'pageLanguage' => 'Språk på de här sidorna',
 	],
 	'languages' => [
 		'title' => 'Språk',

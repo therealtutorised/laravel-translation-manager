@@ -18,6 +18,7 @@ use HighSolutions\TranslationManager\Find\Marker;
 use HighSolutions\TranslationManager\Http\Authorize;
 use HighSolutions\TranslationManager\Http\FindMode;
 use HighSolutions\TranslationManager\Http\FrameAncestors;
+use HighSolutions\TranslationManager\Http\PageLanguage;
 use HighSolutions\TranslationManager\Http\RestoreTranslations;
 use HighSolutions\TranslationManager\Models\Account;
 use HighSolutions\TranslationManager\Sheets\SheetStore;
@@ -260,12 +261,15 @@ class ManagerServiceProvider extends ServiceProvider {
         $config = $this->routeConfig();
         $config['middleware'] = array_values(array_diff((array) ($config['middleware'] ?? []), ['auth']));
         $config['middleware'][] = FrameAncestors::class;
+        // After the application's own middleware, so the person's choice wins over the language it set.
+        $config['middleware'][] = PageLanguage::class;
 
         // Open to everyone: the sign-in page and the files it needs.
         $router->group($config, function($router) {
             $router->get('/login', 'LoginController@show')->name('translation-manager.login');
             $router->post('/login', 'LoginController@login')->middleware('throttle:30,1')->name('translation-manager.login.submit');
             $router->post('/logout', 'LoginController@logout')->name('translation-manager.logout');
+            $router->post('/page-language', 'PageLanguageController@store')->name('translation-manager.page-language');
             $router->get('/assets/{path}', 'AssetController@show')->where('path', '[a-z0-9./_-]+')->name('translation-manager.asset');
         });
 
