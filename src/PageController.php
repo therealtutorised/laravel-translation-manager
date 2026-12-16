@@ -59,13 +59,18 @@ class PageController extends BaseController
 
         $rows = [$group => [$key => array_intersect_key($cells, array_flip($locales))]];
 
+        // The history narrows to one shown language; any other value lists them all.
+        $historyLocale = $request->query('lang');
+        $historyLocale = is_string($historyLocale) && in_array($historyLocale, $locales, true) ? $historyLocale : null;
+
         return view('translation-tool::text', $this->service->page([
             'group' => $group,
             'key' => $key,
             'locales' => $locales,
             'rows' => $rows,
             'conflicts' => $finder->conflictTexts($rows),
-            'history' => Change::where('group', $group)->where('key', $key)->whereIn('locale', $locales)->orderByDesc('id')->limit(200)->get(),
+            'historyLocale' => $historyLocale,
+            'history' => Change::where('group', $group)->where('key', $key)->whereIn('locale', $historyLocale === null ? $locales : [$historyLocale])->orderByDesc('id')->limit(200)->get(),
         ]));
     }
 

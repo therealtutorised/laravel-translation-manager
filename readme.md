@@ -377,6 +377,7 @@ Changelog
 * A box on that page filters the list by key or by file name. While it hides some texts, a file's count reads "1/3" and its language tells how many of its texts show
 * A text that version control does not have yet is labelled "New text"
 * No migration, no new setting
+* The history on a text's page can be narrowed to one language with the menu above it. The page then lists the newest 200 changes of that language. Before, the changes of every shown language were listed together
 
 4.6.0
 * A lang file that could not be read or written after a deploy is tried again before a request, at most once a minute, until it works. Before, it was tried again only when the file changed or an admin pressed "Check all files for changes", so a text could stay out of its file with no sign of it
