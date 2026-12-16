@@ -33,7 +33,7 @@
 		<p class="tm-wait-count">
 			<strong>{{ $amount(collect($files)->sum(fn ($rows) => count($rows)), count($files)) }}</strong>
 			@if(!empty($pending['oldest']))
-				&middot; {{ trans('translation-tool::panel.index.oldest', ['date' => $pending['oldest']->format('d-m-Y H:i')]) }}
+				&middot; {{ trans('translation-tool::panel.index.oldest', ['date' => Service::time($pending['oldest'])]) }}
 			@endif
 		</p>
 		<dl class="tm-wait-files">

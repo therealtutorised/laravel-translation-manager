@@ -177,6 +177,8 @@ class PagesTest extends TestCase
 
         $this->get('/translations/changes')->assertOk()->assertSee('11-01-2026 01:30')->assertDontSee('10-01-2026 23:30');
         $this->assertSame('Admin · 11-01-2026 01:30', app(Service::class)->changedLine('Admin', now()));
+        // The waiting list's summary tells the oldest change in the same time zone.
+        $this->get('/translations/waiting')->assertOk()->assertSee(trans('translation-tool::panel.index.oldest', ['date' => '11-01-2026 01:30']));
     }
 
     /**
