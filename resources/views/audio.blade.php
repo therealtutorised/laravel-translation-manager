@@ -19,6 +19,10 @@
 		@endforeach
 	</select>
 	<button type="submit" class="btn btn-default">{{ trans('translation-tool::panel.audio.show') }}</button>
+	@if($canZip && $folder !== '' && $clips)
+		{{-- For admins: the folder as it is now, for copying it to another server. --}}
+		<a class="btn btn-default tm-audio-zip" href="{{ route('translation-manager.audio.zip', ['folder' => $folder]) }}"><span class="glyphicon glyphicon-save" aria-hidden="true"></span> {{ trans('translation-tool::panel.audio.zip') }}</a>
+	@endif
 </form>
 
 @if($folder !== '')

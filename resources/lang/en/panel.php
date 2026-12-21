@@ -253,6 +253,7 @@ return [
 		'folder' => 'Folder',
 		'choose' => 'Choose a folder',
 		'show' => 'Show',
+		'zip' => 'Download this folder as a zip',
 		'empty' => 'This folder has no clips.',
 		'clip' => 'Clip',
 		'group' => 'Audio',

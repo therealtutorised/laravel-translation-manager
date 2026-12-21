@@ -60,7 +60,7 @@ class Waiting
             $folder = (string) $change->audioFolder();
             $file = $this->source->path($folder, $change->key, $change->locale);
 
-            if ($file === null || !$this->plain($file->path)) {
+            if ($file === null || !$file->isPlain()) {
                 return new WaitingFile($change, $folder, WaitingFile::UNKNOWN);
             }
 
@@ -106,25 +106,6 @@ class Waiting
         ]);
 
         return $count;
-    }
-
-    /**
-     * True for a path that can stand on a line of a file list and name an
-     * entry of a zip: relative, forward slashes, no step up, one line.
-     */
-    protected function plain(string $path): bool
-    {
-        if ($path === '' || preg_match('#[\x00-\x1F\x7F\\\\]#', $path)) {
-            return false;
-        }
-
-        foreach (explode('/', $path) as $part) {
-            if ($part === '' || $part === '.' || $part === '..') {
-                return false;
-            }
-        }
-
-        return true;
     }
 
 }

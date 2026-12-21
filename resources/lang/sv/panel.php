@@ -253,6 +253,7 @@ return [
 		'folder' => 'Mapp',
 		'choose' => 'Välj en mapp',
 		'show' => 'Visa',
+		'zip' => 'Ladda ner den här mappen som zip',
 		'empty' => 'Den här mappen har inga ljudklipp.',
 		'clip' => 'Ljudklipp',
 		'group' => 'Ljud',

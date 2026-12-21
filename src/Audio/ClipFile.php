@@ -18,4 +18,23 @@ final class ClipFile
     ) {
     }
 
+    /**
+     * True when the path can stand on a line of a file list and name an
+     * entry of a zip: relative, forward slashes, no step up, one line.
+     */
+    public function isPlain(): bool
+    {
+        if ($this->path === '' || preg_match('#[\x00-\x1F\x7F\\\\]#', $this->path)) {
+            return false;
+        }
+
+        foreach (explode('/', $this->path) as $part) {
+            if ($part === '' || $part === '.' || $part === '..') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
 }

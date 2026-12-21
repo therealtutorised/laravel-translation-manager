@@ -2,12 +2,12 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Audio\Archive;
 use HighSolutions\TranslationManager\Audio\AudioSource;
 use HighSolutions\TranslationManager\Audio\Waiting;
 use HighSolutions\TranslationManager\Audio\WaitingFile;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
-use ZipArchive;
 
 /**
  * "Audio waiting to be moved": the audio files changed or deleted in the
@@ -34,7 +34,7 @@ class AudioWaitingController extends BaseController
             'upTo' => $files ? max(array_map(fn (WaitingFile $file) => $file->change->id, $files)) : 0,
             'lastMark' => $waiting->lastMark(),
             'hint' => config('translation-tool.audio.move_hint'),
-            'canZip' => class_exists(ZipArchive::class),
+            'canZip' => Archive::available(),
         ]));
     }
 
@@ -51,32 +51,14 @@ class AudioWaitingController extends BaseController
     }
 
     /** The files to copy as one zip, each at its place in the servers' folder layout. */
-    public function zip()
+    public function zip(Archive $archive)
     {
-        $files = $this->of(WaitingFile::CHANGED);
-        abort_unless(class_exists(ZipArchive::class) && $files, 404);
-
-        $path = tempnam(sys_get_temp_dir(), 'tm-audio-');
-        $zip = new ZipArchive();
-        if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
-            @unlink($path);
-            abort(500);
+        $files = [];
+        foreach ($this->of(WaitingFile::CHANGED) as $file) {
+            $files[$file->path] = $file->local;
         }
 
-        foreach ($files as $file) {
-            $zip->addFile($file->local, $file->path);
-            // An mp3 does not get smaller, and a large list should not take long.
-            $zip->setCompressionName($file->path, ZipArchive::CM_STORE);
-        }
-        $zip->close();
-        // No file could be read: the library then writes no archive.
-        clearstatcache(true, $path);
-        if (!is_file($path) || filesize($path) === 0) {
-            @unlink($path);
-            abort(404);
-        }
-
-        return response()->download($path, 'audio-changed.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend(true);
+        return $archive->download($files, 'audio-changed.zip');
     }
 
     /** Takes the files the page showed off the list. */

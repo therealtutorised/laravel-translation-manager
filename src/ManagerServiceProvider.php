@@ -309,6 +309,8 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->post('/audio', 'AudioController@store')->middleware('throttle:60,1')->name('translation-manager.audio.store');
             // Nothing keeps a copy of a deleted file.
             $router->delete('/audio', 'AudioController@destroy')->middleware($admin)->name('translation-manager.audio.destroy');
+            // A whole folder's files at once, in every language.
+            $router->get('/audio/zip', 'AudioController@zip')->middleware($admin)->name('translation-manager.audio.zip');
             // What changed in the audio since the files were last moved to the other server.
             $router->get('/audio/waiting', 'AudioWaitingController@index')->middleware($admin)->name('translation-manager.audio.waiting');
             $router->post('/audio/waiting', 'AudioWaitingController@moved')->middleware($admin)->name('translation-manager.audio.moved');

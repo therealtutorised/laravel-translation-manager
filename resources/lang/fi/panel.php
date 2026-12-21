@@ -253,6 +253,7 @@ return [
 		'folder' => 'Kansio',
 		'choose' => 'Valitse kansio',
 		'show' => 'Näytä',
+		'zip' => 'Lataa tämä kansio zip-pakettina',
 		'empty' => 'Tässä kansiossa ei ole ääniä.',
 		'clip' => 'Ääni',
 		'group' => 'Äänet',

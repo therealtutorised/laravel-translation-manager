@@ -2,6 +2,7 @@
 
 namespace HighSolutions\TranslationManager;
 
+use HighSolutions\TranslationManager\Audio\Archive;
 use HighSolutions\TranslationManager\Audio\AudioSource;
 use HighSolutions\TranslationManager\Audio\Clip;
 use HighSolutions\TranslationManager\Audio\Waiting;
@@ -46,6 +47,7 @@ class AudioController extends BaseController
             'reference' => $access->grant()?->reference_locale,
             // For admins: how many files wait to be moved to the other server.
             'waiting' => $access->isAdmin() ? count(app(Waiting::class)->lines()) : null,
+            'canZip' => $access->isAdmin() && Archive::available(),
         ]));
     }
 
@@ -76,6 +78,32 @@ class AudioController extends BaseController
         }
 
         return $this->state($source, $folder, $locale, $clip);
+    }
+
+    /**
+     * Every file of one folder as a zip, in every language of the tool and
+     * at its place in the servers' folder layout: for copying a folder to
+     * another server as it is now. Admins only (the route says so).
+     */
+    public function zip(Request $request, Service $service, Access $access, Archive $archive)
+    {
+        $source = $this->source($access);
+        $data = $request->validate(['folder' => ['required', 'string', 'max:90']], $this->messages());
+        abort_unless(array_key_exists($data['folder'], $source->folders()), 404);
+
+        $files = [];
+        // Every language, also the ones the person has hidden from the pages.
+        foreach ($source->clips($data['folder'], $service->allLocales()) as $clip) {
+            foreach (array_keys(array_filter($clip->urls)) as $locale) {
+                $file = $source->path($data['folder'], $clip->id, (string) $locale);
+
+                if ($file !== null && $file->isPlain() && is_file($file->local)) {
+                    $files[$file->path] = $file->local;
+                }
+            }
+        }
+
+        return $archive->download($files, 'audio-' . preg_replace('/[^\pL\pN._-]+/u', '_', $data['folder']) . '.zip');
     }
 
     /** Removes a clip's file in one language. Admins only. */

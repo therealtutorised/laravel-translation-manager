@@ -42,6 +42,18 @@ class AudioTest extends TestCase
         return $this->postJson('/translations/audio', ['folder' => 'words', 'clip' => $clip, 'locale' => $locale, 'audio' => $this->mp3()] + $more);
     }
 
+    /** The zip a page answers with, moved to the test's scratch folder: a test sends no response, so nothing else removes the file. */
+    protected function zip(string $url): \ZipArchive
+    {
+        $from = $this->get($url)->assertOk()->baseResponse->getFile()->getPathname();
+        rename($from, $path = $this->scratch . '/' . bin2hex(random_bytes(4)) . '.zip');
+
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($path));
+
+        return $zip;
+    }
+
     protected function remove(string $clip, string $locale)
     {
         return $this->deleteJson('/translations/audio', ['folder' => 'words', 'clip' => $clip, 'locale' => $locale]);
@@ -245,8 +257,7 @@ class AudioTest extends TestCase
         $this->get('/translations/audio/waiting/changed')->assertOk()->assertContent("words/fi/pear.mp3\n");
         $this->get('/translations/audio/waiting/deleted')->assertOk()->assertContent("words/en/apple.mp3\nwords/fi/apple.mp3\n");
 
-        $zip = new \ZipArchive();
-        $this->assertTrue($zip->open($this->get('/translations/audio/waiting/zip')->assertOk()->baseResponse->getFile()->getPathname()));
+        $zip = $this->zip('/translations/audio/waiting/zip');
         $this->assertSame([1, 'words/fi/pear.mp3', 'new sound'], [$zip->numFiles, $zip->getNameIndex(0), $zip->getFromIndex(0)]);
         $zip->close();
 
@@ -299,6 +310,35 @@ class AudioTest extends TestCase
         }
 
         $this->assertSame(1, Change::count());
+    }
+
+    /**
+     * What: the zip of a folder holds every file the folder has, in every
+     * language, each at its place in the servers' layout, and is refused to
+     * a translator, also one with the Audio group. A folder the source does
+     * not list has no zip.
+     * Where: AudioController::zip(), Audio\Archive::download(), the admin
+     * middleware on the route.
+     * Why: a folder is copied to another server by this zip; a file left
+     * out stays old there, and the zip gives every language at once, which
+     * a translator account must not get.
+     */
+    public function test_a_folders_zip_holds_every_file_and_is_for_admins_only()
+    {
+        $this->actingAs($this->user('admin'));
+
+        $zip = $this->zip('/translations/audio/zip?folder=words');
+        $names = array_map(fn ($index) => $zip->getNameIndex($index), range(0, $zip->numFiles - 1));
+        $this->assertEqualsCanonicalizing(['words/fi/apple.mp3', 'words/fi/pre-apple.mp3', 'words/en/apple.mp3'], $names);
+        $this->assertSame('old apple en', $zip->getFromName('words/en/apple.mp3'));
+        $zip->close();
+
+        $this->get('/translations/audio/zip?folder=other')->assertNotFound();
+        $this->get('/translations/audio?folder=words')->assertOk()->assertSee('audio/zip?folder=words');
+
+        $this->actingAsTranslator($this->translator(['en'], ['teacher', Access::AUDIO_GROUP]));
+        $this->get('/translations/audio/zip?folder=words')->assertForbidden();
+        $this->get('/translations/audio?folder=words')->assertOk()->assertDontSee('audio/zip');
     }
 
 }
