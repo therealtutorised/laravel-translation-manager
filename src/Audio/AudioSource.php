@@ -45,4 +45,13 @@ interface AudioSource
      */
     public function delete(string $folder, string $clip, string $locale): void;
 
+    /**
+     * Where a clip's file is in one language, for the list of files that
+     * wait to be moved to another server. Asked also for a file that is
+     * deleted and for a clip or folder the lists no longer hold, so the
+     * answer must not depend on the file being there. Null when the
+     * application cannot name the place.
+     */
+    public function path(string $folder, string $clip, string $locale): ?ClipFile;
+
 }

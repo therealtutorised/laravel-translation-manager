@@ -4,6 +4,7 @@ namespace HighSolutions\TranslationManager\Tests;
 
 use HighSolutions\TranslationManager\Audio\AudioSource;
 use HighSolutions\TranslationManager\Audio\Clip;
+use HighSolutions\TranslationManager\Audio\ClipFile;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -14,6 +15,9 @@ class FakeAudio implements AudioSource
 
     /** @var array<string, string>  "clip|language" => the file's content. Static, so every request of a test sees the same files. */
     public static array $files = [];
+
+    /** A folder on disk for copies of the files: a zip is made from real files. */
+    public static string $root = '';
 
     public function folders(): array
     {
@@ -45,6 +49,23 @@ class FakeAudio implements AudioSource
     public function delete(string $folder, string $clip, string $locale): void
     {
         unset(self::$files[$clip . '|' . $locale]);
+    }
+
+    public function path(string $folder, string $clip, string $locale): ?ClipFile
+    {
+        // A mistake of the application: the place of "old" steps out of the files' folder.
+        $path = $clip === 'old' ? "../{$clip}.mp3" : "{$folder}/{$locale}/{$clip}.mp3";
+        $local = self::$root . '/' . $path;
+
+        // The copy on disk follows the file in memory.
+        if (isset(self::$files[$clip . '|' . $locale])) {
+            is_dir(dirname($local)) || mkdir(dirname($local), 0777, true);
+            file_put_contents($local, self::$files[$clip . '|' . $locale]);
+        } elseif (is_file($local)) {
+            unlink($local);
+        }
+
+        return new ClipFile($path, $local);
     }
 
     protected function clip(string $id, array $locales, ?string $versionOf = null, bool $used = true): Clip

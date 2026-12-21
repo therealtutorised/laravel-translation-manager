@@ -57,6 +57,9 @@
 							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">{{ trans('translation-tool::panel.nav.admin') }} @if($waitingCount)<span class="badge tm-waiting" title="{{ $waitingTitle }}">{{ $waitingCount }}</span>@endif <span class="caret"></span></a>
 							<ul class="dropdown-menu">
 								<li><a href="{{ route('translation-manager.waiting') }}">{{ trans('translation-tool::panel.nav.waiting') }} @if($waitingCount)<span class="badge tm-waiting" title="{{ $waitingTitle }}">{{ $waitingCount }}</span>@endif</a></li>
+								@if(HighSolutions\TranslationManager\Service::audioEnabled())
+									<li><a href="{{ route('translation-manager.audio.waiting') }}">{{ trans('translation-tool::panel.nav.audioWaiting') }}</a></li>
+								@endif
 								<li><a href="{{ route('translation-manager.deleted') }}">{{ trans('translation-tool::panel.nav.deleted') }}</a></li>
 								<li><a href="{{ route('translation-manager.translators') }}">{{ trans('translation-tool::panel.nav.translators') }}</a></li>
 								<li role="separator" class="divider"></li>

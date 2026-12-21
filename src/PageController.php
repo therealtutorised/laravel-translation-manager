@@ -147,7 +147,9 @@ class PageController extends BaseController
 
         $menu = $this->service->menu();
         $files = Service::menuFiles($menu);
-        $query = Change::whereIn('locale', $this->service->locales());
+        $locales = $this->service->locales();
+        // A mark that the audio files were moved is about no language.
+        $query = Change::where(fn ($query) => $query->whereIn('locale', $locales)->orWhere('action', Change::ACTION_AUDIO_MOVED));
 
         if (!$access->isAdmin()) {
             // Audio lines belong to no lang file: they are for people who may open the audio page.

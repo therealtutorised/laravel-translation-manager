@@ -29,6 +29,7 @@ class AudioTest extends TestCase
         app(Importer::class)->importAll();
 
         FakeAudio::$files = ['apple|fi' => 'old apple', 'pre-apple|fi' => 'old apple', 'apple|en' => 'old apple en'];
+        FakeAudio::$root = $this->scratch . '/audio';
     }
 
     protected function mp3(string $content = 'new sound'): UploadedFile
@@ -39,6 +40,11 @@ class AudioTest extends TestCase
     protected function send(string $clip, string $locale, array $more = [])
     {
         return $this->postJson('/translations/audio', ['folder' => 'words', 'clip' => $clip, 'locale' => $locale, 'audio' => $this->mp3()] + $more);
+    }
+
+    protected function remove(string $clip, string $locale)
+    {
+        return $this->deleteJson('/translations/audio', ['folder' => 'words', 'clip' => $clip, 'locale' => $locale]);
     }
 
     /**
@@ -179,6 +185,120 @@ class AudioTest extends TestCase
 
         $this->assertSame($before, FakeAudio::$files);
         $this->assertSame(0, Change::count());
+    }
+
+    /**
+     * What: a file changed in the tool is on the list of audio waiting to be
+     * moved until an admin marks the list as moved, and is on it again after
+     * a new change. The mark covers what the page showed: a file changed
+     * while the page was open stays listed. The mark is a line of the
+     * change log.
+     * Where: Audio\Waiting::lines() and ::markMoved(),
+     * AudioWaitingController::index() and ::moved().
+     * Why: people copy the files to the other server by this list; a file
+     * that drops off it too early never gets there.
+     */
+    public function test_a_changed_file_waits_until_it_is_marked_as_moved()
+    {
+        $this->actingAs($this->user('admin'));
+        $this->send('apple', 'fi')->assertOk();
+
+        $page = $this->get('/translations/audio/waiting')->assertOk()->assertSee('words/fi/apple.mp3');
+        $this->assertSame(1, preg_match('/name="up_to" value="(\d+)"/', $page->getContent(), $found));
+        $this->get('/translations/audio/waiting/changed')->assertOk()->assertContent("words/fi/apple.mp3\n");
+
+        // Someone changes another file while the page is open.
+        $this->send('pear', 'fi')->assertOk();
+
+        $this->post('/translations/audio/waiting', ['up_to' => $found[1]])->assertRedirect('/translations/audio/waiting');
+        $this->get('/translations/audio/waiting')->assertOk()->assertDontSee('words/fi/apple.mp3')->assertSee('words/fi/pear.mp3');
+
+        $mark = Change::where('action', Change::ACTION_AUDIO_MOVED)->sole();
+        $this->assertSame([$found[1], '1', 'Admin'], [$mark->key, $mark->new_value, $mark->user_name]);
+        $this->get('/translations/changes')->assertOk()->assertSee(trans('translation-tool::panel.actions.audio_moved'));
+
+        $this->send('apple', 'fi')->assertOk();
+        $this->get('/translations/audio/waiting/changed')->assertOk()->assertContent("words/fi/apple.mp3\nwords/fi/pear.mp3\n");
+    }
+
+    /**
+     * What: a deleted file is in the list of deleted files and neither in
+     * the list of files to copy nor in the zip, also when it was changed
+     * first. A file that was put in the tool but is gone from the server,
+     * and a file whose place steps out of the files' folder, are in no list
+     * and are marked on the page.
+     * Where: Audio\Waiting::files(), AudioWaitingController::changed(),
+     * ::deleted() and ::zip().
+     * Why: a copy by a file list removes nothing, so the deleted files need
+     * a list of their own; and a list that names a file the server lacks
+     * stops the copy.
+     */
+    public function test_a_deleted_file_is_listed_apart_and_is_not_in_the_zip()
+    {
+        $this->actingAs($this->user('admin'));
+
+        $this->send('pear', 'fi')->assertOk();
+        $this->send('apple', 'en')->assertOk();
+        $this->remove('apple', 'en')->assertOk();
+        $this->remove('apple', 'fi')->assertOk();
+
+        $this->get('/translations/audio/waiting/changed')->assertOk()->assertContent("words/fi/pear.mp3\n");
+        $this->get('/translations/audio/waiting/deleted')->assertOk()->assertContent("words/en/apple.mp3\nwords/fi/apple.mp3\n");
+
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($this->get('/translations/audio/waiting/zip')->assertOk()->baseResponse->getFile()->getPathname()));
+        $this->assertSame([1, 'words/fi/pear.mp3', 'new sound'], [$zip->numFiles, $zip->getNameIndex(0), $zip->getFromIndex(0)]);
+        $zip->close();
+
+        // The file is taken from the server by other means than the tool, and the application misplaces another.
+        unset(FakeAudio::$files['pear|fi']);
+        $this->send('old', 'fi')->assertOk();
+
+        $this->get('/translations/audio/waiting/changed')->assertOk()->assertContent('');
+        $this->get('/translations/audio/waiting/zip')->assertNotFound();
+        $this->get('/translations/audio/waiting')->assertOk()
+            ->assertSee(trans('translation-tool::panel.audioWaiting.missing'))
+            ->assertSee(trans('translation-tool::panel.audioWaiting.unknown'))
+            // The mark would take these two off the list as well, and its question says so.
+            ->assertSee(trans_choice('translation-tool::panel.audioWaiting.confirmLeft', 2))
+            ->assertDontSee('../old.mp3');
+    }
+
+    /**
+     * What: the page of audio waiting to be moved, its lists, its zip and
+     * its mark are refused to a translator, also one with the Audio group,
+     * and do not exist where audio is switched off.
+     * Where: the admin middleware on the routes, AudioWaitingController::waiting().
+     * Why: the lists name the server's files and the mark empties the list
+     * that others move the files by.
+     */
+    public function test_the_audio_waiting_to_be_moved_is_for_admins_only()
+    {
+        $this->actingAs($this->user('admin'));
+        $this->send('apple', 'fi')->assertOk();
+        $line = Change::sole()->id;
+
+        $all = fn () => [
+            $this->get('/translations/audio/waiting'),
+            $this->get('/translations/audio/waiting/changed'),
+            $this->get('/translations/audio/waiting/deleted'),
+            $this->get('/translations/audio/waiting/zip'),
+            $this->post('/translations/audio/waiting', ['up_to' => $line]),
+        ];
+
+        $this->actingAsTranslator($this->translator(['fi'], ['teacher', Access::AUDIO_GROUP]));
+        foreach ($all() as $response) {
+            $response->assertForbidden();
+        }
+        $this->get('/translations/audio')->assertOk()->assertDontSee('audio/waiting');
+
+        $this->actingAsTranslator(null)->actingAs($this->user('admin'));
+        config(['translation-tool.audio.source' => null]);
+        foreach ($all() as $response) {
+            $response->assertNotFound();
+        }
+
+        $this->assertSame(1, Change::count());
     }
 
 }

@@ -56,6 +56,8 @@ class Change extends Model
     const ACTION_AUDIO = 'audio';
     /** A person removed an audio clip's file. */
     const ACTION_AUDIO_DELETE = 'audio_del';
+    /** A person marked the changed audio files as moved to the other server; the key is the last line the mark covers, the new value the number of files. */
+    const ACTION_AUDIO_MOVED = 'audio_moved';
 
     /** Starts the `group` of an audio line, before the folder's id. No lang file's name can hold a colon. */
     const AUDIO_PREFIX = 'audio:';

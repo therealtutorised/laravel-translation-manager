@@ -224,6 +224,12 @@ return array(
      * `max_kb`: the largest file an upload may be, in kilobytes. Only mp3
      * files are taken.
      *
+     * `move_hint`: a text for the admin page "Audio waiting to be moved",
+     * which lists the files changed in the tool since they were last moved
+     * to another server. The tool moves nothing itself; put here how the
+     * files are moved, for example the copy command. Shown as it is
+     * written, line breaks kept. Null shows no hint.
+     *
      * Admins do everything on the page. A translator account needs the
      * "Audio" group, ticked on the translators page; it then changes clips
      * in its own languages. Only admins delete a clip's file. The group is
@@ -235,6 +241,7 @@ return array(
     'audio' => [
         'source' => null,
         'max_kb' => 10240,
+        'move_hint' => null,
     ],
 
     /*

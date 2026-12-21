@@ -4,6 +4,7 @@ namespace HighSolutions\TranslationManager;
 
 use HighSolutions\TranslationManager\Audio\AudioSource;
 use HighSolutions\TranslationManager\Audio\Clip;
+use HighSolutions\TranslationManager\Audio\Waiting;
 use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Models\Change;
 use HighSolutions\TranslationManager\Models\Translation;
@@ -43,6 +44,8 @@ class AudioController extends BaseController
             'access' => $access,
             'source' => $files->sourceLocale(),
             'reference' => $access->grant()?->reference_locale,
+            // For admins: how many files wait to be moved to the other server.
+            'waiting' => $access->isAdmin() ? count(app(Waiting::class)->lines()) : null,
         ]));
     }
 

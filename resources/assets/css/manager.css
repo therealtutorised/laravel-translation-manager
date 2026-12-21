@@ -107,6 +107,11 @@ body { padding-bottom: 40px; }
 .tm-wait-files a { font-family: Menlo, Monaco, Consolas, "Courier New", monospace; font-size: 12px; word-break: break-word; }
 .tm-wait-summary .tm-tools { margin-bottom: 0; }
 .tm-wait-filter { max-width: 320px; }
+/* Audio waiting to be moved: the same page, with the lists to move the files by beside the filter. */
+.tm-wait-moves { flex-wrap: wrap; }
+.tm-wait-moves form { margin-left: auto; }
+.tm-wait-hint pre { max-width: 110ch; white-space: pre-wrap; word-break: break-word; }
+.tm-wait-last { margin-top: 20px; }
 .tm-wait-legend { color: #777; font-size: 12px; }
 .tm-wait-legend b { margin-left: 8px; font-family: Menlo, Monaco, Consolas, monospace; }
 .tm-wait-legend b:first-child { margin-left: 0; }
@@ -158,6 +163,7 @@ body { padding-bottom: 40px; }
 .tm-audio-none .tm-audio-play, .tm-audio-none .tm-audio-download, .tm-audio-none .tm-audio-delete { display: none; }
 .tm-audio-none .tm-audio-missing { display: inline; }
 .tm-audio-differs:not(.tm-audio-none) .tm-audio-differs-mark { display: inline; }
+.tm-audio-waiting .badge { background-color: #f0ad4e; }
 .tm-audio-folders { margin-bottom: 12px; }
 .tm-audio-folders label { margin-right: 6px; }
 .tm-audio-options { margin-bottom: 10px; }

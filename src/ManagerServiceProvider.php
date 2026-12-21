@@ -309,6 +309,12 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->post('/audio', 'AudioController@store')->middleware('throttle:60,1')->name('translation-manager.audio.store');
             // Nothing keeps a copy of a deleted file.
             $router->delete('/audio', 'AudioController@destroy')->middleware($admin)->name('translation-manager.audio.destroy');
+            // What changed in the audio since the files were last moved to the other server.
+            $router->get('/audio/waiting', 'AudioWaitingController@index')->middleware($admin)->name('translation-manager.audio.waiting');
+            $router->post('/audio/waiting', 'AudioWaitingController@moved')->middleware($admin)->name('translation-manager.audio.moved');
+            $router->get('/audio/waiting/changed', 'AudioWaitingController@changed')->middleware($admin)->name('translation-manager.audio.waiting.changed');
+            $router->get('/audio/waiting/deleted', 'AudioWaitingController@deleted')->middleware($admin)->name('translation-manager.audio.waiting.deleted');
+            $router->get('/audio/waiting/zip', 'AudioWaitingController@zip')->middleware($admin)->name('translation-manager.audio.waiting.zip');
             $router->get('/waiting', 'PageController@waiting')->middleware($admin)->name('translation-manager.waiting');
             $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
             // A delete takes the key off every page that uses it.
