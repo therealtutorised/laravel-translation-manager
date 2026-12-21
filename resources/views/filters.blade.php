@@ -44,6 +44,9 @@
 	<div class="checkbox">
 		<label><input type="checkbox" name="ai" value="1" @checked($filters['ai'] ?? false)> {{ trans('translation-tool::panel.filters.ai') }}</label>
 	</div>
+	<div class="checkbox">
+		<label><input type="checkbox" name="notes" value="1" @checked($filters['notes'] ?? false)> {{ trans('translation-tool::panel.filters.notes') }}</label>
+	</div>
 	<button type="submit" class="btn btn-primary">{{ trans('translation-tool::panel.filters.apply') }}</button>
 	<a class="btn btn-link" href="{{ $action }}">{{ trans('translation-tool::panel.filters.clear') }}</a>
 </form>

@@ -1,6 +1,11 @@
 @extends('translation-tool::layout')
 
-@php $label = app(HighSolutions\TranslationManager\Service::class)->fileLabel($group); @endphp
+@php
+	$label = app(HighSolutions\TranslationManager\Service::class)->fileLabel($group);
+	$fileNotes = app(HighSolutions\TranslationManager\Notes::class)->ofFile($group);
+	// Open after a note was saved or deleted, so the person sees what changed.
+	$notesOpen = (bool) session(HighSolutions\TranslationManager\NoteController::OPEN);
+@endphp
 
 @section('title', $label . ' · ' . trans('translation-tool::panel.title'))
 
@@ -25,6 +30,9 @@
 		<i class="glyphicon glyphicon-plus"></i> {{ trans('translation-tool::panel.add.button') }}
 	</button>
 	@include('translation-tool::sheet_button', ['file' => $group])
+	<button type="button" class="btn btn-default @if($fileNotes->isNotEmpty()) tm-has-notes @endif" data-toggle="collapse" data-target="#tm-notes" aria-expanded="{{ $notesOpen ? 'true' : 'false' }}" aria-controls="tm-notes">
+		<i class="glyphicon glyphicon-comment"></i> {{ trans('translation-tool::panel.notes.button', ['count' => $fileNotes->count()]) }}
+	</button>
 	@if($canOrder)
 		{{-- Shown once the file has an order; the first move shows it without a reload. --}}
 		<form method="POST" action="{{ route('translation-manager.order.reset', ['group' => $group]) }}" class="tm-order-reset" data-confirm="{{ trans('translation-tool::panel.order.resetConfirm') }}" @if(!$ordered) hidden @endif>
@@ -50,6 +58,11 @@
 	</form>
 </div>
 @include('translation-tool::sheet_upload')
+<div class="collapse @if($notesOpen) in @endif" id="tm-notes">
+	<div class="well tm-notes">
+		@include('translation-tool::notes', ['notes' => $fileNotes, 'file' => $group, 'noteKey' => null, 'noteLocales' => []])
+	</div>
+</div>
 
 <div class="tm-live">
 	@include('translation-tool::grid')

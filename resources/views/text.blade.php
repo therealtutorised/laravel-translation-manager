@@ -34,6 +34,11 @@
 	</tbody>
 </table>
 
+<div class="tm-notes" id="tm-notes">
+	<h4>{{ trans('translation-tool::panel.notes.title') }}</h4>
+	@include('translation-tool::notes', ['notes' => app(HighSolutions\TranslationManager\Notes::class)->ofKey($group, $key), 'noteKey' => $key, 'noteLocales' => $languages['all']])
+</div>
+
 <h4 id="tm-history">{{ trans('translation-tool::panel.text.history') }}</h4>
 @if(count($locales) > 1 && ($historyLocale !== null || !$history->isEmpty() || $toolLines))
 	<form class="form-inline tm-filters" method="GET" action="{{ route('translation-manager.text', ['group' => $group]) }}#tm-history">

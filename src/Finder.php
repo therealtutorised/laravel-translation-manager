@@ -31,7 +31,7 @@ class Finder
     /**
      * The filters of a grid from the query string.
      *
-     * @return array{q: string, status: ?string, missing: bool, ai: bool, by: ?int, in: ?string}
+     * @return array{q: string, status: ?string, missing: bool, ai: bool, notes: bool, by: ?int, in: ?string}
      */
     public function filters(Request $request): array
     {
@@ -40,6 +40,7 @@ class Finder
             'status' => ['nullable', Rule::in([Translation::STATUS_SAVED, Translation::STATUS_PUBLISHED, Translation::STATUS_CONFLICT])],
             'missing' => ['nullable', 'boolean'],
             'ai' => ['nullable', 'boolean'],
+            'notes' => ['nullable', 'boolean'],
             'by' => ['nullable', 'string', 'regex:' . Actor::KEY_PATTERN],
             'in' => ['nullable', Rule::in([...array_map('strval', array_keys($this->contentGroups->labels())), self::NO_GROUP])],
         ], ['q.max' => trans('translation-tool::panel.filters.long')] + self::messages());
@@ -49,6 +50,7 @@ class Finder
             'status' => $data['status'] ?? null,
             'missing' => (bool) ($data['missing'] ?? false),
             'ai' => (bool) ($data['ai'] ?? false),
+            'notes' => (bool) ($data['notes'] ?? false),
             'by' => $data['by'] ?? null,
             'in' => $data['in'] ?? null,
         ];
@@ -69,7 +71,7 @@ class Finder
      */
     public function filtering(array $filters): bool
     {
-        return $filters['q'] !== '' || $filters['status'] || $filters['missing'] || !empty($filters['ai']) || $filters['by'] || $filters['in'];
+        return $filters['q'] !== '' || $filters['status'] || $filters['missing'] || !empty($filters['ai']) || !empty($filters['notes']) || $filters['by'] || $filters['in'];
     }
 
     /**
@@ -158,6 +160,11 @@ class Finder
         // Machine translations nobody has confirmed yet, in the shown languages the user edits.
         if (!empty($filters['ai'])) {
             $query->where('ai', true)->whereIn('locale', $this->edited($locales));
+        }
+
+        // Keys with a note the person can read: on the key, or on its text in a shown language.
+        if (!empty($filters['notes'])) {
+            app(Notes::class)->onlyNoted($query, $locales);
         }
 
         if ($filters['q'] !== '') {

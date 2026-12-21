@@ -148,3 +148,17 @@ body { padding-bottom: 40px; }
 .tm-in-panel .tm-wait-file table, .tm-in-panel .tm-wait-file tbody, .tm-in-panel .tm-wait-file tr, .tm-in-panel .tm-wait-file td { display: block; }
 .tm-in-panel .tm-wait-file colgroup { display: none; }
 .tm-in-panel .tm-wait-file .table > tbody > tr > td + td { border-top: 0; padding-top: 0; }
+
+/* Shared notes: the mark on a key or a text in the grid, and the list on the text's and the file's page. */
+.tm-note-mark { margin-left: 4px; font-size: 11px; white-space: nowrap; color: #8a6d3b; }
+.tm-cell .tm-note-mark { display: inline-block; margin: 4px 0 0; }
+.tm-tools .tm-has-notes { border-color: #8a6d3b; color: #8a6d3b; }
+.tm-notes { max-width: 900px; margin-bottom: 20px; }
+.tm-notes.well { margin-bottom: 10px; }
+.tm-note { border-left: 3px solid #ddd; padding: 2px 0 2px 10px; margin-bottom: 12px; }
+.tm-note-head { color: #777; font-size: 12px; }
+.tm-note-body { margin: 2px 0 4px; word-break: break-word; }
+.tm-note-actions { display: flex; gap: 6px; }
+.tm-note-edit { margin-top: 6px; }
+.tm-note-edit textarea, .tm-note-add textarea { margin-bottom: 6px; }
+.tm-in-panel .tm-notes { padding: 0 10px; }

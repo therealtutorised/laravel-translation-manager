@@ -7,6 +7,7 @@ use HighSolutions\TranslationManager\Files\LangFiles;
 use HighSolutions\TranslationManager\Files\Signatures;
 use HighSolutions\TranslationManager\Files\WriteLock;
 use HighSolutions\TranslationManager\Models\Change;
+use HighSolutions\TranslationManager\Models\Note;
 use HighSolutions\TranslationManager\Models\Translation;
 
 /**
@@ -161,7 +162,7 @@ class Deleter
 
     /**
      * Delete a deleted key for good: it leaves the deleted keys and can't be
-     * restored. The change log keeps the texts it had.
+     * restored. The change log keeps the texts it had; its notes go.
      *
      * A language whose removal is in version control loses its row. Where
      * version control still holds the key, the row stays without its text,
@@ -181,7 +182,10 @@ class Deleter
                 throw new LangFileException("The key [{$key}] is not deleted.", 'errors.notDeleted');
             }
 
-            $this->transaction(function () use ($rows, $actor) {
+            $this->transaction(function () use ($rows, $actor, $group, $key) {
+                // The notes were kept for a restore, and there is none after this.
+                Note::where('group', $group)->where('key', $key)->delete();
+
                 foreach ($rows as $row) {
                     $this->log($row, Change::ACTION_PURGE, $row->value, null, $actor);
 

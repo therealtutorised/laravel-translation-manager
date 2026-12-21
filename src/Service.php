@@ -229,7 +229,7 @@ class Service
             'failedFiles' => $admin ? app(Failures::class)->names() : [],
             'languages' => ['all' => $all, 'shown' => app(ShownLocales::class)->narrow($all)],
             'group' => null,
-            'filters' => ['q' => '', 'status' => null, 'missing' => false, 'ai' => false, 'by' => null, 'in' => null],
+            'filters' => ['q' => '', 'status' => null, 'missing' => false, 'ai' => false, 'notes' => false, 'by' => null, 'in' => null],
         ];
     }
 

@@ -1,4 +1,4 @@
-{{-- The key × language grid: $rows (file => key => locale => row), $locales, $conflicts. $order ([file, key] pairs) overrides the row order. $canOrder: the rows of the file $group can be dragged. $numbers ("file|key" => number): each key's place in its file, shown in a column of its own. $groupLabels (content group => label) puts each key's content group on its row. --}}
+{{-- The key × language grid: $rows (file => key => locale => row), $locales, $conflicts. Keys and texts with notes get a mark that leads to them. $order ([file, key] pairs) overrides the row order. $canOrder: the rows of the file $group can be dragged. $numbers ("file|key" => number): each key's place in its file, shown in a column of its own. $groupLabels (content group => label) puts each key's content group on its row. --}}
 @php
 	$access = app(HighSolutions\TranslationManager\Access::class);
 	$service = app(HighSolutions\TranslationManager\Service::class);
@@ -37,6 +37,8 @@
 	$canDelete = $access->isAdmin();
 	$canOrder ??= false;
 	$numbers ??= null;
+	// "file|key" for a key's notes, "file|key|language" for a text's.
+	$noteMarks = app(HighSolutions\TranslationManager\Notes::class)->marks($rows, $locales);
 	$order ??= collect($rows)->flatMap(fn ($keys, $file) => array_map(fn ($key) => [(string) $file, (string) $key], array_keys($keys)))->all();
 @endphp
 @if($rows === [])
@@ -88,6 +90,7 @@
 								<span class="tm-move glyphicon glyphicon-menu-hamburger" title="{{ trans('translation-tool::panel.order.move') }}" aria-hidden="true"></span>
 							@endif
 							<a href="{{ route('translation-manager.text', ['group' => $file, 'key' => $key]) }}" title="{{ trans('translation-tool::panel.grid.open') }}">{{ $file }}.<strong>{{ $key }}</strong></a>
+							@include('translation-tool::note_mark', ['mark' => $noteMarks[$file . '|' . $key] ?? null])
 							@if(isset($canFill[$file . '|' . $key]) || isset($canConfirm[$file . '|' . $key]))
 								<span class="tm-ai-buttons">
 									@isset($canFill[$file . '|' . $key])

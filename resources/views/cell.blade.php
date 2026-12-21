@@ -1,4 +1,4 @@
-{{-- One text: $file, $key, $locale, $cells, $conflicts, $access, $service. The save URLs sit on the row. --}}
+{{-- One text: $file, $key, $locale, $cells, $conflicts, $access, $service. The save URLs sit on the row. $noteMarks, where the grid has them, marks a text with notes. --}}
 @php
 	$t = $cells[$locale] ?? null;
 	$status = $t?->status ?? 'saved';
@@ -41,5 +41,6 @@
 			@endif
 		</div>
 	@endif
+	@include('translation-tool::note_mark', ['mark' => $noteMarks[$file . '|' . $key . '|' . $locale] ?? null])
 	<div class="tm-meta">{{ $t ? $service->changedLine($t->changed_by_name, $t->changed_at) : '' }}</div>
 </td>

@@ -219,6 +219,19 @@ A file lists its keys in natural order by default: by name, with numbers read as
 
 "Restore the default order" on the file's page (`DELETE translations/order/{file}`) removes the file's saved order, so its keys are in natural order again.
 
+### Notes
+
+People leave notes for themselves and for each other: on a file, on a key, or on the text of a key in one language. A note is plain text of at most 2,000 characters.
+
+    - A file's notes open from the "Notes" button on the file's page. A key's notes are on the key's own page, between its texts and its history; the menu under the box says whether a new note is about the key in every language or about the text in one
+    - In the grid a key and a text that have notes show a mark with their number. It tells how the notes begin, and a click opens them. The filter "Keys with notes only" lists the keys with a note on the key or on a text in a shown language
+    - Notes are shared. Everyone who sees a file reads its notes; everyone who sees a key reads the key's notes; the note of a text is also read only by those who see its language. Whoever reads a place can write a note there, a translator too, also about a language they can't edit, such as the source
+    - The author changes a note. The author and admins delete it
+    - Notes are kept only in the database (`tm_notes`). They never reach a lang file, nothing waits for a commit, and the change log doesn't record them. A deploy and the check of the lang files leave them alone
+    - The notes of a deleted key come back with the key when it is restored. A key that is deleted for good loses its notes. The notes of a key that a deploy removed stay in the table and show again if the key returns
+
+Routes: `POST translations/notes/add/{file}` with `body`, and with `key` and `lang` for a note on a key or a text; `PUT translations/notes/{id}` with `body`; `DELETE translations/notes/{id}`.
+
 ### Access
 
 Admins are your application's users. A gate decides who they are; define it in your application, for example in `AppServiceProvider::boot()`:
@@ -386,6 +399,13 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.8.0
+* Shared notes on files, keys and single texts. Everyone who sees a file, a key or a text reads its notes and can write one; the author changes a note, and the author and admins delete it. See "Notes" above
+* A file's notes open from the "Notes" button on its page, a key's notes are on the key's own page, and the grid marks the keys and texts that have notes
+* New filter "Keys with notes only" on a file's page and on the search page
+* Notes are kept only in the database: they never reach a lang file, wait for no commit and are not in the change log. A key that is deleted for good loses its notes; `translation-tool:reset` keeps the notes
+* New table `tm_notes`: run `php artisan migrate` when upgrading. New routes `POST /notes/add/{file}`, `PUT /notes/{id}` and `DELETE /notes/{id}`; adding a note is throttled
 
 4.7.1
 * The change log page leaves out the lines the tool writes by itself after a deploy (a text written back, a text that reached version control, a deleted key removed again), like the history of a text does. The box "Show also what the tool did by itself" beside the filters lists them again, and the "Older" and "Newest" links keep the choice. Before, one such line per deploy and waiting text buried the edits. A conflict the tool finds and a key a deploy brings back are still listed: they need a look

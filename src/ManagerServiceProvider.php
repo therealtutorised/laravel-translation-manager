@@ -310,6 +310,10 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->delete('/order/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'OrderController@reset')->middleware($admin)->name('translation-manager.order.reset');
             $router->get('/translators', 'TranslatorController@index')->middleware($admin)->name('translation-manager.translators');
             $router->post('/translators', 'TranslatorController@store')->middleware($admin)->name('translation-manager.translators.store');
+            // Shared notes on files, keys and texts; each request checks what the person may see.
+            $router->post('/notes/add/{group}/{group2?}/{group3?}/{group4?}/{group5?}', 'NoteController@store')->middleware('throttle:60,1')->name('translation-manager.notes.store');
+            $router->put('/notes/{note}', 'NoteController@update')->whereNumber('note')->name('translation-manager.notes.update');
+            $router->delete('/notes/{note}', 'NoteController@destroy')->whereNumber('note')->name('translation-manager.notes.destroy');
             // A plain id, looked up after Authorize: a model binding would answer 404 or 403 to anyone and tell which ids exist.
             $router->put('/translators/{account}', 'TranslatorController@update')->middleware($admin)->whereNumber('account')->name('translation-manager.translators.update');
             $router->delete('/translators/{account}', 'TranslatorController@destroy')->middleware($admin)->whereNumber('account')->name('translation-manager.translators.destroy');
