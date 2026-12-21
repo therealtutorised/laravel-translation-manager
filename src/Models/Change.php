@@ -52,6 +52,14 @@ class Change extends Model
     /** The tool removed a deleted key again after the lang file was reset. */
     const ACTION_REMOVE = 'remove';
 
+    /** A person put a new file to an audio clip; the new value names the upload. */
+    const ACTION_AUDIO = 'audio';
+    /** A person removed an audio clip's file. */
+    const ACTION_AUDIO_DELETE = 'audio_del';
+
+    /** Starts the `group` of an audio line, before the folder's id. No lang file's name can hold a colon. */
+    const AUDIO_PREFIX = 'audio:';
+
     /** Actions that put a text of the tool into a lang file. */
     const WRITES = [self::ACTION_EDIT, self::ACTION_RESOLVE, self::ACTION_AI];
 
@@ -77,6 +85,14 @@ class Change extends Model
     public function labelKey(): string
     {
         return $this->action === self::ACTION_COMMITTED && $this->new_value === null ? 'committedRemoval' : $this->action;
+    }
+
+    /**
+     * The audio folder this line is about, or null for a line about a text.
+     */
+    public function audioFolder(): ?string
+    {
+        return str_starts_with((string) $this->group, self::AUDIO_PREFIX) ? substr($this->group, strlen(self::AUDIO_PREFIX)) : null;
     }
 
     protected static function booted()

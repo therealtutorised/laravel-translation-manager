@@ -19,7 +19,12 @@
 				<td class="text-nowrap">{{ HighSolutions\TranslationManager\Service::time($change->created_at) }}</td>
 				<td>{{ $change->user_name ?? ($change->user_id ? '#' . $change->user_id : trans('translation-tool::panel.changes.tool')) }}</td>
 				@if($withKey)
-					<td class="tm-key"><a href="{{ route('translation-manager.text', ['group' => $change->group, 'key' => $change->key]) }}">{{ $change->group }}.<strong>{{ $change->key }}</strong></a></td>
+					@if(($audioFolder = $change->audioFolder()) !== null)
+						{{-- A line about an audio clip: its folder on the audio page, while that page is on. --}}
+						<td class="tm-key"><span class="glyphicon glyphicon-volume-up" aria-hidden="true"></span> @if(HighSolutions\TranslationManager\Service::audioEnabled())<a href="{{ route('translation-manager.audio', ['folder' => $audioFolder]) }}">{{ $audioFolder }} / <strong>{{ $change->key }}</strong></a>@else{{ $audioFolder }} / <strong>{{ $change->key }}</strong>@endif</td>
+					@else
+						<td class="tm-key"><a href="{{ route('translation-manager.text', ['group' => $change->group, 'key' => $change->key]) }}">{{ $change->group }}.<strong>{{ $change->key }}</strong></a></td>
+					@endif
 				@endif
 				<td>{{ $change->locale }}</td>
 				<td>{{ trans()->has('translation-tool::panel.actions.' . $change->labelKey()) ? trans('translation-tool::panel.actions.' . $change->labelKey()) : $change->action }}</td>

@@ -1,0 +1,36 @@
+<?php
+
+namespace HighSolutions\TranslationManager\Audio;
+
+/**
+ * One audio clip of a folder: what it is called and where its files are, per
+ * language. An application's AudioSource makes these.
+ */
+final class Clip
+{
+
+    /**
+     * @param  string  $id  The clip's id inside its folder, at most 255 characters.
+     * @param  string  $label  The name people see.
+     * @param  array<string, string>  $urls  Language => address of the file, only for languages that have one. The address must change when the file changes (an ending like ?v=<time of the change> does it), or browsers keep playing the old file.
+     * @param  string|null  $versionOf  The id of the clip this one is a version of: it is listed under that clip.
+     * @param  bool  $used  False when nothing in the application plays the clip.
+     * @param  string|null  $file  The lang file of the text the clip says, when a text has one.
+     * @param  string|null  $key  That text's key.
+     * @param  array<string, string>  $texts  Language => what the clip says, for texts that are not in a lang file. Shown, never edited.
+     * @param  string[]  $differs  The languages in which this version's file is not the same as that of the clip it is a version of.
+     */
+    public function __construct(
+        public readonly string $id,
+        public readonly string $label,
+        public readonly array $urls = [],
+        public readonly ?string $versionOf = null,
+        public readonly bool $used = true,
+        public readonly ?string $file = null,
+        public readonly ?string $key = null,
+        public readonly array $texts = [],
+        public readonly array $differs = [],
+    ) {
+    }
+
+}

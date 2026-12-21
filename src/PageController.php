@@ -150,7 +150,9 @@ class PageController extends BaseController
         $query = Change::whereIn('locale', $this->service->locales());
 
         if (!$access->isAdmin()) {
-            $query->whereIn('group', $files);
+            // Audio lines belong to no lang file: they are for people who may open the audio page.
+            $audio = Service::audioEnabled() && $access->hasAudio();
+            $query->where(fn ($query) => $query->whereIn('group', $files)->when($audio, fn ($query) => $query->orWhere('group', 'like', Change::AUDIO_PREFIX . '%')));
         }
 
         if (!empty($data['before'])) {
@@ -175,7 +177,7 @@ class PageController extends BaseController
 
         // Read newest first until a page is full: a translator's mixed files hold other groups' keys too.
         $changes = $query->lazyByIdDesc(500)
-            ->filter(fn ($change) => $access->canUseKey($change->group, $change->key))
+            ->filter(fn ($change) => $change->audioFolder() !== null ? $access->hasAudio() : $access->canUseKey($change->group, $change->key))
             ->take(self::PAGE + 1)
             ->values()
             ->collect();

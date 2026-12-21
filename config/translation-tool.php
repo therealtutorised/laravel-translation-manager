@@ -212,6 +212,31 @@ return array(
         'max_rows' => 20000,
     ],
 
+    /**
+     * The audio page: the application's audio clips folder by folder, one
+     * column per language, with play, change, download and delete.
+     *
+     * `source`: a class of the application that implements
+     * `HighSolutions\TranslationManager\Audio\AudioSource`. It lists the
+     * clips and writes their files; the package knows nothing about where
+     * they are. Null switches the audio page off.
+     *
+     * `max_kb`: the largest file an upload may be, in kilobytes. Only mp3
+     * files are taken.
+     *
+     * Admins do everything on the page. A translator account needs the
+     * "Audio" group, ticked on the translators page; it then changes clips
+     * in its own languages. Only admins delete a clip's file. The group is
+     * stored with the account's content groups as "@audio", so no content
+     * group may have that name.
+     *
+     * @type array
+     */
+    'audio' => [
+        'source' => null,
+        'max_kb' => 10240,
+    ],
+
     /*
      * Admins are the application's users that pass a gate it defines:
      *

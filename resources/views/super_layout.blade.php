@@ -44,6 +44,9 @@
 				</form>
 				<ul class="nav navbar-nav">
 					<li><a href="{{ route('translation-manager.changes') }}">{{ trans('translation-tool::panel.nav.changes') }}</a></li>
+					@if(HighSolutions\TranslationManager\Service::audioEnabled() && $access->hasAudio())
+						<li><a href="{{ route('translation-manager.audio') }}">{{ trans('translation-tool::panel.nav.audio') }}</a></li>
+					@endif
 					@if($isAdmin)
 						<li class="dropdown">
 							{{-- The number of texts waiting for a commit, so nobody has to open the list to learn there is one. --}}
@@ -180,6 +183,16 @@
 				'shown' => trans('translation-tool::panel.find.shown'),
 				'deleteConfirm' => trans('translation-tool::panel.delete.confirm'),
 			],
+			// For audio.js: where a clip's buttons send, and what they say.
+			'audio' => HighSolutions\TranslationManager\Service::audioEnabled() ? [
+				'store' => route('translation-manager.audio.store'),
+				'destroy' => route('translation-manager.audio.destroy'),
+				'texts' => [
+					'confirmDelete' => trans('translation-tool::panel.audio.confirmDelete'),
+					'failed' => trans('translation-tool::panel.audio.failed'),
+					'tooLarge' => trans('translation-tool::panel.audio.errors.size', ['max' => round(max(1, (int) config('translation-tool.audio.max_kb', 10240)) / 1024, 1)]),
+				],
+			] : null,
 		];
 	@endphp
 	<script>
@@ -191,5 +204,8 @@
 	<script src="{{ Asset::url('js/jquery.tablesorter-2.31.3.min.js') }}"></script>
 	<script src="{{ Asset::url('js/sortable-1.15.7.min.js') }}"></script>
 	<script src="{{ Asset::url('js/manager.js') }}"></script>
+	@if(HighSolutions\TranslationManager\Service::audioEnabled())
+		<script src="{{ Asset::url('js/audio.js') }}"></script>
+	@endif
 </body>
 </html>

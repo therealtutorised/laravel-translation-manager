@@ -30,6 +30,7 @@ class TranslatorController extends BaseController
             'accounts' => $accounts,
             'locales' => $this->locales($service, $files),
             'labels' => $contentGroups->labels(),
+            'audio' => Service::audioEnabled(),
         ]));
     }
 
@@ -87,6 +88,8 @@ class TranslatorController extends BaseController
     protected function validated(Request $request, Service $service, LangFiles $files, ContentGroups $contentGroups, ?Account $account): array
     {
         $locale = Rule::in($this->locales($service, $files));
+        // The Audio group is a tick box of its own, only where the audio page is on.
+        $groups = array_merge(array_map('strval', array_keys($contentGroups->labels())), Service::audioEnabled() ? [Access::AUDIO_GROUP] : []);
 
         return $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -95,7 +98,7 @@ class TranslatorController extends BaseController
             'locales' => ['nullable', 'array'],
             'locales.*' => ['distinct', $locale],
             'content_groups' => ['nullable', 'array'],
-            'content_groups.*' => ['distinct', Rule::in(array_map('strval', array_keys($contentGroups->labels())))],
+            'content_groups.*' => ['distinct', Rule::in($groups)],
             'reference_locale' => ['nullable', $locale],
             'row' => ['nullable', 'string', 'max:20'],
         ], $this->messages()) + ['password' => null, 'locales' => [], 'content_groups' => [], 'reference_locale' => null];
@@ -131,9 +134,17 @@ class TranslatorController extends BaseController
 
     protected function saveGrant(Account $account, array $data): void
     {
+        $groups = array_values($data['content_groups'] ?? []);
+
+        // With the audio page off the form has no Audio tick box: a save must not take the group away.
+        $had = in_array(Access::AUDIO_GROUP, Grant::where('account_id', $account->id)->first()?->content_groups ?? [], true);
+        if ($had && !Service::audioEnabled()) {
+            $groups[] = Access::AUDIO_GROUP;
+        }
+
         Grant::updateOrCreate(['account_id' => $account->id], [
             'locales' => array_values($data['locales'] ?? []),
-            'content_groups' => array_values($data['content_groups'] ?? []),
+            'content_groups' => $groups,
             'reference_locale' => $data['reference_locale'] ?? null,
         ]);
     }

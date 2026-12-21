@@ -19,6 +19,9 @@ use Illuminate\Contracts\Auth\Access\Gate;
 class Access
 {
 
+    /** The name of the Audio group in a grant's content groups. No content group of the settings may be called this. */
+    const AUDIO_GROUP = '@audio';
+
     /** @var array<string, array{admin: bool, translator: Account|null, grant: Grant|null}>  By person, for this instance only. */
     protected array $people = [];
 
@@ -104,6 +107,32 @@ class Access
     {
         return $this->isAdmin()
             || (in_array($locale, $this->grant()?->locales ?? [], true) && $this->canUseKey($file, $key));
+    }
+
+    /**
+     * True when the person may open the audio page: admins, and translators
+     * whose grant has the Audio group.
+     */
+    public function hasAudio(): bool
+    {
+        return $this->isAdmin() || in_array(self::AUDIO_GROUP, $this->grant()?->content_groups ?? [], true);
+    }
+
+    /**
+     * True when the person may put a new file to a clip in this language.
+     */
+    public function canChangeAudio(string $locale): bool
+    {
+        return $this->isAdmin()
+            || ($this->hasAudio() && in_array($locale, $this->grant()?->locales ?? [], true));
+    }
+
+    /**
+     * Only admins delete a clip's file: nothing keeps a copy of it.
+     */
+    public function canDeleteAudio(): bool
+    {
+        return $this->isAdmin();
     }
 
     /**

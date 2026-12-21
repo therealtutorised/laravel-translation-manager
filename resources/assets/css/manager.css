@@ -148,3 +148,22 @@ body { padding-bottom: 40px; }
 .tm-in-panel .tm-wait-file table, .tm-in-panel .tm-wait-file tbody, .tm-in-panel .tm-wait-file tr, .tm-in-panel .tm-wait-file td { display: block; }
 .tm-in-panel .tm-wait-file colgroup { display: none; }
 .tm-in-panel .tm-wait-file .table > tbody > tr > td + td { border-top: 0; padding-top: 0; }
+/* Audio clips: the buttons of one clip in one language, and the audio page's table. */
+.tm-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.tm-audio .btn { line-height: 1.6; }
+.tm-audio-busy { opacity: 0.5; pointer-events: none; }
+.tm-audio-missing, .tm-audio-differs-mark { display: none; }
+.tm-audio-missing { margin-right: 4px; color: #a94442; font-size: 12px; }
+/* Without a file there is nothing to play, download or delete. */
+.tm-audio-none .tm-audio-play, .tm-audio-none .tm-audio-download, .tm-audio-none .tm-audio-delete { display: none; }
+.tm-audio-none .tm-audio-missing { display: inline; }
+.tm-audio-differs:not(.tm-audio-none) .tm-audio-differs-mark { display: inline; }
+.tm-audio-folders { margin-bottom: 12px; }
+.tm-audio-folders label { margin-right: 6px; }
+.tm-audio-options { margin-bottom: 10px; }
+.tm-audio-table td.tm-key { width: 22%; word-break: break-word; }
+.tm-audio-table td.tm-audio-cell-none { background: #fdf1f0; }
+.tm-audio-table tr.tm-audio-version td.tm-key { padding-left: 26px; }
+.tm-audio-table tr.tm-audio-unused td.tm-key { color: #777; }
+.tm-audio-table.tm-audio-hide-unused tr.tm-audio-unused { display: none; }
+.tm-audio-text { margin-bottom: 4px; word-break: break-word; }

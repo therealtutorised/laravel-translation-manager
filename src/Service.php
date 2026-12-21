@@ -297,6 +297,14 @@ class Service
         return filled(config('translation-tool.ai.key'));
     }
 
+    /**
+     * True when the audio page is on: the application has named its source of clips.
+     */
+    public static function audioEnabled()
+    {
+        return filled(config('translation-tool.audio.source'));
+    }
+
     public function canManage()
     {
         return app(Access::class)->isAdmin();

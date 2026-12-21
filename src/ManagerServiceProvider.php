@@ -5,6 +5,7 @@ namespace HighSolutions\TranslationManager;
 use HighSolutions\TranslationManager\Ai\Budget;
 use HighSolutions\TranslationManager\Ai\ClaudeProvider;
 use HighSolutions\TranslationManager\Ai\TranslationProvider;
+use HighSolutions\TranslationManager\Audio\AudioSource;
 use HighSolutions\TranslationManager\Console\CleanCommand;
 use HighSolutions\TranslationManager\Console\ImportCommand;
 use HighSolutions\TranslationManager\Console\ResetCommand;
@@ -174,6 +175,11 @@ class ManagerServiceProvider extends ServiceProvider {
 
             return new ClaudeProvider((string) $config['key'], (string) $config['model'], (string) ($config['context'] ?? ''), (int) ($config['timeout'] ?? 150), $budget);
         });
+
+        // The application's audio clips, from the class the `audio.source` setting names; a test may bind its own.
+        $this->app->bind(AudioSource::class, function($app) {
+            return $app->make((string) $app['config']['translation-tool.audio.source']);
+        });
     }
 
     /**
@@ -298,6 +304,11 @@ class ManagerServiceProvider extends ServiceProvider {
             $router->post('/sheet', 'SheetController@upload')->middleware('throttle:20,1')->name('translation-manager.sheet.upload');
             $router->get('/sheet/{token}', 'SheetController@preview')->where('token', '[a-f0-9]{40}')->name('translation-manager.sheet.preview');
             $router->post('/sheet/{token}', 'SheetController@confirm')->where('token', '[a-f0-9]{40}')->middleware('throttle:20,1')->name('translation-manager.sheet.confirm');
+            // The audio page answers only where the application has named its clips (the `audio.source` setting).
+            $router->get('/audio', 'AudioController@index')->name('translation-manager.audio');
+            $router->post('/audio', 'AudioController@store')->middleware('throttle:60,1')->name('translation-manager.audio.store');
+            // Nothing keeps a copy of a deleted file.
+            $router->delete('/audio', 'AudioController@destroy')->middleware($admin)->name('translation-manager.audio.destroy');
             $router->get('/waiting', 'PageController@waiting')->middleware($admin)->name('translation-manager.waiting');
             $router->post('/import', 'Controller@postImport')->middleware($admin)->name('translation-manager.import');
             // A delete takes the key off every page that uses it.

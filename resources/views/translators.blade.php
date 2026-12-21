@@ -58,6 +58,10 @@
 					@foreach($labels as $name => $label)
 						<div class="checkbox"><label><input type="checkbox" name="content_groups[]" value="{{ $name }}" form="{{ $form }}" @checked(in_array((string) $name, $chosenGroups, true))> {{ $label }}</label></div>
 					@endforeach
+					@if($audio)
+						{{-- Not a content group: it opens the audio page, in the account's languages. --}}
+						<div class="checkbox tm-audio-group"><label><input type="checkbox" name="content_groups[]" value="{{ HighSolutions\TranslationManager\Access::AUDIO_GROUP }}" form="{{ $form }}" @checked(in_array(HighSolutions\TranslationManager\Access::AUDIO_GROUP, $chosenGroups, true))> {{ trans('translation-tool::panel.audio.group') }}</label></div>
+					@endif
 				</td>
 				<td>
 					<select class="form-control" name="reference_locale" form="{{ $form }}" aria-label="{{ trans('translation-tool::panel.translators.reference') }}">

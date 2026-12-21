@@ -1,0 +1,48 @@
+<?php
+
+namespace HighSolutions\TranslationManager\Audio;
+
+use Illuminate\Http\UploadedFile;
+
+/**
+ * The application's audio clips, for the audio page. The package knows
+ * nothing about where the files are: the application names a class of this
+ * kind in the `audio.source` setting, and that class lists the clips and
+ * writes the files.
+ *
+ * Clips are grouped into folders. A folder and a clip are known by ids the
+ * application makes up; the package only passes them back. A folder's id is
+ * at most 90 characters and a clip's 255, since the change log stores them.
+ * An id that `folders()` or `clips()` did not list must be refused.
+ */
+interface AudioSource
+{
+
+    /**
+     * The folders, in the order the page lists them.
+     *
+     * @return array<string, string>  Folder id => the name people see.
+     */
+    public function folders(): array;
+
+    /**
+     * Every clip of one folder, also those that have no file yet.
+     *
+     * @param  string[]  $locales  The languages the page shows.
+     * @return Clip[]
+     */
+    public function clips(string $folder, array $locales): array;
+
+    /**
+     * Save a clip's file in one language, over the old one if there is one.
+     * The upload must be copied, not moved: the same upload may be put to
+     * several clips.
+     */
+    public function put(string $folder, string $clip, string $locale, UploadedFile $file): void;
+
+    /**
+     * Remove a clip's file in one language. A file that is not there is no error.
+     */
+    public function delete(string $folder, string $clip, string $locale): void;
+
+}

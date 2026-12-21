@@ -1,0 +1,83 @@
+@extends('translation-tool::super_layout')
+
+@section('title', trans('translation-tool::panel.audio.title') . ' · ' . trans('translation-tool::panel.title'))
+
+@section('content')
+<h3>{{ trans('translation-tool::panel.audio.title') }}</h3>
+<p>{{ trans('translation-tool::panel.audio.intro') }}</p>
+
+<form method="GET" action="{{ route('translation-manager.audio') }}" class="form-inline tm-audio-folders">
+	<label for="tm-audio-folder">{{ trans('translation-tool::panel.audio.folder') }}</label>
+	<select class="form-control" id="tm-audio-folder" name="folder">
+		<option value="">{{ trans('translation-tool::panel.audio.choose') }}</option>
+		@foreach($folders as $id => $label)
+			<option value="{{ $id }}" @selected((string) $id === $folder)>{{ $label }}</option>
+		@endforeach
+	</select>
+	<button type="submit" class="btn btn-default">{{ trans('translation-tool::panel.audio.show') }}</button>
+</form>
+
+@if($folder !== '')
+	@php $unused = collect($clips)->where('used', false)->count(); @endphp
+	@if(!$clips)
+		<p class="text-muted">{{ trans('translation-tool::panel.audio.empty') }}</p>
+	@else
+		<div class="tm-audio-options">
+			@if($versions)
+				{{-- On unless the person takes it off: a version is the same recording until someone gives it its own. --}}
+				<label class="checkbox-inline"><input type="checkbox" id="tm-audio-versions" checked> {{ trans('translation-tool::panel.audio.withVersions') }}</label>
+			@endif
+			@if($unused)
+				<label class="checkbox-inline"><input type="checkbox" id="tm-audio-hide-unused"> {{ trans_choice('translation-tool::panel.audio.hideUnused', $unused, ['count' => $unused]) }}</label>
+			@endif
+		</div>
+		<table class="table table-bordered table-condensed tm-audio-table">
+			<thead>
+				<tr>
+					<th class="tm-key">{{ trans('translation-tool::panel.audio.clip') }}</th>
+					@foreach($locales as $locale)
+						<th>
+							{{ $locale }}
+							@if($locale === $source)
+								<small class="text-muted">{{ trans('translation-tool::panel.grid.source') }}</small>
+							@elseif($locale === $reference)
+								<small class="text-muted">{{ trans('translation-tool::panel.grid.reference') }}</small>
+							@endif
+						</th>
+					@endforeach
+				</tr>
+			</thead>
+			<tbody>
+				@foreach($clips as $clip)
+					@php
+						$isVersion = $clip->versionOf !== null && $clip->versionOf !== $clip->id;
+						// A clip with a lang key shows that key's text, and only to who may see the key; the application's own text is for clips without a key.
+						$hasKey = $clip->file !== null && $clip->key !== null;
+						$keyed = $hasKey && isset($texts[$clip->file][$clip->key]);
+					@endphp
+					<tr class="{{ $isVersion ? 'tm-audio-version' : '' }}{{ $clip->used ? '' : ' tm-audio-unused' }}">
+						<td class="tm-key">
+							{{ $clip->label }}
+							@unless($clip->used)
+								<span class="label label-default" title="{{ trans('translation-tool::panel.audio.unusedTitle') }}">{{ trans('translation-tool::panel.audio.unused') }}</span>
+							@endunless
+							@if($keyed)
+								<div><a class="small" href="{{ route('translation-manager.text', ['group' => $clip->file, 'key' => $clip->key]) }}">{{ $clip->file }}.<strong>{{ $clip->key }}</strong></a></div>
+							@endif
+						</td>
+						@foreach($locales as $locale)
+							@php $text = $hasKey ? ($keyed ? ($texts[$clip->file][$clip->key][$locale] ?? null) : null) : ($clip->texts[$locale] ?? null); @endphp
+							<td class="tm-audio-cell{{ isset($clip->urls[$locale]) ? '' : ' tm-audio-cell-none' }}">
+								@if(filled($text))
+									<div class="tm-audio-text" @if(HighSolutions\TranslationManager\Service::isRtl($locale)) dir="rtl" @endif>{!! nl2br(e($text)) !!}</div>
+								@endif
+								@include('translation-tool::audio_cell')
+							</td>
+						@endforeach
+					</tr>
+				@endforeach
+			</tbody>
+		</table>
+	@endif
+@endif
+@endsection
