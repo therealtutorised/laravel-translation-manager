@@ -164,6 +164,10 @@ body { padding-bottom: 40px; }
 .tm-audio-none .tm-audio-missing { display: inline; }
 .tm-audio-differs:not(.tm-audio-none) .tm-audio-differs-mark { display: inline; }
 .tm-audio-waiting .badge { background-color: #f0ad4e; }
+/* A clip's buttons under a text, in a slot that has their height before they are put in; the switch above the grid hides them, but not on a text's own page. */
+.tm-cell .tm-audio { margin-top: 4px; min-height: 24px; }
+.tm-audio-hidden .tm-grid:not(.tm-single) .tm-cell .tm-audio { display: none; }
+.tm-audio-switch { margin-bottom: 8px; }
 .tm-audio-folders { margin-bottom: 12px; }
 .tm-audio-folders label { margin-right: 6px; }
 .tm-audio-options { margin-bottom: 10px; }

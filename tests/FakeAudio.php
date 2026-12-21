@@ -41,6 +41,12 @@ class FakeAudio implements AudioSource
         ];
     }
 
+    public function forKeys(string $file, array $keys, array $locales): array
+    {
+        // Only the key "title" of the file "teacher" has a clip.
+        return $file === 'teacher' && in_array('title', $keys, true) ? ['title' => ['words', $this->clip('title', $locales)]] : [];
+    }
+
     public function put(string $folder, string $clip, string $locale, UploadedFile $file): void
     {
         self::$files[$clip . '|' . $locale] = $file->get();

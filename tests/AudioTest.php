@@ -341,4 +341,39 @@ class AudioTest extends TestCase
         $this->get('/translations/audio?folder=words')->assertOk()->assertDontSee('audio/zip');
     }
 
+    /**
+     * What: on a file's page and on a text's own page, a cell whose key has
+     * a clip shows the clip's buttons to an admin, and to a translator with
+     * the Audio group: change only in the account's languages, and no
+     * delete. A translator without the group sees no sign of audio.
+     * Where: Audio\KeyClips::of(), the cell view, the grid and text views.
+     * Why: the buttons change files the application plays to its users, so
+     * beside the texts they follow the same rights as on the audio page,
+     * and an account that was not given audio must not find it here.
+     */
+    public function test_a_cell_shows_its_clips_buttons_only_to_people_with_audio()
+    {
+        FakeAudio::$files['title|en'] = 'title en';
+        // A cell says in "data-can" what its buttons may do: "c" change, "d" delete.
+        $count = fn ($response, string $can) => substr_count($response->getContent(), 'data-can="' . $can . '"');
+
+        $this->actingAs($this->user('admin'));
+        $page = $this->get('/translations/view/teacher')->assertOk()
+            ->assertSee('data-clip="title"', false)
+            ->assertSee('/clips/title-en.mp3')
+            ->assertSee('tm-audio-show', false);
+        $this->assertSame(3, $count($page, 'cd'));
+        $this->get('/translations/text/teacher?key=title')->assertOk()->assertSee('data-clip="title"', false);
+
+        $this->actingAsTranslator($this->translator(['en'], ['teacher'], 'plain'));
+        $this->get('/translations/view/teacher')->assertOk()->assertSee('Title en')->assertDontSee('tm-audio', false)->assertDontSee('/clips/title-en.mp3');
+        $this->get('/translations/text/teacher?key=title')->assertOk()->assertSee('Title en')->assertDontSee('tm-audio', false);
+
+        $this->actingAsTranslator($this->translator(['en'], ['teacher', Access::AUDIO_GROUP], 'sound'));
+        $page = $this->get('/translations/view/teacher')->assertOk()->assertSee('data-clip="title"', false)->assertSee('/clips/title-en.mp3');
+        // The account's own language may be changed; the other languages it sees are played only. Nothing may be deleted.
+        $this->assertSame([1, 0, 0], [$count($page, 'c'), $count($page, 'cd'), $count($page, 'd')]);
+        $this->assertGreaterThan(0, $count($page, ''));
+    }
+
 }

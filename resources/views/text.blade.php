@@ -10,6 +10,8 @@
 	$contentGroup = $contentGroups->of($group, $key);
 	$file = $group;
 	$cells = $rows[$group][$key];
+	$audioClips = app(HighSolutions\TranslationManager\Audio\KeyClips::class)->of([[$group, $key]], $locales);
+	$audioRights = $audioClips ? app(HighSolutions\TranslationManager\Audio\KeyClips::class)->rights($locales) : [];
 @endphp
 @php
 	$back = collect($menu)->pluck('files')->flatten(1)->first(fn ($item) => $item['file'] === $group && in_array($item['in'], [null, $contentGroup ?? HighSolutions\TranslationManager\Finder::NO_GROUP], true));

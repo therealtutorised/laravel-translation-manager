@@ -1,4 +1,4 @@
-{{-- One text: $file, $key, $locale, $cells, $conflicts, $access, $service. The save URLs sit on the row. --}}
+{{-- One text: $file, $key, $locale, $cells, $conflicts, $access, $service, $audioClips, $audioRights. The save URLs sit on the row. --}}
 @php
 	$t = $cells[$locale] ?? null;
 	$status = $t?->status ?? 'saved';
@@ -40,6 +40,10 @@
 				<button type="button" class="btn btn-xs btn-default tm-ai-confirm" data-scope="cell" title="{{ trans('translation-tool::panel.ai.confirmTitle') }}">{{ trans('translation-tool::panel.ai.confirm') }}</button>
 			@endif
 		</div>
+	@endif
+	@if($keyClip = $audioClips[$file][$key] ?? null)
+		{{-- The clip of the key. Only a slot: a grid has thousands of cells, so audio.js puts the buttons in when the row comes into view. --}}
+		<div class="tm-audio tm-audio-slot{{ isset($keyClip[1]->urls[$locale]) ? '' : ' tm-audio-none' }}{{ in_array($locale, $keyClip[1]->differs, true) ? ' tm-audio-differs' : '' }}" data-folder="{{ $keyClip[0] }}" data-clip="{{ $keyClip[1]->id }}" data-locale="{{ $locale }}" data-audio="{{ $keyClip[1]->urls[$locale] ?? '' }}" data-can="{{ $audioRights[$locale] ?? '' }}"></div>
 	@endif
 	<div class="tm-meta">{{ $t ? $service->changedLine($t->changed_by_name, $t->changed_at) : '' }}</div>
 </td>

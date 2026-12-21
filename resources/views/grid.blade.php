@@ -38,11 +38,18 @@
 	$canOrder ??= false;
 	$numbers ??= null;
 	$order ??= collect($rows)->flatMap(fn ($keys, $file) => array_map(fn ($key) => [(string) $file, (string) $key], array_keys($keys)))->all();
+	// The clips of the keys, for people who may open the audio page: their cells get the clip's buttons.
+	$audioClips = app(HighSolutions\TranslationManager\Audio\KeyClips::class)->of($order, $locales);
+	$audioRights = $audioClips ? app(HighSolutions\TranslationManager\Audio\KeyClips::class)->rights($locales) : [];
 @endphp
 @if($rows === [])
 	<p class="text-muted">{{ trans('translation-tool::panel.grid.none') }}</p>
 @else
 	<div class="alert alert-info tm-ai-status" role="status" hidden></div>
+	@if($audioClips)
+		{{-- Hides the clips' buttons in the cells; the browser keeps the choice (audio.js). --}}
+		<label class="checkbox-inline tm-audio-switch"><input type="checkbox" class="tm-audio-show" checked> {{ trans('translation-tool::panel.audio.showInGrid') }}</label>
+	@endif
 	<table class="table table-bordered table-condensed tm-grid" @if($canOrder) data-order="{{ route('translation-manager.order', ['group' => $group]) }}" @endif>
 		<thead>
 			<tr>

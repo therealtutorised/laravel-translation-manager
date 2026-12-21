@@ -198,6 +198,10 @@
 			] : null,
 		];
 	@endphp
+	@if(HighSolutions\TranslationManager\Service::audioEnabled() && $access->hasAudio())
+		{{-- The buttons of a clip beside a text: audio.js copies them into a cell's slot and takes out what the person may not do. --}}
+		<template id="tm-audio-buttons">@include('translation-tool::audio_buttons', ['canChange' => true, 'canDelete' => true, 'url' => null, 'download' => ''])</template>
+	@endif
 	<script>
 		window.TranslationManager = @json($script);
 	</script>

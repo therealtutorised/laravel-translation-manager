@@ -34,6 +34,17 @@ interface AudioSource
     public function clips(string $folder, array $locales): array;
 
     /**
+     * The clips of the keys of one lang file, for the buttons beside the
+     * texts. Asked once per file a page shows, with the keys on the page.
+     * A key that has no clip is left out.
+     *
+     * @param  string[]  $keys
+     * @param  string[]  $locales  The languages the page shows.
+     * @return array<string, array{0: string, 1: Clip}>  Key => the id of the clip's folder, and the clip.
+     */
+    public function forKeys(string $file, array $keys, array $locales): array;
+
+    /**
      * Save a clip's file in one language, over the old one if there is one.
      * The upload must be copied, not moved: the same upload may be put to
      * several clips.

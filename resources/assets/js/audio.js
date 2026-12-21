@@ -162,6 +162,90 @@ jQuery(function ($) {
 		send($clip, A.destroy, body);
 	});
 
+	// The grids: a cell has only a slot for its clip. The buttons are put in when the slot comes near the window,
+	// since a large file has thousands of cells.
+	var template = document.getElementById('tm-audio-buttons');
+
+	function fill(slot) {
+		var $slot = $(slot);
+		var can = $slot.attr('data-can') || '';
+		var url = $slot.attr('data-audio');
+
+		if (!template || !$slot.hasClass('tm-audio-slot')) {
+			return;
+		}
+		$slot.removeClass('tm-audio-slot').append(document.importNode(template.content, true));
+		if (can.indexOf('c') === -1) {
+			$slot.find('.tm-audio-change').remove();
+		}
+		if (can.indexOf('d') === -1) {
+			$slot.find('.tm-audio-delete').remove();
+		}
+
+		var $download = $slot.find('.tm-audio-download');
+
+		$download.attr('download', ($slot.attr('data-clip') || '').replace(/[^\p{L}\p{N}._-]+/gu, '_') + '-' + $slot.attr('data-locale') + '.mp3');
+		if (url) {
+			$download.attr('href', url);
+		}
+	}
+
+	var near = window.IntersectionObserver ? new window.IntersectionObserver(function (entries) {
+		entries.forEach(function (entry) {
+			if (entry.isIntersecting) {
+				near.unobserve(entry.target);
+				fill(entry.target);
+			}
+		});
+	}, { rootMargin: '600px 0px' }) : null;
+
+	function slots() {
+		$('.tm-audio-slot').each(function () {
+			if (near) {
+				near.observe(this);
+			} else {
+				fill(this);
+			}
+		});
+	}
+
+	slots();
+
+	// The grids: a tick above the rows hides the clips' buttons in the cells. The browser keeps the choice.
+	var SHOW = 'translation-tool.audio.inGrid';
+	var inGrid = true;
+
+	try {
+		inGrid = window.localStorage.getItem(SHOW) !== '0';
+	} catch (e) {
+		// Storage is off: the buttons show.
+	}
+
+	function showInGrid() {
+		$(document.documentElement).toggleClass('tm-audio-hidden', !inGrid);
+		$('.tm-audio-show').prop('checked', inGrid);
+		if (!inGrid && playing && playing.closest('.tm-grid:not(.tm-single)').length) {
+			stop();
+		}
+	}
+
+	showInGrid();
+	// New rows bring new slots and a new tick box (manager.js).
+	$(document).on('tm:live', function () {
+		slots();
+		showInGrid();
+	});
+
+	$(document).on('change', '.tm-audio-show', function () {
+		inGrid = $(this).prop('checked');
+		try {
+			window.localStorage.setItem(SHOW, inGrid ? '1' : '0');
+		} catch (e) {
+			// Storage is off: the choice lasts for this page.
+		}
+		showInGrid();
+	});
+
 	// The audio page: a chosen folder opens at once.
 	$(document).on('change', '#tm-audio-folder', function () {
 		this.form.submit();

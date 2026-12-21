@@ -254,6 +254,7 @@ return [
 		'choose' => 'Välj en mapp',
 		'show' => 'Visa',
 		'zip' => 'Ladda ner den här mappen som zip',
+		'showInGrid' => 'Visa ljud',
 		'empty' => 'Den här mappen har inga ljudklipp.',
 		'clip' => 'Ljudklipp',
 		'group' => 'Ljud',

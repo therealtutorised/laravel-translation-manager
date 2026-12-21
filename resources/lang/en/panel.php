@@ -254,6 +254,7 @@ return [
 		'choose' => 'Choose a folder',
 		'show' => 'Show',
 		'zip' => 'Download this folder as a zip',
+		'showInGrid' => 'Show audio',
 		'empty' => 'This folder has no clips.',
 		'clip' => 'Clip',
 		'group' => 'Audio',

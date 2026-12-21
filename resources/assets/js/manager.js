@@ -697,6 +697,8 @@ jQuery(function ($) {
 					var $new = $(fresh).map(function () { return document.adoptNode(this); });
 					$old.each(function (index) { $(this).replaceWith($new[index]); });
 					setup($new);
+					// For scripts that keep something of their own on the new rows (audio.js).
+					$(document).trigger('tm:live');
 
 					TM.mark = (target.searchParams.get('q') || '').trim();
 					markSearch();

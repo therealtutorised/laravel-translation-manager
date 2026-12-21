@@ -254,6 +254,7 @@ return [
 		'choose' => 'Valitse kansio',
 		'show' => 'Näytä',
 		'zip' => 'Lataa tämä kansio zip-pakettina',
+		'showInGrid' => 'Näytä äänet',
 		'empty' => 'Tässä kansiossa ei ole ääniä.',
 		'clip' => 'Ääni',
 		'group' => 'Äänet',
