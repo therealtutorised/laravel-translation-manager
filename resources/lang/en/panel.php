@@ -273,6 +273,7 @@ return [
 		'missingTitle' => 'This clip should have audio in this language, but has none.',
 		'missingCount' => '{1} :count clip should have audio in this language, but has none|[2,*] :count clips should have audio in this language, but have none',
 		'onlyMissing' => '{1} Show only the :count clip with missing audio|[2,*] Show only the :count clips with missing audio',
+		'allLanguages' => 'Also show the languages that have no audio in this folder (:list)',
 		'unreachable' => 'Not in any test',
 		'unreachableTitle' => 'What plays this clip is in no test, so nobody hears it.',
 		'stale' => 'The label "Not in any test" may be wrong on this page. The code of the application that it follows has changed since the label was last checked. Ask a developer to check it.',

@@ -233,6 +233,42 @@ class AudioTest extends TestCase
     }
 
     /**
+     * What: the column of a language in which the folder has no file is
+     * hidden behind a box that names it; a language that has a file, or
+     * lacks one that is expected, keeps its column, and so does every
+     * column of a folder without any file.
+     * Where: the audio view.
+     * Why: a folder is often recorded in a few of the tool's languages,
+     * and the empty columns push the ones in use off the screen; but the
+     * first file of a new language must still have a place to be put.
+     */
+    public function test_the_columns_of_languages_without_audio_are_hidden_until_asked_for()
+    {
+        $this->actingAs($this->user('admin'));
+        $box = fn (string $list) => trans('translation-tool::panel.audio.allLanguages', ['list' => $list]);
+        $silent = fn ($response) => preg_match_all('/<th class="tm-audio-silent">\s*(\w+)/', $response->getContent(), $found) ? $found[1] : [];
+
+        // Finnish and English have files; German has none, and its cells are still on the page.
+        $page = $this->get('/translations/audio?folder=words')->assertOk()->assertSee($box('de'));
+        $this->assertSame(['de'], $silent($page));
+        $this->assertSame(5, preg_match_all('/<td class="[^"]*tm-audio-silent[^"]*">/', $page->getContent()));
+        $this->assertSame(5, preg_match_all('/data-clip="[^"]+" data-locale="de"/', $page->getContent()));
+
+        // Its first file brings the column back.
+        $this->send('pear', 'de')->assertOk();
+        $page = $this->get('/translations/audio?folder=words')->assertOk()->assertDontSee('tm-audio-all-languages');
+        $this->assertSame([], $silent($page));
+
+        // English has no file left but one is expected there: the column stays.
+        FakeAudio::$files = ['apple|fi' => 'apple'];
+        $page = $this->get('/translations/audio?folder=words')->assertOk()->assertSee($box('de'));
+        $this->assertSame(['de'], $silent($page));
+
+        // A folder without any file hides nothing.
+        $this->assertSame([], $silent($this->get('/translations/audio?folder=attic')->assertOk()->assertDontSee('tm-audio-all-languages')));
+    }
+
+    /**
      * What: when the application says its "in no test" label may be wrong,
      * the audio page warns admins, and nobody else; without that word
      * there is no warning.

@@ -42,6 +42,9 @@
 				}
 			}
 		}
+		// The languages in which the folder has no file and none is missing: their columns are hidden until asked for. Not when that is every column.
+		$silent = array_values(array_filter($locales, fn ($locale) => !collect($clips)->contains(fn ($clip) => isset($clip->urls[$locale]) || isset($missing[$clip->id][$locale]))));
+		$silent = count($silent) < count($locales) ? $silent : [];
 	@endphp
 	@if(!$clips)
 		<p class="text-muted">{{ trans('translation-tool::panel.audio.empty') }}</p>
@@ -57,13 +60,16 @@
 			@if($missing)
 				<label class="checkbox-inline"><input type="checkbox" id="tm-audio-only-missing"> {{ trans_choice('translation-tool::panel.audio.onlyMissing', count($missing), ['count' => count($missing)]) }}</label>
 			@endif
+			@if($silent)
+				<label class="checkbox-inline"><input type="checkbox" id="tm-audio-all-languages"> {{ trans('translation-tool::panel.audio.allLanguages', ['list' => implode(', ', $silent)]) }}</label>
+			@endif
 		</div>
 		<table class="table table-bordered table-condensed tm-audio-table">
 			<thead>
 				<tr>
 					<th class="tm-key">{{ trans('translation-tool::panel.audio.clip') }}</th>
 					@foreach($locales as $locale)
-						<th>
+						<th @class(['tm-audio-silent' => in_array($locale, $silent, true)])>
 							{{ $locale }}
 							@if($locale === $source)
 								<small class="text-muted">{{ trans('translation-tool::panel.grid.source') }}</small>
@@ -100,7 +106,7 @@
 						</td>
 						@foreach($locales as $locale)
 							@php $text = $hasKey ? ($keyed ? ($texts[$clip->file][$clip->key][$locale] ?? null) : null) : ($clip->texts[$locale] ?? null); @endphp
-							<td class="tm-audio-cell{{ isset($clip->urls[$locale]) ? '' : ' tm-audio-cell-none' }}{{ isset($missing[$clip->id][$locale]) ? ' tm-audio-cell-gap' : '' }}">
+							<td class="tm-audio-cell{{ isset($clip->urls[$locale]) ? '' : ' tm-audio-cell-none' }}{{ isset($missing[$clip->id][$locale]) ? ' tm-audio-cell-gap' : '' }}{{ in_array($locale, $silent, true) ? ' tm-audio-silent' : '' }}">
 								@if(filled($text))
 									<div class="tm-audio-text" @if(HighSolutions\TranslationManager\Service::isRtl($locale)) dir="rtl" @endif>{!! nl2br(e($text)) !!}</div>
 								@endif

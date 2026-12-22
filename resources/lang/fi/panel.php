@@ -273,6 +273,7 @@ return [
 		'missingTitle' => 'Tällä äänellä pitäisi olla tiedosto tällä kielellä, mutta sitä ei ole.',
 		'missingCount' => ':count ääneltä puuttuu tiedosto tällä kielellä',
 		'onlyMissing' => '{1} Näytä vain :count ääni, jolta puuttuu tiedosto|[2,*] Näytä vain :count ääntä, joilta puuttuu tiedosto',
+		'allLanguages' => 'Näytä myös kielet, joilla ei ole ääntä tässä kansiossa (:list)',
 		'unreachable' => 'Ei missään testissä',
 		'unreachableTitle' => 'Se, mikä toistaa tämän äänen, ei kuulu mihinkään testiin, joten kukaan ei kuule ääntä.',
 		'stale' => 'Merkintä "Ei missään testissä" voi olla tällä sivulla väärin. Sovelluksen koodi, jota se seuraa, on muuttunut sen jälkeen, kun merkintä viimeksi tarkistettiin. Pyydä kehittäjää tarkistamaan se.',

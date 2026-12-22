@@ -179,6 +179,8 @@ body { padding-bottom: 40px; }
 .tm-audio-gap { display: inline-block; margin-bottom: 4px; }
 .tm-audio-gaps { background-color: #d9534f; }
 .tm-audio-table.tm-audio-only-missing tbody tr:not(.tm-audio-row-gap) { display: none; }
+/* The columns of the languages the folder has no audio in, until the box above the table asks for them. */
+.tm-audio-table:not(.tm-audio-all-languages) .tm-audio-silent { display: none; }
 .tm-audio-table tr.tm-audio-version td.tm-key { padding-left: 26px; }
 .tm-audio-table tr.tm-audio-unused td.tm-key { color: #777; }
 .tm-audio-table.tm-audio-hide-unused tr.tm-audio-unused { display: none; }

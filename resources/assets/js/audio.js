@@ -281,6 +281,11 @@ jQuery(function ($) {
 		hideUnused(true);
 	});
 
+	// The audio page: the columns of the languages the folder has no audio in. Not kept: each folder has its own.
+	$(document).on('change', '#tm-audio-all-languages', function () {
+		$('.tm-audio-table').toggleClass('tm-audio-all-languages', $(this).prop('checked'));
+	});
+
 	// The audio page: show only the clips with a missing file. Not kept: it is a look, not a habit.
 	$(document).on('change', '#tm-audio-only-missing', function () {
 		$('.tm-audio-table').toggleClass('tm-audio-only-missing', $(this).prop('checked'));

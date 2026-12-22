@@ -273,6 +273,7 @@ return [
 		'missingTitle' => 'Det här ljudklippet borde ha en fil på det här språket, men har ingen.',
 		'missingCount' => ':count ljudklipp saknar fil på det här språket',
 		'onlyMissing' => '{1} Visa bara :count ljudklipp som saknar fil|[2,*] Visa bara de :count ljudklipp som saknar fil',
+		'allLanguages' => 'Visa också språken som inte har något ljud i den här mappen (:list)',
 		'unreachable' => 'Inte i något test',
 		'unreachableTitle' => 'Det som spelar upp det här ljudklippet finns inte i något test, så ingen hör det.',
 		'stale' => 'Märkningen "Inte i något test" kan vara fel på den här sidan. Den kod i applikationen som den följer har ändrats sedan märkningen senast kontrollerades. Be en utvecklare kontrollera den.',
