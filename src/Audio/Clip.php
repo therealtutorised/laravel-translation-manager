@@ -21,6 +21,7 @@ final class Clip
      * @param  string[]  $differs  The languages in which this version's file is not the same as that of the clip it is a version of.
      * @param  bool  $reachable  False when something plays the clip, but nobody can get to what plays it: the page then says the clip is in no test. Only read for a clip that is used.
      * @param  string[]  $missing  The languages in which the clip ought to have a file and has none: the page marks those cells. The application decides where a file is expected; an empty cell that is not named here is shown as plainly empty.
+     * @param  bool  $fixed  True for a file that nothing in the application's data names: if something plays it, it does so by a name written in the code. The page says so, since whether such a file is in use can't be read from the data.
      */
     public function __construct(
         public readonly string $id,
@@ -34,6 +35,7 @@ final class Clip
         public readonly array $differs = [],
         public readonly bool $reachable = true,
         public readonly array $missing = [],
+        public readonly bool $fixed = false,
     ) {
     }
 

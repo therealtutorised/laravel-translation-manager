@@ -276,6 +276,8 @@ return [
 		'allLanguages' => 'Visa också språken som inte har något ljud i den här mappen (:list)',
 		'unreachable' => 'Inte i något test',
 		'unreachableTitle' => 'Det som spelar upp det här ljudklippet finns inte i något test, så ingen hör det.',
+		'fixed' => 'Fast namn',
+		'fixedTitle' => 'Den här filen hör inte till någon uppgift. En sida kan spela upp den utifrån dess namn; verktyget kan inte veta om någon gör det.',
 		'stale' => 'Märkningen "Inte i något test" kan vara fel på den här sidan. Den kod i applikationen som den följer har ändrats sedan märkningen senast kontrollerades. Be en utvecklare kontrollera den.',
 		'confirmDelete' => 'Radera den här ljudfilen? Den kan inte återställas.',
 		'failed' => 'Ljudet kunde inte sparas eller spelas upp. Försök igen.',

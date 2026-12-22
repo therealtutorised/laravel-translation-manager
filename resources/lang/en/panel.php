@@ -276,6 +276,8 @@ return [
 		'allLanguages' => 'Also show the languages that have no audio in this folder (:list)',
 		'unreachable' => 'Not in any test',
 		'unreachableTitle' => 'What plays this clip is in no test, so nobody hears it.',
+		'fixed' => 'Fixed name',
+		'fixedTitle' => 'No item has this file. A page may play it by its name; the tool can\'t tell whether one does.',
 		'stale' => 'The label "Not in any test" may be wrong on this page. The code of the application that it follows has changed since the label was last checked. Ask a developer to check it.',
 		'confirmDelete' => 'Delete this audio file? It cannot be brought back.',
 		'failed' => 'The audio could not be saved or played. Try again.',

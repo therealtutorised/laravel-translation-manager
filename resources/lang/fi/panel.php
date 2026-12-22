@@ -276,6 +276,8 @@ return [
 		'allLanguages' => 'Näytä myös kielet, joilla ei ole ääntä tässä kansiossa (:list)',
 		'unreachable' => 'Ei missään testissä',
 		'unreachableTitle' => 'Se, mikä toistaa tämän äänen, ei kuulu mihinkään testiin, joten kukaan ei kuule ääntä.',
+		'fixed' => 'Kiinteä nimi',
+		'fixedTitle' => 'Tämä tiedosto ei kuulu millekään osiolle. Jokin sivu voi toistaa sen nimen perusteella; työkalu ei voi tietää, toistaako.',
 		'stale' => 'Merkintä "Ei missään testissä" voi olla tällä sivulla väärin. Sovelluksen koodi, jota se seuraa, on muuttunut sen jälkeen, kun merkintä viimeksi tarkistettiin. Pyydä kehittäjää tarkistamaan se.',
 		'confirmDelete' => 'Poistetaanko tämä äänitiedosto? Sitä ei voi palauttaa.',
 		'failed' => 'Äänen tallennus tai toisto epäonnistui. Yritä uudelleen.',

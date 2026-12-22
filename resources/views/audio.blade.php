@@ -99,6 +99,8 @@
 								<span class="label label-default" title="{{ trans('translation-tool::panel.audio.unusedTitle') }}">{{ trans('translation-tool::panel.audio.unused') }}</span>
 							@elseif(!$clip->reachable)
 								<span class="label label-default tm-audio-unreachable" title="{{ trans('translation-tool::panel.audio.unreachableTitle') }}">{{ trans('translation-tool::panel.audio.unreachable') }}</span>
+							@elseif($clip->fixed)
+								<span class="label label-info tm-audio-fixed" title="{{ trans('translation-tool::panel.audio.fixedTitle') }}">{{ trans('translation-tool::panel.audio.fixed') }}</span>
 							@endif
 							@if($keyed)
 								<div><a class="small" href="{{ route('translation-manager.text', ['group' => $clip->file, 'key' => $clip->key]) }}">{{ $clip->file }}.<strong>{{ $clip->key }}</strong></a></div>

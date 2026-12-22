@@ -196,6 +196,45 @@ class AudioTest extends TestCase
     }
 
     /**
+     * What: a file the application plays by a fixed name is labelled so,
+     * and only that one; it is not counted among the clips out of use.
+     * Where: Clip::$fixed, the audio view.
+     * Why: for such a file nothing in the data says whether it is still
+     * played, so a row without a label would claim more than is known.
+     */
+    public function test_a_file_played_by_its_name_is_labelled_as_one()
+    {
+        $this->actingAs($this->user('admin'));
+        $fixed = trans('translation-tool::panel.audio.fixed');
+
+        $page = $this->get('/translations/audio?folder=attic')->assertOk()
+            ->assertSeeInOrder(['bell.mp3', $fixed])
+            ->assertSee(trans_choice('translation-tool::panel.audio.hideUnused', 1, ['count' => 1]));
+        $this->assertSame(1, substr_count($page->getContent(), 'tm-audio-fixed'));
+
+        $this->get('/translations/audio?folder=words')->assertOk()->assertDontSee('tm-audio-fixed');
+    }
+
+    /**
+     * What: when a delete takes a clip's last file and the application no
+     * longer lists the clip, the answer still says the cell has no file.
+     * Where: AudioController::state().
+     * Why: a clip that is listed only for its files vanishes with the last
+     * one; without a word about it the cell would keep its play button for
+     * a file that is gone.
+     */
+    public function test_a_clip_that_goes_with_its_last_file_is_answered_as_empty()
+    {
+        $this->actingAs($this->user('admin'));
+        FakeAudio::$files['echo.mp3|fi'] = 'echo';
+
+        $answer = $this->deleteJson('/translations/audio', ['folder' => 'attic', 'clip' => 'echo.mp3', 'locale' => 'fi'])->assertOk();
+
+        $this->assertSame(['echo.mp3' => ['url' => null, 'differs' => false]], $answer->json('clips'));
+        $this->get('/translations/audio?folder=attic')->assertOk()->assertDontSee('echo.mp3');
+    }
+
+    /**
      * What: a cell is marked as missing where the application says its
      * clip ought to have a file, and nowhere else: not in the other empty
      * cells, and not in a language the person has hidden. The column says

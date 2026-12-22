@@ -40,8 +40,14 @@ class FakeAudio implements AudioSource
     public function clips(string $folder, array $locales): array
     {
         if ($folder === 'attic') {
-            // Something plays "box", but nobody can get to it.
-            return [new Clip(id: 'box', label: 'Box', reachable: false)];
+            // Something plays "box", but nobody can get to it; "bell.mp3" is played by its name.
+            $clips = [new Clip(id: 'box', label: 'Box', reachable: false), new Clip(id: 'bell.mp3', label: 'bell.mp3', fixed: true)];
+            // "echo.mp3" is listed for its files alone: without one it is gone.
+            if (array_filter($locales, fn ($locale) => isset(self::$files['echo.mp3|' . $locale]))) {
+                $clips[] = $this->clip('echo.mp3', $locales);
+            }
+
+            return $clips;
         }
 
         if ($folder !== 'words') {

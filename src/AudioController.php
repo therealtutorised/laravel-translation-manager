@@ -173,6 +173,9 @@ class AudioController extends BaseController
             }
         }
 
+        // A clip that was listed only for its files is gone with its last one: its cell is told so.
+        $state += [$changed->id => ['url' => null, 'differs' => false]];
+
         return ['success' => true, 'clips' => $state];
     }
 
