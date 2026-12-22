@@ -172,7 +172,13 @@ body { padding-bottom: 40px; }
 .tm-audio-folders label { margin-right: 6px; }
 .tm-audio-options { margin-bottom: 10px; }
 .tm-audio-table td.tm-key { width: 22%; word-break: break-word; }
-.tm-audio-table td.tm-audio-cell-none { background: #fdf1f0; }
+/* An empty cell is quiet; one where a file is missing stands out, until it gets its file. */
+.tm-audio-table .tm-audio-missing { color: #777; }
+.tm-audio-table td.tm-audio-cell-gap.tm-audio-cell-none { background: #fdf1f0; }
+.tm-audio-table td.tm-audio-cell-gap.tm-audio-cell-none .tm-audio-missing, .tm-audio-table td:not(.tm-audio-cell-none) .tm-audio-gap { display: none; }
+.tm-audio-gap { display: inline-block; margin-bottom: 4px; }
+.tm-audio-gaps { background-color: #d9534f; }
+.tm-audio-table.tm-audio-only-missing tbody tr:not(.tm-audio-row-gap) { display: none; }
 .tm-audio-table tr.tm-audio-version td.tm-key { padding-left: 26px; }
 .tm-audio-table tr.tm-audio-unused td.tm-key { color: #777; }
 .tm-audio-table.tm-audio-hide-unused tr.tm-audio-unused { display: none; }

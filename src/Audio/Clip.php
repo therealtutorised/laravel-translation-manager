@@ -20,6 +20,7 @@ final class Clip
      * @param  array<string, string>  $texts  Language => what the clip says, for texts that are not in a lang file. Shown, never edited.
      * @param  string[]  $differs  The languages in which this version's file is not the same as that of the clip it is a version of.
      * @param  bool  $reachable  False when something plays the clip, but nobody can get to what plays it: the page then says the clip is in no test. Only read for a clip that is used.
+     * @param  string[]  $missing  The languages in which the clip ought to have a file and has none: the page marks those cells. The application decides where a file is expected; an empty cell that is not named here is shown as plainly empty.
      */
     public function __construct(
         public readonly string $id,
@@ -32,6 +33,7 @@ final class Clip
         public readonly array $texts = [],
         public readonly array $differs = [],
         public readonly bool $reachable = true,
+        public readonly array $missing = [],
     ) {
     }
 

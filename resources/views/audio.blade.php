@@ -31,7 +31,18 @@
 
 @if($folder !== '')
 	{{-- A clip that nothing plays and one that nobody can get to are both out of use: one tick box hides them. --}}
-	@php $unused = collect($clips)->filter(fn ($clip) => !$clip->used || !$clip->reachable)->count(); @endphp
+	@php
+		$unused = collect($clips)->filter(fn ($clip) => !$clip->used || !$clip->reachable)->count();
+		// Where the application says a file is missing, among the languages shown: clip id => language => true.
+		$missing = [];
+		foreach ($clips as $clip) {
+			foreach (array_intersect($locales, $clip->missing) as $locale) {
+				if (!isset($clip->urls[$locale])) {
+					$missing[$clip->id][$locale] = true;
+				}
+			}
+		}
+	@endphp
 	@if(!$clips)
 		<p class="text-muted">{{ trans('translation-tool::panel.audio.empty') }}</p>
 	@else
@@ -42,6 +53,9 @@
 			@endif
 			@if($unused)
 				<label class="checkbox-inline"><input type="checkbox" id="tm-audio-hide-unused"> {{ trans_choice('translation-tool::panel.audio.hideUnused', $unused, ['count' => $unused]) }}</label>
+			@endif
+			@if($missing)
+				<label class="checkbox-inline"><input type="checkbox" id="tm-audio-only-missing"> {{ trans_choice('translation-tool::panel.audio.onlyMissing', count($missing), ['count' => count($missing)]) }}</label>
 			@endif
 		</div>
 		<table class="table table-bordered table-condensed tm-audio-table">
@@ -56,6 +70,10 @@
 							@elseif($locale === $reference)
 								<small class="text-muted">{{ trans('translation-tool::panel.grid.reference') }}</small>
 							@endif
+							@php $gaps = collect($missing)->filter(fn ($languages) => isset($languages[$locale]))->count(); @endphp
+							@if($gaps)
+								<span class="badge tm-audio-gaps" title="{{ trans_choice('translation-tool::panel.audio.missingCount', $gaps, ['count' => $gaps]) }}">{{ $gaps }}</span>
+							@endif
 						</th>
 					@endforeach
 				</tr>
@@ -68,7 +86,7 @@
 						$hasKey = $clip->file !== null && $clip->key !== null;
 						$keyed = $hasKey && isset($texts[$clip->file][$clip->key]);
 					@endphp
-					<tr class="{{ $isVersion ? 'tm-audio-version' : '' }}{{ $clip->used && $clip->reachable ? '' : ' tm-audio-unused' }}">
+					<tr class="{{ $isVersion ? 'tm-audio-version' : '' }}{{ $clip->used && $clip->reachable ? '' : ' tm-audio-unused' }}{{ isset($missing[$clip->id]) ? ' tm-audio-row-gap' : '' }}">
 						<td class="tm-key">
 							{{ $clip->label }}
 							@if(!$clip->used)
@@ -82,9 +100,13 @@
 						</td>
 						@foreach($locales as $locale)
 							@php $text = $hasKey ? ($keyed ? ($texts[$clip->file][$clip->key][$locale] ?? null) : null) : ($clip->texts[$locale] ?? null); @endphp
-							<td class="tm-audio-cell{{ isset($clip->urls[$locale]) ? '' : ' tm-audio-cell-none' }}">
+							<td class="tm-audio-cell{{ isset($clip->urls[$locale]) ? '' : ' tm-audio-cell-none' }}{{ isset($missing[$clip->id][$locale]) ? ' tm-audio-cell-gap' : '' }}">
 								@if(filled($text))
 									<div class="tm-audio-text" @if(HighSolutions\TranslationManager\Service::isRtl($locale)) dir="rtl" @endif>{!! nl2br(e($text)) !!}</div>
+								@endif
+								@if(isset($missing[$clip->id][$locale]))
+									{{-- Shown while the cell has no file: an upload takes the mark away. --}}
+									<span class="label label-danger tm-audio-gap" title="{{ trans('translation-tool::panel.audio.missingTitle') }}">{{ trans('translation-tool::panel.audio.missing') }}</span>
 								@endif
 								@include('translation-tool::audio_cell')
 							</td>

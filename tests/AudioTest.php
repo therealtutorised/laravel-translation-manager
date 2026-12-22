@@ -5,6 +5,7 @@ namespace HighSolutions\TranslationManager\Tests;
 use HighSolutions\TranslationManager\Access;
 use HighSolutions\TranslationManager\Importer;
 use HighSolutions\TranslationManager\Models\Change;
+use HighSolutions\TranslationManager\ShownLocales;
 use Illuminate\Http\UploadedFile;
 
 class AudioTest extends TestCase
@@ -192,6 +193,43 @@ class AudioTest extends TestCase
             ->assertSeeInOrder(['Old', $unused])
             ->assertSee($hideOne)
             ->assertDontSee('tm-audio-unreachable');
+    }
+
+    /**
+     * What: a cell is marked as missing where the application says its
+     * clip ought to have a file, and nowhere else: not in the other empty
+     * cells, and not in a language the person has hidden. The column says
+     * how many, and a box shows only those clips. An upload to the cell
+     * takes the mark away.
+     * Where: Clip::$missing, the audio view.
+     * Why: most empty cells are not gaps (items without sound, tasks in
+     * one language); if all of them look alike, the files that really are
+     * missing are not found.
+     */
+    public function test_a_missing_file_is_marked_only_where_the_application_expects_one()
+    {
+        $this->actingAs($this->user('admin'));
+        // "old" is played by nothing; "pear" gets its first file, in Finnish.
+        FakeAudio::$files += ['old|fi' => 'old sound', 'pear|fi' => 'pear'];
+
+        $gaps = fn ($response) => preg_match_all('/<td class="[^"]*tm-audio-cell-gap[^"]*">\s*(?:<div class="tm-audio-text".*?<\/div>\s*)?<span[^>]*tm-audio-gap/s', $response->getContent());
+
+        // "pre-apple" and "pear" lack English. German, "old" and "title" are empty too, and expected nowhere.
+        $page = $this->get('/translations/audio?folder=words')->assertOk();
+        $this->assertSame(2, $gaps($page));
+        $this->assertSame(2, substr_count($page->getContent(), 'tm-audio-row-gap'));
+        $page->assertSee(trans_choice('translation-tool::panel.audio.onlyMissing', 2, ['count' => 2]));
+        $page->assertSee(trans_choice('translation-tool::panel.audio.missingCount', 2, ['count' => 2]));
+
+        // An upload fills one of the two.
+        $this->send('pear', 'en')->assertOk();
+        $this->assertSame(1, $gaps($this->get('/translations/audio?folder=words')));
+
+        // English hidden: its gap is not shown, and no box is offered for it.
+        $cookie = $this->post('/translations/languages', ['locales' => ['fi', 'de']])->assertRedirect()->getCookie(ShownLocales::COOKIE);
+        $page = $this->withCookie($cookie->getName(), $cookie->getValue())->get('/translations/audio?folder=words')->assertOk();
+        $this->assertSame(0, $gaps($page));
+        $page->assertDontSee('tm-audio-only-missing');
     }
 
     /**

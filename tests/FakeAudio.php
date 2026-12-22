@@ -104,6 +104,8 @@ class FakeAudio implements AudioSource
             versionOf: $versionOf,
             used: $used,
             differs: $versionOf === null ? [] : array_values(array_filter($locales, $differs)),
+            // This application expects a file in Finnish and English of every clip that has one in any language.
+            missing: $used && array_filter(['fi', 'en', 'de'], $has) ? array_values(array_filter(['fi', 'en'], fn ($locale) => !$has($locale))) : [],
         );
     }
 
