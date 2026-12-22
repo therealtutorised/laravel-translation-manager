@@ -37,6 +37,7 @@ class AudioController extends BaseController
 
         return view('translation-tool::audio', $service->page([
             'folders' => $folders,
+            'unreachable' => array_map('strval', $source->unreachableFolders()),
             'folder' => $folder,
             'locales' => $locales,
             'clips' => $clips,

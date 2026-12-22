@@ -269,6 +269,8 @@ return [
 		'hideUnused' => '{1} Dölj :count ljudklipp som inte används|[2,*] Dölj :count ljudklipp som inte används',
 		'unused' => 'Används inte',
 		'unusedTitle' => 'Ingenting spelar upp det här ljudklippet.',
+		'unreachable' => 'Inte i något test',
+		'unreachableTitle' => 'Det som spelar upp det här ljudklippet finns inte i något test, så ingen hör det.',
 		'confirmDelete' => 'Radera den här ljudfilen? Den kan inte återställas.',
 		'failed' => 'Ljudet kunde inte sparas eller spelas upp. Försök igen.',
 		'errors' => [

@@ -15,7 +15,7 @@
 	<select class="form-control" id="tm-audio-folder" name="folder">
 		<option value="">{{ trans('translation-tool::panel.audio.choose') }}</option>
 		@foreach($folders as $id => $label)
-			<option value="{{ $id }}" @selected((string) $id === $folder)>{{ $label }}</option>
+			<option value="{{ $id }}" @selected((string) $id === $folder)>{{ $label }}@if(in_array((string) $id, $unreachable, true)) ({{ trans('translation-tool::panel.audio.unreachable') }})@endif</option>
 		@endforeach
 	</select>
 	<button type="submit" class="btn btn-default">{{ trans('translation-tool::panel.audio.show') }}</button>
@@ -26,7 +26,8 @@
 </form>
 
 @if($folder !== '')
-	@php $unused = collect($clips)->where('used', false)->count(); @endphp
+	{{-- A clip that nothing plays and one that nobody can get to are both out of use: one tick box hides them. --}}
+	@php $unused = collect($clips)->filter(fn ($clip) => !$clip->used || !$clip->reachable)->count(); @endphp
 	@if(!$clips)
 		<p class="text-muted">{{ trans('translation-tool::panel.audio.empty') }}</p>
 	@else
@@ -63,12 +64,14 @@
 						$hasKey = $clip->file !== null && $clip->key !== null;
 						$keyed = $hasKey && isset($texts[$clip->file][$clip->key]);
 					@endphp
-					<tr class="{{ $isVersion ? 'tm-audio-version' : '' }}{{ $clip->used ? '' : ' tm-audio-unused' }}">
+					<tr class="{{ $isVersion ? 'tm-audio-version' : '' }}{{ $clip->used && $clip->reachable ? '' : ' tm-audio-unused' }}">
 						<td class="tm-key">
 							{{ $clip->label }}
-							@unless($clip->used)
+							@if(!$clip->used)
 								<span class="label label-default" title="{{ trans('translation-tool::panel.audio.unusedTitle') }}">{{ trans('translation-tool::panel.audio.unused') }}</span>
-							@endunless
+							@elseif(!$clip->reachable)
+								<span class="label label-default tm-audio-unreachable" title="{{ trans('translation-tool::panel.audio.unreachableTitle') }}">{{ trans('translation-tool::panel.audio.unreachable') }}</span>
+							@endif
 							@if($keyed)
 								<div><a class="small" href="{{ route('translation-manager.text', ['group' => $clip->file, 'key' => $clip->key]) }}">{{ $clip->file }}.<strong>{{ $clip->key }}</strong></a></div>
 							@endif

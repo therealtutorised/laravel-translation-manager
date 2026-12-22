@@ -163,6 +163,37 @@ class AudioTest extends TestCase
     }
 
     /**
+     * What: a clip that something plays but nobody can get to is labelled
+     * "Not in any test" and counts for the tick box that hides the clips not
+     * in use; a clip nothing plays keeps "Not used"; the folder menu marks
+     * the folder the application names as out of reach, and no other.
+     * Where: the audio view, with Clip::$reachable and
+     * AudioSource::unreachableFolders().
+     * Why: without the label such a clip looks live, and people record and
+     * check audio that no one will ever hear.
+     */
+    public function test_a_clip_nobody_can_reach_is_labelled_and_its_folder_is_marked()
+    {
+        $this->actingAs($this->user('admin'));
+
+        $label = trans('translation-tool::panel.audio.unreachable');
+        $unused = trans('translation-tool::panel.audio.unused');
+        $hideOne = trans_choice('translation-tool::panel.audio.hideUnused', 1, ['count' => 1]);
+
+        $this->get('/translations/audio?folder=attic')->assertOk()
+            ->assertSeeInOrder(['Box', $label])
+            ->assertSee($hideOne)
+            ->assertSee("Attic ({$label})")
+            ->assertDontSee("Words ({$label})")
+            ->assertDontSee($unused);
+
+        $this->get('/translations/audio?folder=words')->assertOk()
+            ->assertSeeInOrder(['Old', $unused])
+            ->assertSee($hideOne)
+            ->assertDontSee('tm-audio-unreachable');
+    }
+
+    /**
      * What: a file that is not an mp3 is refused with the tool's own text,
      * and nothing is saved or logged.
      * Where: the upload rule in AudioController::store().

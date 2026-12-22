@@ -8,7 +8,7 @@ use HighSolutions\TranslationManager\Audio\ClipFile;
 use Illuminate\Http\UploadedFile;
 
 /**
- * An application's audio clips for the tests: one folder, files kept in memory.
+ * An application's audio clips for the tests: two folders, files kept in memory.
  */
 class FakeAudio implements AudioSource
 {
@@ -21,11 +21,21 @@ class FakeAudio implements AudioSource
 
     public function folders(): array
     {
-        return ['words' => 'Words'];
+        return ['words' => 'Words', 'attic' => 'Attic'];
+    }
+
+    public function unreachableFolders(): array
+    {
+        return ['attic'];
     }
 
     public function clips(string $folder, array $locales): array
     {
+        if ($folder === 'attic') {
+            // Something plays "box", but nobody can get to it.
+            return [new Clip(id: 'box', label: 'Box', reachable: false)];
+        }
+
         if ($folder !== 'words') {
             return [];
         }

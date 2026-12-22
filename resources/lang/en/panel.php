@@ -266,9 +266,11 @@ return [
 		'differs' => 'Differs',
 		'differsTitle' => 'This version\'s file is not the same as its main clip\'s.',
 		'withVersions' => 'An upload also replaces the clip\'s versions',
-		'hideUnused' => '{1} Hide :count clip that nothing uses|[2,*] Hide :count clips that nothing uses',
+		'hideUnused' => '{1} Hide :count clip that is not in use|[2,*] Hide :count clips that are not in use',
 		'unused' => 'Not used',
 		'unusedTitle' => 'Nothing plays this clip.',
+		'unreachable' => 'Not in any test',
+		'unreachableTitle' => 'What plays this clip is in no test, so nobody hears it.',
 		'confirmDelete' => 'Delete this audio file? It cannot be brought back.',
 		'failed' => 'The audio could not be saved or played. Try again.',
 		'errors' => [

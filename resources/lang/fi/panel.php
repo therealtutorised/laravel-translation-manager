@@ -266,9 +266,11 @@ return [
 		'differs' => 'Poikkeaa',
 		'differsTitle' => 'Tämän version tiedosto ei ole sama kuin pää-äänen.',
 		'withVersions' => 'Lähetys korvaa myös äänen versiot',
-		'hideUnused' => '{1} Piilota :count ääni, jota ei käytetä|[2,*] Piilota :count ääntä, joita ei käytetä',
+		'hideUnused' => '{1} Piilota :count ääni, joka ei ole käytössä|[2,*] Piilota :count ääntä, jotka eivät ole käytössä',
 		'unused' => 'Ei käytössä',
 		'unusedTitle' => 'Mikään ei toista tätä ääntä.',
+		'unreachable' => 'Ei missään testissä',
+		'unreachableTitle' => 'Se, mikä toistaa tämän äänen, ei kuulu mihinkään testiin, joten kukaan ei kuule ääntä.',
 		'confirmDelete' => 'Poistetaanko tämä äänitiedosto? Sitä ei voi palauttaa.',
 		'failed' => 'Äänen tallennus tai toisto epäonnistui. Yritä uudelleen.',
 		'errors' => [

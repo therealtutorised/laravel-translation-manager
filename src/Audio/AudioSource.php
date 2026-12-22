@@ -26,6 +26,15 @@ interface AudioSource
     public function folders(): array;
 
     /**
+     * The folders in which nobody can get to any clip: the folder menu says
+     * of these that they are in no test. A folder with one clip that can be
+     * reached is not among them.
+     *
+     * @return string[]  Folder ids.
+     */
+    public function unreachableFolders(): array;
+
+    /**
      * Every clip of one folder, also those that have no file yet.
      *
      * @param  string[]  $locales  The languages the page shows.
