@@ -313,6 +313,24 @@ People who would rather work in Excel or Google Sheets download the texts as an 
     - Memory: a file is built and read in memory. As a measure, 3,600 keys in 8 languages took about 75 MB to download and about 55 MB to read back. Lower `max_rows` where PHP's `memory_limit` leaves less room than the keys and languages of the application need
     - Excel can change characters as someone types, such as three dots to `…` or straight quotes to curly ones. Such a cell is a change like any other, unless the checks refuse it
 
+### Audio
+
+An application whose pages play recorded audio, a clip per language, can show its clips in the tool: people hear a clip, replace it, download it, and admins delete it. The tool knows nothing about where the files are. The application names a class that implements `HighSolutions\TranslationManager\Audio\AudioSource` in the `audio.source` setting; without one the audio pages do not exist.
+
+    - The audio page (`GET translations/audio`) lists the application's folders. A chosen folder shows its clips, one row each and one column per language. Each cell has play, change, download and delete. An upload (`POST translations/audio` with `folder`, `clip`, `locale` and the file as `audio`) replaces the file at once; only mp3 is taken, up to `audio.max_kb`. PHP's own `upload_max_filesize` and `post_max_size` must allow that size too
+    - Who: admins do everything. A translator account needs the "Audio" group, ticked on the translators page, and then changes clips in its own languages. Only admins delete a file (`DELETE translations/audio`), since nothing keeps a copy of it. The group is stored with the account's content groups as `@audio`, so no content group may have that name
+    - A clip can be a version of another clip (`Clip::$versionOf`): it is listed under that clip, and marked "Differs" in the languages where its file is not the same. With the box "An upload also replaces the clip's versions" ticked, one upload goes to the clip and its versions
+    - Text: a clip whose text is in a lang file (`Clip::$file` and `$key`) shows that text in every language and links to it, for people who may see the key. A clip with a text of the application's own (`Clip::$texts`) shows it as it is; it is not edited here
+    - Beside the texts: on a file's page, the search page, a text's own page and the side panel, a cell whose key has a clip shows the clip's buttons under the text (`AudioSource::forKeys()`). They follow the same rights. A box above the grid hides them, and the browser keeps the choice
+    - Labels, each from what the application says about a clip. "Not used": nothing plays it (`$used`). "Not in any test": something plays it, but nobody can get to what plays it (`$reachable`); the folder menu marks a folder where that holds for every clip (`unreachableFolders()`). "Fixed name": no part of the application's data names the file, so the tool can't tell whether a page plays it (`$fixed`). A box hides the clips that are not in use
+    - A warning for admins when the application can no longer vouch for the "Not in any test" label (`reachabilityStale()`), for example because the code that decides who can open what has changed since the label was last checked. An application without such a check answers false
+    - Missing files: an empty cell is quiet. A cell is marked "Missing" only where the application says the clip ought to have a file (`Clip::$missing`); the column's header counts them, and a box shows only the clips that lack one. The application decides what is expected, since it knows which clips belong together
+    - Languages: the column of a language in which the folder has no file, and none is missing, is hidden. A box above the table names the hidden languages and shows their columns, so the first file of a new language can still be put. A folder without any file shows every column
+    - The change log records an upload as `audio`, a delete as `audio_del` and a marking as moved as `audio_moved`, under the person, with the folder and the clip
+    - Moving the files to another server: the tool changes files on the server it runs on and moves nothing. The admin page "Audio waiting to be moved" (`GET translations/audio/waiting`) lists the files changed or deleted in the tool since they were last marked as moved, gives the changed files as a zip and both lists as text files, and shows the `audio.move_hint` text, for example the copy command. "Download this folder as a zip" on the audio page gives a whole folder as it is now, in every language, for a server whose files differ in ways that list can't know
+    - `AudioSource::path()` tells where a clip's file is, as every server lays the files out. The tool refuses a place that is not a plain relative path before it names a zip entry or a line of a file list
+    - The folder and the clip come back from the browser as plain text. The tool checks them against the source's own lists before every change; the source must never build a path from a name it did not list itself
+
 Usage
 ------
 
@@ -324,6 +342,7 @@ The page is at `http://yourdomain.com/translations` (the `route.prefix` setting;
     - Live search: the search and the filters show their results while you type or choose, without a reload of the page. The search starts at two characters, after a short pause in the typing (0.3 s in the box of the search page, 0.6 s in the box of the top bar, which works on every page); Enter searches at once, one character too. The address of the page follows, so a reload or a copied link shows the same results. Each pause sends one request to the server. Without JavaScript the forms work as before, with the "Apply" button
     - Conflicts: the file's text and the tool's text side by side, with "keep the file text" and "keep this text"
     - Spreadsheet: download the texts a page lists as an `.xlsx` file, and upload a filled-in one. See "Spreadsheet" above
+    - Audio: where the application names its audio clips, a page to hear and replace them per language, and the same buttons beside the texts. See "Audio" above
     - One text: every language, the conflict if any, and its history
     - Change log of every edit, and for admins the list of texts waiting for a commit, by lang file, with their number in the top bar, and the translators' accounts and grants
     - Right-to-left languages (`ar`, `fa`, `he`, `ur`) are edited right to left
@@ -353,6 +372,7 @@ Configuration
 | content_groups      | Named sets of texts, by file pattern or by key list per file. See "Access" | []                                             |
 | default_content_group | The group of every key no content group claims. Null: admins only        | null                                           |
 | sheet               | Limits for an uploaded spreadsheet: `max_kb` (the file), `max_unzipped_kb` (the file unpacked) and `max_rows` (rows of a sheet, and keys of a download). See "Spreadsheet" | max_kb 5120, max_unzipped_kb 30720, max_rows 20000 |
+| audio               | The audio pages: `source` (a class of the application that implements `Audio\AudioSource`; null switches them off), `max_kb` (the largest upload) and `move_hint` (a text on the page "Audio waiting to be moved" that tells how the files are moved). See "Audio" | source null, max_kb 10240, move_hint null |
 | ai                  | The AI button: `key`, `model`, `timeout`, `batch`, `context` (lines about the application for the prompt), `context_locale` (a language shown beside the source), `language_names` (locale code => name), `budget` (dollars per `day` and `month`), `prices` (the model's dollars per million tokens). See "AI button" | key env('ANTHROPIC_API_KEY'), model env('TRANSLATION_MANAGER_AI_MODEL', 'claude-opus-5-5') |
 
 The web server's user needs write access to the lang files and their folders.
@@ -386,6 +406,22 @@ The reset command deletes this application's rows, so you can start fresh with a
 
 Changelog
 ---------
+
+4.8.0
+* Audio: an application whose pages play recorded clips, one file per language, can show them in the tool. A new page lists the clips folder by folder with a column per language, and each cell has play, change, download and delete. Only mp3 files are taken. See "Audio" above
+* The application names its clips through a class that implements `Audio\AudioSource` (new setting `audio.source`). Without one the audio pages do not exist and nothing else changes
+* Admins do everything on the audio page. A translator account needs the new "Audio" group, ticked on the translators page, and changes clips in its own languages. Only admins delete a file
+* A clip can be a version of another: it is listed under that clip and marked where its file differs, and one upload can go to a clip and its versions
+* A clip shows the text it says: the text of its lang key, with a link to it, or a text of the application's own
+* A text's clip has its buttons beside the text, on a file's page, the search page, a text's own page and the side panel. A box above the grid hides them
+* The audio page labels a clip that nothing plays ("Not used"), one that something plays but nobody can get to ("Not in any test"), and a file that no part of the application's data names ("Fixed name"). The folder menu marks a folder in which nobody can get to any clip. A box hides the clips that are not in use
+* Admins get a warning on the audio page when the application says it can no longer vouch for the "Not in any test" label
+* Only the cells where the application expects a file are marked "Missing". A column counts them, and a box shows only the clips that lack a file. The other empty cells are quiet
+* The column of a language in which a folder has no audio is hidden until a box above the table asks for it
+* A new admin page, "Audio waiting to be moved", lists the files changed or deleted in the tool since they were last marked as moved to another server, with the changed files as a zip and both lists as text files. The tool moves nothing itself; the new setting `audio.move_hint` holds the text that tells how
+* Admins download a whole audio folder as a zip, in every language
+* The change log records audio changes: `audio`, `audio_del` and `audio_moved`
+* No migration. New setting: `audio` (`source`, `max_kb`, `move_hint`)
 
 4.7.1
 * The change log page leaves out the lines the tool writes by itself after a deploy (a text written back, a text that reached version control, a deleted key removed again), like the history of a text does. The box "Show also what the tool did by itself" beside the filters lists them again, and the "Older" and "Newest" links keep the choice. Before, one such line per deploy and waiting text buried the edits. A conflict the tool finds and a key a deploy brings back are still listed: they need a look
