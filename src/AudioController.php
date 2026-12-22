@@ -38,6 +38,8 @@ class AudioController extends BaseController
         return view('translation-tool::audio', $service->page([
             'folders' => $folders,
             'unreachable' => array_map('strval', $source->unreachableFolders()),
+            // For admins: they are the ones who can ask a developer to look.
+            'stale' => $access->isAdmin() && $source->reachabilityStale(),
             'folder' => $folder,
             'locales' => $locales,
             'clips' => $clips,

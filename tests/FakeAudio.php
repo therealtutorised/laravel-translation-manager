@@ -19,6 +19,9 @@ class FakeAudio implements AudioSource
     /** A folder on disk for copies of the files: a zip is made from real files. */
     public static string $root = '';
 
+    /** What the application's own check of its "in no test" label says. */
+    public static bool $stale = false;
+
     public function folders(): array
     {
         return ['words' => 'Words', 'attic' => 'Attic'];
@@ -27,6 +30,11 @@ class FakeAudio implements AudioSource
     public function unreachableFolders(): array
     {
         return ['attic'];
+    }
+
+    public function reachabilityStale(): bool
+    {
+        return self::$stale;
     }
 
     public function clips(string $folder, array $locales): array

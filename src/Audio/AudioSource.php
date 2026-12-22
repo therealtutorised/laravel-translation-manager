@@ -35,6 +35,16 @@ interface AudioSource
     public function unreachableFolders(): array;
 
     /**
+     * True when the application can no longer vouch for what it says about
+     * which clips nobody can get to. An application follows a rule of its
+     * own code there, and can tell when that code has changed since the
+     * rule was last looked at. The audio page then warns admins that the
+     * "in no test" label may be wrong. An application without such a check
+     * answers false.
+     */
+    public function reachabilityStale(): bool;
+
+    /**
      * Every clip of one folder, also those that have no file yet.
      *
      * @param  string[]  $locales  The languages the page shows.

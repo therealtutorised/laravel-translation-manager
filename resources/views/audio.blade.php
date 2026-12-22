@@ -5,6 +5,10 @@
 @section('content')
 <h3>{{ trans('translation-tool::panel.audio.title') }}</h3>
 <p>{{ trans('translation-tool::panel.audio.intro') }}</p>
+@if($stale)
+	{{-- The application's own check: the code its labels follow has changed. --}}
+	<div class="alert alert-warning tm-audio-stale" role="alert">{{ trans('translation-tool::panel.audio.stale') }}</div>
+@endif
 @if($waiting !== null)
 	{{-- For admins: what changed here since the files were last moved to the other server. --}}
 	<p class="tm-audio-waiting"><a href="{{ route('translation-manager.audio.waiting') }}">{{ trans('translation-tool::panel.nav.audioWaiting') }}</a> @if($waiting)<span class="badge tm-waiting">{{ $waiting }}</span>@endif</p>

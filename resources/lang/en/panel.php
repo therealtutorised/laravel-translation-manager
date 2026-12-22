@@ -271,6 +271,7 @@ return [
 		'unusedTitle' => 'Nothing plays this clip.',
 		'unreachable' => 'Not in any test',
 		'unreachableTitle' => 'What plays this clip is in no test, so nobody hears it.',
+		'stale' => 'The label "Not in any test" may be wrong on this page. The code of the application that it follows has changed since the label was last checked. Ask a developer to check it.',
 		'confirmDelete' => 'Delete this audio file? It cannot be brought back.',
 		'failed' => 'The audio could not be saved or played. Try again.',
 		'errors' => [

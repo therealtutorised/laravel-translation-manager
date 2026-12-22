@@ -30,6 +30,7 @@ class AudioTest extends TestCase
 
         FakeAudio::$files = ['apple|fi' => 'old apple', 'pre-apple|fi' => 'old apple', 'apple|en' => 'old apple en'];
         FakeAudio::$root = $this->scratch . '/audio';
+        FakeAudio::$stale = false;
     }
 
     protected function mp3(string $content = 'new sound'): UploadedFile
@@ -191,6 +192,30 @@ class AudioTest extends TestCase
             ->assertSeeInOrder(['Old', $unused])
             ->assertSee($hideOne)
             ->assertDontSee('tm-audio-unreachable');
+    }
+
+    /**
+     * What: when the application says its "in no test" label may be wrong,
+     * the audio page warns admins, and nobody else; without that word
+     * there is no warning.
+     * Where: AudioController::index() with
+     * AudioSource::reachabilityStale(), the audio view.
+     * Why: "Not in any test" follows the application's code; after that
+     * code changes, people would trust a label that nothing stands behind,
+     * and only an admin can send a developer to look.
+     */
+    public function test_admins_are_warned_when_the_application_doubts_its_in_no_test_label()
+    {
+        $warning = trans('translation-tool::panel.audio.stale');
+
+        $this->actingAs($this->user('admin'))->get('/translations/audio?folder=words')->assertOk()->assertDontSee($warning);
+
+        FakeAudio::$stale = true;
+        $this->get('/translations/audio?folder=words')->assertOk()->assertSee($warning);
+        $this->get('/translations/audio')->assertOk()->assertSee($warning);
+
+        $this->actingAsTranslator($this->translator(['en'], [Access::AUDIO_GROUP], 'sound'));
+        $this->get('/translations/audio?folder=words')->assertOk()->assertDontSee($warning);
     }
 
     /**

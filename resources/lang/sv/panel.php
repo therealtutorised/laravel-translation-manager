@@ -271,6 +271,7 @@ return [
 		'unusedTitle' => 'Ingenting spelar upp det här ljudklippet.',
 		'unreachable' => 'Inte i något test',
 		'unreachableTitle' => 'Det som spelar upp det här ljudklippet finns inte i något test, så ingen hör det.',
+		'stale' => 'Märkningen "Inte i något test" kan vara fel på den här sidan. Den kod i applikationen som den följer har ändrats sedan märkningen senast kontrollerades. Be en utvecklare kontrollera den.',
 		'confirmDelete' => 'Radera den här ljudfilen? Den kan inte återställas.',
 		'failed' => 'Ljudet kunde inte sparas eller spelas upp. Försök igen.',
 		'errors' => [
