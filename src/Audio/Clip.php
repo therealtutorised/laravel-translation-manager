@@ -22,6 +22,8 @@ final class Clip
      * @param  bool  $reachable  False when something plays the clip, but nobody can get to what plays it: the page then says the clip is in no test. Only read for a clip that is used.
      * @param  string[]  $missing  The languages in which the clip ought to have a file and has none: the page marks those cells. The application decides where a file is expected; an empty cell that is not named here is shown as plainly empty.
      * @param  bool  $fixed  True for a file that nothing in the application's data names: if something plays it, it does so by a name written in the code. The page says so, since whether such a file is in use can't be read from the data.
+     * @param  string|null  $kind  What the application calls a clip of this sort, in a word or two, in the language of the page: the page shows it as a label beside the name. Mostly for a version, to say whose recording it is. A version without one is labelled "Version".
+     * @param  string|null  $kindTitle  A sentence that explains the label, shown when the pointer is on it.
      */
     public function __construct(
         public readonly string $id,
@@ -36,6 +38,8 @@ final class Clip
         public readonly bool $reachable = true,
         public readonly array $missing = [],
         public readonly bool $fixed = false,
+        public readonly ?string $kind = null,
+        public readonly ?string $kindTitle = null,
     ) {
     }
 

@@ -94,6 +94,7 @@ jQuery(function ($) {
 						show($(this), state);
 					});
 				});
+				foldMarks();
 			})
 			.fail(function (xhr) {
 				window.alert(failure(xhr));
@@ -122,6 +123,18 @@ jQuery(function ($) {
 		}
 	});
 
+	// The versions of a clip on the audio page that hold, in the clip's language, a recording that is not the clip's.
+	function ownRecordings($clip) {
+		var clip = $clip.attr('data-clip');
+		var locale = $clip.attr('data-locale');
+
+		return $clip.closest('.tm-audio-table').find('tr.tm-audio-version').filter(function () {
+			return $(this).attr('data-under') === clip;
+		}).find('.tm-audio-differs:not(.tm-audio-none)').filter(function () {
+			return $(this).attr('data-locale') === locale;
+		});
+	}
+
 	// One file input for the page, never shown and never part of a form.
 	var $file = $('<input type="file" accept=".mp3,audio/mpeg" class="hidden">').appendTo(document.body);
 	var target = null;
@@ -139,10 +152,17 @@ jQuery(function ($) {
 
 		var body = new window.FormData();
 		var $versions = $('#tm-audio-versions');
-
-		body.append('audio', this.files[0]);
 		// Without the tick box the page shows no versions, and the upload reaches them as the default says.
-		if (!$versions.length || $versions.prop('checked')) {
+		var withVersions = !$versions.length || $versions.prop('checked');
+
+		// A version's own recording may be on a folded row: it is not replaced unseen.
+		if (withVersions && ownRecordings(target).length && !window.confirm(A.texts.confirmVersions)) {
+			$file.val('');
+
+			return;
+		}
+		body.append('audio', this.files[0]);
+		if (withVersions) {
 			body.append('versions', '1');
 		}
 		send(target, A.store, body);
@@ -251,35 +271,82 @@ jQuery(function ($) {
 		this.form.submit();
 	});
 
-	// The audio page: hide the clips nothing plays. The browser keeps the choice.
-	var HIDE = 'translation-tool.audio.hideUnused';
+	// The audio page: a clip's versions are folded under its row. A folded row can't show its own marks, so the clip's row says when a version differs or lacks a file.
+	function foldMarks() {
+		var differs = Object.create(null);
+		var gaps = Object.create(null);
+		var hidden = $('.tm-audio-table').hasClass('tm-audio-hide-unused');
 
-	function hideUnused(save) {
-		var $box = $('#tm-audio-hide-unused');
+		$('.tm-audio-table tr.tm-audio-version').each(function () {
+			var $row = $(this);
+			var under = $row.attr('data-under');
 
-		if (!$box.length) {
-			return;
-		}
-		$('.tm-audio-table').toggleClass('tm-audio-hide-unused', $box.prop('checked'));
-		if (save) {
-			try {
-				window.localStorage.setItem(HIDE, $box.prop('checked') ? '1' : '0');
-			} catch (e) {
-				// Storage is off: the choice lasts for this page.
+			// A version that the page hides with the clips out of use has nothing to say.
+			if (hidden && $row.hasClass('tm-audio-unused')) {
+				return;
+			}
+			if ($row.find('.tm-audio-differs:not(.tm-audio-none)').length) {
+				differs[under] = true;
+			}
+			if ($row.find('td.tm-audio-cell-gap.tm-audio-cell-none').length) {
+				gaps[under] = true;
+			}
+		});
+		$('.tm-audio-fold').each(function () {
+			var clip = $(this).attr('data-clip');
+
+			$(this).closest('tr').toggleClass('tm-audio-has-differs', !!differs[clip]).toggleClass('tm-audio-has-gap', !!gaps[clip]);
+		});
+	}
+
+	$(document).on('click', '.tm-audio-fold', function () {
+		var $button = $(this);
+		var clip = $button.attr('data-clip');
+		var open = $button.attr('aria-expanded') !== 'true';
+
+		$button.attr('aria-expanded', open ? 'true' : 'false').closest('tr').toggleClass('tm-audio-open', open);
+		$button.find('.glyphicon').attr('class', 'glyphicon glyphicon-chevron-' + (open ? 'down' : 'right'));
+		$('.tm-audio-table tr.tm-audio-version').filter(function () {
+			return $(this).attr('data-under') === clip;
+		}).toggleClass('tm-audio-version-open', open);
+	});
+
+	// The audio page: a tick box that puts a class on the table. The browser keeps the choice.
+	function kept(box, key, name) {
+		function apply(save) {
+			var $box = $(box);
+
+			if (!$box.length) {
+				return;
+			}
+			$('.tm-audio-table').toggleClass(name, $box.prop('checked'));
+			foldMarks();
+			if (save) {
+				try {
+					window.localStorage.setItem(key, $box.prop('checked') ? '1' : '0');
+				} catch (e) {
+					// Storage is off: the choice lasts for this page.
+				}
 			}
 		}
+
+		try {
+			$(box).prop('checked', window.localStorage.getItem(key) === '1');
+		} catch (e) {
+			// Storage is off: the box stays as the page made it.
+		}
+		apply(false);
+
+		$(document).on('change', box, function () {
+			apply(true);
+		});
 	}
 
-	try {
-		$('#tm-audio-hide-unused').prop('checked', window.localStorage.getItem(HIDE) === '1');
-	} catch (e) {
-		// Storage is off: nothing is hidden.
-	}
-	hideUnused(false);
-
-	$(document).on('change', '#tm-audio-hide-unused', function () {
-		hideUnused(true);
-	});
+	// Hide the clips nothing plays.
+	kept('#tm-audio-hide-unused', 'translation-tool.audio.hideUnused', 'tm-audio-hide-unused');
+	// Show every clip's versions, which are folded under their clips otherwise.
+	kept('#tm-audio-all-versions', 'translation-tool.audio.allVersions', 'tm-audio-all-versions');
+	foldMarks();
 
 	// The audio page: the columns of the languages the folder has no audio in. Not kept: each folder has its own.
 	$(document).on('change', '#tm-audio-all-languages', function () {

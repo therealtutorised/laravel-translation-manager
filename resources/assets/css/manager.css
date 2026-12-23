@@ -182,6 +182,18 @@ body { padding-bottom: 40px; }
 /* The columns of the languages the folder has no audio in, until the box above the table asks for them. */
 .tm-audio-table:not(.tm-audio-all-languages) .tm-audio-silent { display: none; }
 .tm-audio-table tr.tm-audio-version td.tm-key { padding-left: 26px; }
+/* A clip's versions are folded under it until its row or the box above the table asks for them; a look at the missing files shows them as well. */
+.tm-audio-table:not(.tm-audio-all-versions):not(.tm-audio-only-missing) tr.tm-audio-version:not(.tm-audio-version-open) { display: none; }
+.tm-audio-all-versions .tm-audio-folds, .tm-audio-only-missing .tm-audio-folds { display: none; }
+.tm-audio-fold { padding-left: 0; }
+/* On the clip's row, while its versions are folded: one of them differs or lacks a file. */
+.tm-audio-fold-differs, .tm-audio-fold-gap { display: none; }
+.tm-audio-has-differs:not(.tm-audio-open) .tm-audio-fold-differs, .tm-audio-has-gap:not(.tm-audio-open) .tm-audio-fold-gap { display: inline; }
+/* While the clips out of use are hidden: the button counts the versions in use and goes when there are none, and a version in use under a hidden clip is a row of its own. */
+.tm-audio-fold-used, .tm-audio-hide-unused .tm-audio-fold-all, .tm-audio-hide-unused .tm-audio-folds-unused { display: none; }
+.tm-audio-hide-unused .tm-audio-fold-used { display: inline; }
+.tm-audio-table.tm-audio-hide-unused:not(.tm-audio-only-missing) tr.tm-audio-version.tm-audio-under-unused:not(.tm-audio-unused) { display: table-row; }
+.tm-audio-table .label[title] { cursor: help; }
 .tm-audio-table tr.tm-audio-unused td.tm-key { color: #777; }
 .tm-audio-table.tm-audio-hide-unused tr.tm-audio-unused { display: none; }
 .tm-audio-text { margin-bottom: 4px; word-break: break-word; }

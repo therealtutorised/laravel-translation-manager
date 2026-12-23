@@ -192,6 +192,7 @@
 				'destroy' => route('translation-manager.audio.destroy'),
 				'texts' => [
 					'confirmDelete' => trans('translation-tool::panel.audio.confirmDelete'),
+					'confirmVersions' => trans('translation-tool::panel.audio.confirmVersions'),
 					'failed' => trans('translation-tool::panel.audio.failed'),
 					'tooLarge' => trans('translation-tool::panel.audio.errors.size', ['max' => round(max(1, (int) config('translation-tool.audio.max_kb', 10240)) / 1024, 1)]),
 				],

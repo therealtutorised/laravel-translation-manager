@@ -22,6 +22,9 @@ class FakeAudio implements AudioSource
     /** What the application's own check of its "in no test" label says. */
     public static bool $stale = false;
 
+    /** @var array<string, array{0: string, 1: string}>  Clip => the application's own label for it and the sentence that explains it. */
+    public static array $kinds = [];
+
     public function folders(): array
     {
         return ['words' => 'Words', 'attic' => 'Attic'];
@@ -42,6 +45,8 @@ class FakeAudio implements AudioSource
         if ($folder === 'attic') {
             // Something plays "box", but nobody can get to it; "bell.mp3" is played by its name.
             $clips = [new Clip(id: 'box', label: 'Box', reachable: false), new Clip(id: 'bell.mp3', label: 'bell.mp3', fixed: true)];
+            // "pre-lamp" is a version of a clip this folder does not have.
+            $clips[] = new Clip(id: 'pre-lamp', label: 'Pre-lamp', versionOf: 'lamp');
             // "echo.mp3" is listed for its files alone: without one it is gone.
             if (array_filter($locales, fn ($locale) => isset(self::$files['echo.mp3|' . $locale]))) {
                 $clips[] = $this->clip('echo.mp3', $locales);
@@ -54,12 +59,13 @@ class FakeAudio implements AudioSource
             return [];
         }
 
-        // "pre-apple" is a version of "apple"; nothing plays "old".
+        // "pre-apple" is a version of "apple"; nothing plays "old", but its version "pre-old" is played.
         return [
             $this->clip('apple', $locales),
             $this->clip('pre-apple', $locales, 'apple'),
             $this->clip('pear', $locales),
             $this->clip('old', $locales, null, false),
+            $this->clip('pre-old', $locales, 'old'),
             // A clip of a lang key: the application gives a text of its own too.
             new Clip(id: 'title', label: 'Title', file: 'teacher', key: 'title', texts: array_fill_keys($locales, 'Text from the application')),
         ];
@@ -112,6 +118,8 @@ class FakeAudio implements AudioSource
             differs: $versionOf === null ? [] : array_values(array_filter($locales, $differs)),
             // This application expects a file in Finnish and English of every clip that has one in any language.
             missing: $used && array_filter(['fi', 'en', 'de'], $has) ? array_values(array_filter(['fi', 'en'], fn ($locale) => !$has($locale))) : [],
+            kind: self::$kinds[$id][0] ?? null,
+            kindTitle: self::$kinds[$id][1] ?? null,
         );
     }
 

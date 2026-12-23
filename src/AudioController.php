@@ -33,7 +33,8 @@ class AudioController extends BaseController
         abort_unless($folder === '' || array_key_exists($folder, $folders), 404);
 
         $locales = $service->locales();
-        $clips = $folder === '' ? [] : $this->ordered($source->clips($folder, $locales));
+        $under = [];
+        $clips = $folder === '' ? [] : $this->ordered($source->clips($folder, $locales), $under);
 
         return view('translation-tool::audio', $service->page([
             'folders' => $folders,
@@ -43,7 +44,8 @@ class AudioController extends BaseController
             'folder' => $folder,
             'locales' => $locales,
             'clips' => $clips,
-            'versions' => $this->versionCounts($clips),
+            // Clip id => the clip it is listed under: those rows are folded away until asked for.
+            'under' => $under,
             'texts' => $this->texts($clips, $locales, $access),
             'access' => $access,
             'source' => $files->sourceLocale(),
@@ -183,9 +185,10 @@ class AudioController extends BaseController
      * The clips in the source's order, each followed by its versions.
      *
      * @param  Clip[]  $clips
+     * @param  array<string, string>  $under  Filled with: clip id => the id of the clip it is listed under, for every clip that follows another here. A version of a version is under the first of them.
      * @return Clip[]
      */
-    protected function ordered(array $clips): array
+    protected function ordered(array $clips, array &$under = []): array
     {
         $byBase = [];
         foreach ($clips as $clip) {
@@ -194,14 +197,18 @@ class AudioController extends BaseController
 
         $ids = array_flip(array_map(fn (Clip $clip) => $clip->id, $clips));
         $rows = [];
-        $add = function (Clip $clip) use (&$add, &$rows, $byBase) {
+        $under = [];
+        $add = function (Clip $clip, ?string $top = null) use (&$add, &$rows, &$under, $byBase) {
             // A clip listed once: a source that names two clips as each other's versions must not loop.
             if (isset($rows[$clip->id])) {
                 return;
             }
             $rows[$clip->id] = $clip;
+            if ($top !== null) {
+                $under[$clip->id] = $top;
+            }
             foreach ($byBase[$clip->id] ?? [] as $version) {
-                $add($version);
+                $add($version, $top ?? $clip->id);
             }
         };
 
@@ -225,22 +232,6 @@ class AudioController extends BaseController
     protected function versionsOf(Clip $clip, array $clips): array
     {
         return array_values(array_filter($clips, fn (Clip $other) => $other->versionOf === $clip->id && $other->id !== $clip->id));
-    }
-
-    /**
-     * @param  Clip[]  $clips
-     * @return array<string, int>  Clip id => how many versions it has.
-     */
-    protected function versionCounts(array $clips): array
-    {
-        $counts = [];
-        foreach ($clips as $clip) {
-            if ($clip->versionOf !== null && $clip->versionOf !== $clip->id) {
-                $counts[$clip->versionOf] = ($counts[$clip->versionOf] ?? 0) + 1;
-            }
-        }
-
-        return $counts;
     }
 
     /**

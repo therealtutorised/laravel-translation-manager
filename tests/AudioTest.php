@@ -32,6 +32,7 @@ class AudioTest extends TestCase
         FakeAudio::$files = ['apple|fi' => 'old apple', 'pre-apple|fi' => 'old apple', 'apple|en' => 'old apple en'];
         FakeAudio::$root = $this->scratch . '/audio';
         FakeAudio::$stale = false;
+        FakeAudio::$kinds = [];
     }
 
     protected function mp3(string $content = 'new sound'): UploadedFile
@@ -165,6 +166,54 @@ class AudioTest extends TestCase
     }
 
     /**
+     * What: a version is a row folded under its clip: the clip's row has
+     * the button that opens it and says how many there are, and a box
+     * above the table opens them all. The version is labelled "Version",
+     * or with the application's own word and sentence when it gives them.
+     * A version whose clip the folder lacks is a plain row, and a version
+     * in use under a clip that is not in use is marked, so the page can
+     * show it when the clips out of use are hidden.
+     * Where: AudioController::ordered(), Clip::$kind, the audio view.
+     * Why: the versions make a folder's table two or three times as long,
+     * so they are out of the way until asked for; but a row folded under a
+     * clip that is missing or hidden could never be opened, and a clip in
+     * use would be gone from the page.
+     */
+    public function test_a_version_is_folded_under_its_clip_and_labelled()
+    {
+        $this->actingAs($this->user('admin'));
+
+        $version = trans('translation-tool::panel.audio.versionTitle');
+        $one = trans_choice('translation-tool::panel.audio.versionCount', 1, ['count' => 1]);
+
+        $page = $this->get('/translations/audio?folder=words')->assertOk()
+            ->assertSee(trans('translation-tool::panel.audio.allVersions', ['count' => 2]))
+            ->assertSeeInOrder(['Apple', 'data-clip="apple"', $one, 'data-under="apple"', 'Pre-apple', $version], false);
+        $this->assertSame(2, substr_count($page->getContent(), 'data-under='));
+        $this->assertSame(2, substr_count($page->getContent(), 'tm-audio-fold"'));
+        // Only "pre-old" is in use under a clip that is not.
+        $this->assertSame(1, preg_match_all('/<tr class="[^"]*tm-audio-under-unused[^"]*"\s+data-under="old"/', $page->getContent()));
+        $this->assertSame(1, substr_count($page->getContent(), 'tm-audio-under-unused'));
+
+        $this->assertSame(2, substr_count($page->getContent(), e($version)));
+
+        // The application's own word takes the place of "Version": only "pre-old" keeps the tool's.
+        FakeAudio::$kinds = ['pre-apple' => ['Small', 'Recorded for the small ones.']];
+        $page = $this->get('/translations/audio?folder=words')->assertOk()
+            ->assertSeeInOrder(['Pre-apple', 'title="Recorded for the small ones."', 'Small'], false);
+        $this->assertSame(1, substr_count($page->getContent(), e($version)));
+
+        // "pre-lamp" is a version of a clip the folder lacks: nothing is folded, and nothing offers to open it.
+        $this->get('/translations/audio?folder=attic')->assertOk()
+            ->assertSee('Pre-lamp')
+            ->assertDontSee('data-under=', false)
+            ->assertDontSee('tm-audio-fold"', false)
+            ->assertDontSee('tm-audio-kind', false)
+            ->assertDontSee('tm-audio-all-versions', false)
+            ->assertDontSee('id="tm-audio-versions"', false);
+    }
+
+    /**
      * What: a clip that something plays but nobody can get to is labelled
      * "Not in any test" and counts for the tick box that hides the clips not
      * in use; a clip nothing plays keeps "Not used"; the folder menu marks
@@ -290,8 +339,8 @@ class AudioTest extends TestCase
         // Finnish and English have files; German has none, and its cells are still on the page.
         $page = $this->get('/translations/audio?folder=words')->assertOk()->assertSee($box('de'));
         $this->assertSame(['de'], $silent($page));
-        $this->assertSame(5, preg_match_all('/<td class="[^"]*tm-audio-silent[^"]*">/', $page->getContent()));
-        $this->assertSame(5, preg_match_all('/data-clip="[^"]+" data-locale="de"/', $page->getContent()));
+        $this->assertSame(6, preg_match_all('/<td class="[^"]*tm-audio-silent[^"]*">/', $page->getContent()));
+        $this->assertSame(6, preg_match_all('/data-clip="[^"]+" data-locale="de"/', $page->getContent()));
 
         // Its first file brings the column back.
         $this->send('pear', 'de')->assertOk();
